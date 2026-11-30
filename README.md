@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 18 · 30/11/2026.** L'application tient dans un seul fichier, `index.html`. Elle fonctionne sans compte sur un seul appareil. Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 20 · 30/11/2026.** L'application tient dans un seul fichier, `index.html`. Elle fonctionne sans compte sur un seul appareil. Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -135,6 +135,7 @@ On les ajuste ensuite à la main :
   - *Élève oublié à un tour* : choisir le tour oublié ; le passage manquant est placé au milieu des deux passages voisins, et la tuile, le compteur de tours et l'écart au temps prévu se recalent aussitôt.
   - *Mauvais élève touché* : « Passage touché par erreur : le donner à… » déplace le dernier passage vers le bon élève, avec son heure exacte.
   - *Arrivée manquée* : saisir le temps lu sur la montre ; s'il manque plusieurs passages, ils sont répartis régulièrement. Si l'élève est déjà arrivé, ce champ corrige son temps final.
+- **Modifier les temps (bilan d'une course)** : le bouton « ✏️ Modifier les temps », au-dessus du tableau des résultats, transforme la colonne Temps en cases modifiables pour toute la classe. On tape le bon temps (ex. 1'11"4, 8'45 ou 8:45) puis on passe à la ligne suivante : c'est enregistré aussitôt, le classement, la vitesse, la médaille et la note se recalculent. Les temps de passage intermédiaires sont gardés. Un élève non arrivé à qui on donne un temps est compté arrivé (son motif d'arrêt est retiré). « ✓ Terminer » referme le mode.
 - **Alerte « ⚠ Tour oublié ? »** : au 4/5 tours, un tour au moins 1,7 fois plus long que le tour prévu (ou que son tour le plus rapide) est signalé sur la tuile et par un message, pour corriger tout de suite.
 
 ## Statistiques et évaluation
@@ -142,6 +143,26 @@ On les ajuste ensuite à la main :
 - On peut comparer une même activité d'une leçon à l'autre.
 - Les classes se comparent sur la vitesse de 80 % des élèves.
 - La page d'évaluation donne les notes par élève, avec les colonnes groupées par couleur. Les notes sont **exactes, au centième** (ex. 14,69), sans arrondi au quart de point.
+
+## Records de la promo (V19)
+Pour mettre en avant les meilleures performances, toutes classes d'un même niveau confondues :
+- **Épreuves retenues**, seulement des temps comparables, en course solo arrivée au bout et sans arrêt : 1 tour solo des tests de la leçon 1 (400 m, 3e), 4 tours (1600 m) et 5 tours (2000 m). **Filles et garçons séparés.** Le 3000 m collectif se court en équipe mixte : il a son propre record d'équipe.
+- **Deux distinctions** : 🥇 « N°1 des 3e » = meilleure performance de l'année scolaire (du 1er août au 31 juillet, d'après la date de la leçon) parmi toutes les classes du niveau ; 🏆 « Record 3e » = meilleure performance toutes années confondues (apparaît dès qu'il existe des courses d'une autre année). Ex aequo au dixième près : les deux sont distingués.
+- **↑ Record perso** : l'élève a battu son meilleur temps précédent sur la même épreuve. Cela valorise aussi ceux qui progressent, pas seulement les plus rapides.
+- Où les voir : à côté du nom dans le bilan d'une course, sur la page de l'élève (« Meilleur·e de la promo »), et dans « Comparer les classes » > **Records de la promo** (tableau par niveau, choix de l'année).
+- Les classes d'exemple ont leurs propres records et ne se mélangent jamais aux vraies classes.
+- **Ne pas supprimer les classes des années passées** : ce sont elles qui alimentent les records « toutes années ». Toutes les classes doivent être sur le même code de synchronisation pour être comparées.
+
+## Médailles de la leçon 1
+Elles se donnent au **temps moyen du tour**, avec trois jeux de seuils (V20) :
+
+| Or / Argent / Bronze / Chocolat | par défaut |
+|---|---|
+| Garçons | 1'05 / 1'10 / 1'15 / 1'20 |
+| Filles | 1'12 / 1'18 / 1'24 / 1'30 |
+| Mixtes (duo ou équipe qui mélange filles et garçons) | 1'09 / 1'14 / 1'20 / 1'25 |
+
+Un duo ou une équipe uniquement de filles (ou de garçons) prend les seuils filles (ou garçons). Les seuils se règlent dans Réglages > « Leçon 1 : médailles », et sont rappelés au-dessus des 7 courses et sous le tableau des résultats.
 
 ## Impressions
 Les impressions sont pensées pour le format A4.
@@ -276,7 +297,9 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 18 (vitesse d'échauffement par élève : moyenne de ses échauffements comptés, sinon 7 km/h).
+- Version actuelle : 20 (seuils de médailles de la leçon 1 séparés garçons, filles et mixtes).
+- V19 (bouton « Modifier les temps » dans le bilan d'une course ; records de la promo filles / garçons : N°1 de l'année, record toutes années, record perso ; tableau des records dans « Comparer les classes » ; saisie des temps avec dixièmes 1'11"4).
+- V18 (vitesse d'échauffement par élève : moyenne de ses échauffements comptés, sinon 7 km/h).
 - V17 (distance de l'échauffement avec tours comptés ou théoriques ; raisons de non-arrivée au 4/5 tours, « s'est arrêté » = 0 ; rectifications en course : tour oublié, mauvais élève touché, arrivée manquée, alerte « tour oublié ? » ; moyenne de la classe dans les bilans ; notes exactes au centième).
 - V16 (diplôme : carte de France avec pays voisins pour la classe ; bandeau record du 3000 m pour les 3e).
 - V15 (diplôme : zone parcourue par défaut, point blanc de la prochaine ville retiré, carte d'Europe pour la classe avec îles hors zone).

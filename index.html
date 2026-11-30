@@ -344,6 +344,18 @@ code{font-family:'JetBrains Mono',monospace;font-size:.9em;background:#0000000d;
 .dip .rec-t{font-size:13pt}
 .dip .rec-next{font-weight:600}
 .dip .rec .sw.dot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:baseline;margin-right:3px;border:1px solid rgba(0,0,0,.35)}
+
+/* ---------- V19 : records de la promo, modification des temps ---------- */
+.recb{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;line-height:17px;white-space:nowrap;vertical-align:1px;border:1px solid}
+.recb.year{background:#FFF3C4;border-color:var(--brand);color:#5A4300}
+.recb.all{background:var(--ink);border-color:var(--ink);color:var(--brand)}
+.recb.pb{background:var(--success-soft);border-color:#b7d3b9;color:var(--success)}
+input.tin{width:104px;max-width:104px;min-height:36px;padding:4px 8px;border:2px solid var(--brand);border-radius:var(--r-sm);background:#fff;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+input.tin.bad{border-color:var(--alert);background:var(--alert-soft)}
+.edit-on{background:var(--brand-soft);border:1px solid #e7d38f;border-radius:var(--r-md);padding:8px 12px}
+.hon td{vertical-align:top}
+.hon .who{font-weight:700}
+.hon .t{font-weight:800;font-variant-numeric:tabular-nums}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -392,6 +404,9 @@ function parseT(str) {
   if (str == null) return null;
   str = String(str).trim().replace(',', '.');
   if (!str) return null;
+  // 1'11"4 ou 1'11"45 (dixièmes / centièmes après les secondes), 11"4
+  let h = str.match(/^(?:(\d+)\s*['’:])?\s*(\d{1,2})\s*(?:"|'')\s*(\d{1,2})$/);
+  if (h) return (h[1] ? parseInt(h[1]) * 60 : 0) + parseInt(h[2]) + parseInt(h[3]) / Math.pow(10, h[3].length);
   let m = str.match(/^(\d+)\s*['’:m h]\s*(\d{1,2}(?:\.\d+)?)?\s*(?:"|''|s)?$/);
   if (m) return parseInt(m[1]) * 60 + (m[2] ? parseFloat(m[2]) : 0);
   m = str.match(/^(\d+(?:\.\d+)?)\s*(?:"|''|s)?$/);
@@ -418,8 +433,9 @@ const Remote = {
   update(base, obj) { /* firebase.database().ref(ROOT + base).update(obj) */ },
 };
 const DB = {
-  data: {}, subs: new Set(), _t: null, failed: false,
+  data: {}, subs: new Set(), _t: null, failed: false, ver: 0,
   load() {
+    this.ver++;
     try { this.data = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { this.data = {}; }
   },
   persist() {
@@ -447,8 +463,9 @@ const DB = {
   update(base, obj) { for (const [k, v] of Object.entries(obj)) this._write(base ? base + '/' + k : k, v); Remote.update(base, obj); this.changed(); },
   push(path, val) { const id = uid(); this.set(path + '/' + id, val); return id; },
   remove(path) { this.set(path, null); },
-  changed() { this.persist(); this.subs.forEach(f => f()); },
+  changed() { this.ver++; this.persist(); this.subs.forEach(f => f()); },
 };
+DB.subs.add(() => { DB.ver++; }); // données reçues de la synchro
 window.addEventListener('storage', (e) => { if (e.key === STORE_KEY) { DB.load(); if (typeof render === 'function') render(); } });
 
 /* ---------- Réglages ---------- */
@@ -457,7 +474,9 @@ const DEFAULT_SETTINGS = {
   adjPct: 50,          // % des points manquants rendus (échauffement, 1 seul arrêt, élève sérieux)
   warmKmh: 7,          // vitesse par défaut à l'échauffement quand l'élève n'a aucun tour compté
   countWarm: true,     // compter l'échauffement dans les distances
-  medals: [65, 70, 75, 80], // Or, Argent, Bronze, Chocolat : temps au tour (s)
+  medals: [65, 70, 75, 80], // Garçons : Or, Argent, Bronze, Chocolat, temps au tour (s)
+  medalsF: [72, 78, 84, 90], // Filles
+  medalsX: [69, 74, 80, 85], // Duos et équipes mixtes
   rate80: 80,          // % des élèves retenus pour la vitesse moyenne de classe
 };
 const settings = () => Object.assign({}, DEFAULT_SETTINGS, DB.get('settings') || {});
@@ -647,8 +666,15 @@ function unitRes(cid, race, u) {
   return { n, cum, splits, speeds, dist, total, finished, time, speed: finished ? kmh(total, time) : null, abandon: CL(cid).abandons?.[race.id]?.[u] || null, segs, lastPass: ps[ps.length - 1] };
 }
 const unitMembers = (unit) => Object.keys(unit?.members || {});
-function medalOf(lapSec) {
-  const m = settings().medals; if (lapSec == null) return null;
+/** Catégorie de médaille d'un coureur ou d'une équipe : G, F ou X (mixte) */
+const MEDAL_CATS = [['G', 'Garçons', 'medals'], ['F', 'Filles', 'medalsF'], ['X', 'Mixtes', 'medalsX']];
+function medalCat(cid, unit) {
+  const sm = CL(cid).students || {}; const sx = [...new Set(unitMembers(unit).map(id => sm[id]?.sex).filter(Boolean))];
+  return sx.length === 1 && ['F', 'G'].includes(sx[0]) ? sx[0] : sx.length ? 'X' : 'G';
+}
+const medalSteps = (cat = 'G') => settings()[(MEDAL_CATS.find(c => c[0] === cat) || MEDAL_CATS[0])[2]];
+function medalOf(lapSec, cat = 'G') {
+  const m = medalSteps(cat); if (lapSec == null) return null;
   if (lapSec <= m[0]) return 'Or'; if (lapSec <= m[1]) return 'Argent'; if (lapSec <= m[2]) return 'Bronze'; if (lapSec <= m[3]) return 'Chocolat'; return null;
 }
 const MEDAL_CLS = { Or: 'lvl', Argent: 'info', Bronze: 'warn', Chocolat: 'bad' };
@@ -686,6 +712,86 @@ function toursOf(cid, sid) {
     const g = p.res.finished && !p.res.abandon ? gradeTours(lvl, s?.sex, laps, p.res.time) : isZeroStop(p.res.abandon) ? { note: 0, proj: null, zero: true } : null;
     return { ...p, laps, grade: g };
   }).sort((a, b) => (a.race.startedAt || 0) - (b.race.startedAt || 0));
+}
+
+/* ---------- Records de la promo (V19) ----------
+   Meilleures performances comparables entre toutes les classes d'un même niveau :
+   1 tour solo (tests L1), 4 tours (1600 m), 5 tours (2000 m), séparées Filles / Garçons,
+   et 3000 m collectif par équipe (mixte). Deux portées : l'année scolaire de la course
+   (« meilleur·e de la promo ») et toutes les années (« record du collège »).
+   Les classes d'exemple ont leurs propres records, jamais mélangés aux vraies classes. */
+const REC_EVENTS = [
+  { k: '400', label: '1 tour solo (400 m)', short: '1 tour' },
+  { k: '1600', label: '4 tours (1600 m)', short: '1600 m' },
+  { k: '2000', label: '5 tours (2000 m)', short: '2000 m' },
+  { k: '3000', label: '3000 m collectif (équipe)', short: '3000 m', team: true },
+];
+/** Année scolaire « 2026-2027 » d'une date (bascule au 1er août) */
+function schoolYear(d) {
+  d = d instanceof Date ? d : new Date(typeof d === 'string' && d.length === 10 ? d + 'T12:00' : d ?? Date.now());
+  if (isNaN(d)) return null; const y = d.getFullYear(); return d.getMonth() >= 7 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
+}
+function recEventOf(r, un, x) {
+  if (r.type === 'collectif') return un.kind === 'solo' ? null : '3000';
+  if (un.kind !== 'solo') return null;
+  if (r.type === 'l1') return x.total === 400 ? '400' : null;
+  if (r.type === 'tours') return x.total === 1600 ? '1600' : x.total === 2000 ? '2000' : null;
+  return null;
+}
+let _recCache = null;
+/** Toutes les performances retenues pour les records (toutes classes), mises en cache jusqu'au prochain changement */
+function recPerfs() {
+  if (_recCache && _recCache.ver === DB.ver) return _recCache.list;
+  const list = [];
+  for (const c of classesList()) {
+    const sm = stuMap(c.id); const lessons = CL(c.id).lessons || {};
+    for (const r of racesOf(c.id)) {
+      if (!r.startedAt) continue;
+      for (const [u, un] of Object.entries(r.units || {})) {
+        if (un.inc === false) continue;
+        const x = unitRes(c.id, r, u); if (!x || !x.finished || x.abandon) continue;
+        const ev = recEventOf(r, un, x); if (!ev) continue;
+        let sex = 'X', sid = null, s = null;
+        if (ev !== '3000') { sid = unitMembers(un)[0]; s = sm[sid]; if (!s || !['F', 'G'].includes(s.sex)) continue; sex = s.sex; }
+        const date = lessons[r.lid]?.date || new Date(r.startedAt).toISOString().slice(0, 10);
+        list.push({ cid: c.id, cls: c.name, level: c.level, demo: !!c.demo, ev, sex, sid, s, un, t: x.time, date, at: r.startedAt, year: schoolYear(date), rid: r.id, u,
+          who: ev === '3000' ? un.label : sname(s), mates: ev === '3000' ? unitMembers(un).map(id => sname(sm[id])).filter(n => n !== '?') : null });
+      }
+    }
+  }
+  _recCache = { ver: DB.ver, list }; return list;
+}
+const REC_EPS = 0.05; // ex aequo au dixième près
+const recPool = (level, demo, ev, sex) => recPerfs().filter(q => q.level === level && q.demo === !!demo && q.ev === ev && (ev === '3000' || q.sex === sex));
+const recBest = (pool) => pool.length ? pool.reduce((a, b) => b.t < a.t ? b : a) : null;
+/** Records d'une épreuve : meilleure perf de l'année et de toutes les années */
+function recordsOf(level, demo, ev, sex, year = schoolYear()) {
+  const pool = recPool(level, demo, ev, sex);
+  return { year: recBest(pool.filter(q => q.year === year)), all: recBest(pool), years: new Set(pool.map(q => q.year)).size };
+}
+/** Distinctions d'une performance précise (course rid, unité u, classe cid) */
+function recFlags(cid, rid, u) {
+  const p = recPerfs().find(q => q.cid === cid && q.rid === rid && q.u === u); if (!p) return null;
+  const pool = recPool(p.level, p.demo, p.ev, p.sex);
+  const bestAll = Math.min(...pool.map(q => q.t)); const yearPool = pool.filter(q => q.year === p.year); const bestYear = Math.min(...yearPool.map(q => q.t));
+  const otherYears = pool.some(q => q.year !== p.year);
+  const f = { p, all: otherYears && p.t <= bestAll + REC_EPS, year: p.t <= bestYear + REC_EPS && yearPool.length > 1, pb: false, prev: null };
+  if (p.sid) { // record personnel : meilleur que toutes ses courses précédentes sur la même épreuve
+    const before = pool.filter(q => q.sid === p.sid && q.cid === p.cid && q.at < p.at);
+    if (before.length) { f.prev = Math.min(...before.map(q => q.t)); f.pb = p.t < f.prev - REC_EPS; }
+  }
+  return f;
+}
+const SEXW = { F: ['Meilleure', 'filles'], G: ['Meilleur', 'garçons'], X: ['Meilleure équipe', 'équipes'] };
+/** Petites médailles affichées à côté d'un nom */
+function recBadges(cid, rid, u) {
+  const f = recFlags(cid, rid, u); if (!f) return '';
+  const ev = REC_EVENTS.find(e => e.k === f.p.ev); const [w, grp] = SEXW[f.p.sex]; const lvl = f.p.level;
+  const out = [];
+  if (f.all) out.push(`<span class="recb all" title="Record du collège, toutes années : ${grp} de ${lvl} sur ${esc(ev.label)}">🏆 Record ${lvl}</span>`);
+  else if (f.year) out.push(`<span class="recb year" title="${w} performance des ${grp} de ${lvl} en ${f.p.year} sur ${esc(ev.label)}, toutes classes">🥇 N°1 des ${lvl}</span>`);
+  if (f.pb) out.push(`<span class="recb pb" title="Record personnel battu (avant : ${fmtT(f.prev, true)})">↑ Record perso</span>`);
+  return out.join(' ');
 }
 
 /* ---------- Échauffement ---------- */
@@ -1742,7 +1848,7 @@ function raceLive(cid, r) {
       if (x.abandon) meta = `${reason(x.abandon.reason)[1]} ${reason(x.abandon.reason)[2]}`;
       else if (x.finished) {
         const g = r.type === 'tours' ? gradeTours(lvl, sm[mem[0]]?.sex, x.segs.length, x.time) : null;
-        meta = `${fmtT(x.time, true)} · ${fr(x.speed)} km/h${g ? ` · ${frN(g.note)}/20` : ''}${r.type === 'l1' ? ' ' + (medalOf(x.time / x.segs.length) || '') : ''}`;
+        meta = `${fmtT(x.time, true)} · ${fr(x.speed)} km/h${g ? ` · ${frN(g.note)}/20` : ''}${r.type === 'l1' ? ' ' + (medalOf(x.time / x.segs.length, medalCat(cid, un)) || '') : ''}`;
       } else if (x.n) {
         const ref = un.target || un.est; const exp = ref ? ref / x.segs.length * x.n : null;
         const dv = exp ? x.cum[x.n - 1] - exp : null; const pc = dv != null ? paceCat(dv) : null;
@@ -1803,6 +1909,22 @@ A.undoLast = () => {
   if (last) { DB.remove(P(S.cid, `passages/${S.rid}/${last.u}/${last.id}`)); toast('Dernier passage retiré.'); }
 };
 A.raceEnd = async () => { if (await ask('Terminer la course ?', 'Les coureurs qui n\'ont pas fini garderont leurs tours déjà faits, sans temps final.', 'Terminer')) DB.set(P(S.cid, `races/${S.rid}/endedAt`), Date.now()); };
+/** Fixe le temps d'arrivée d'un coureur ou d'une équipe (correction à la main).
+    Arrivé : on déplace son dernier passage (les tours intermédiaires sont gardés ; si le nouveau temps passe avant eux, ils sont recalés régulièrement).
+    Pas arrivé : les passages manquants sont répartis régulièrement jusqu'au temps saisi. Retourne un message d'erreur ou null. */
+function setUnitTime(cid, r, u, t) {
+  if (!r.startedAt) return 'La course n\'a pas démarré.';
+  if (!(t > 0)) return 'Temps illisible (ex. 8\'45 ou 1\'11"4).';
+  const x = unitRes(cid, r, u); const ps = passOf(cid, r.id, u); const n = x.segs.length;
+  const fin = Math.round(r.startedAt + t * 1000); const upd = {};
+  const keep = ps.slice(0, Math.min(x.n, n - 1)).filter(p => p.t < fin - 500); // passages intermédiaires gardés
+  ps.slice(keep.length).forEach(p => { upd[p.id] = null; }); // dernier passage et passages devenus incohérents
+  const from = keep.length ? keep[keep.length - 1].t : r.startedAt; const miss = n - keep.length;
+  for (let k = 1; k <= miss; k++) upd[uid()] = Math.round(from + (fin - from) * k / miss);
+  if (x.abandon) DB.remove(P(cid, `abandons/${r.id}/${u}`));
+  DB.update(P(cid, `passages/${r.id}/${u}`), upd);
+  return null;
+}
 function unitSheet(r, u) {
   const un = r.units[u]; const x = unitRes(S.cid, r, u); const sm = stuMap(S.cid);
   const nm = un.kind === 'solo' ? sfull(sm[unitMembers(un)[0]]) : un.label;
@@ -1834,16 +1956,9 @@ function unitSheet(r, u) {
       close(); toast(`Passage déplacé vers ${esc(others.find(o => o[0] === to)?.[1] || '')}`); checkAllDone();
     });
     box.querySelector('#us-time-ok')?.addEventListener('click', () => {
-      const t = parseT(box.querySelector('#us-time').value); if (!t) { toast('Temps illisible (ex. 8\'45 ou 8:45).'); return; }
-      const fin = r.startedAt + t * 1000; const upd = {};
-      if (x.finished) {
-        const prev = ps.length > 1 ? ps[ps.length - 2].t : r.startedAt; if (fin <= prev) { toast('Ce temps est plus court que le passage précédent.'); return; }
-        upd[ps[x.segs.length - 1].id] = fin;
-      } else {
-        const from = x.n ? ps[x.n - 1].t : r.startedAt; if (fin <= from) { toast('Ce temps est plus court que son dernier passage.'); return; }
-        const miss = x.segs.length - x.n; for (let k = 1; k <= miss; k++) upd[uid()] = Math.round(from + (fin - from) * k / miss);
-      }
-      DB.update(base, upd); close(); toast(`${esc(nm)} : arrivée enregistrée en ${fmtT(t)}.`); checkAllDone();
+      const t = parseT(box.querySelector('#us-time').value); if (!t) { toast('Temps illisible (ex. 8\'45 ou 1\'11"4).'); return; }
+      const err = setUnitTime(S.cid, r, u, t); if (err) { toast(err); return; }
+      close(); toast(`${esc(nm)} : arrivée enregistrée en ${fmtT(t, true)}.`); checkAllDone();
     });
     box.querySelector('#us-unab')?.addEventListener('click', () => { DB.remove(P(S.cid, `abandons/${r.id}/${u}`)); close(); });
     box.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', () => { DB.set(P(S.cid, `abandons/${r.id}/${u}`), { reason: b.dataset.r, at: Date.now(), lap: x.n }); close(); toast(`Arrêt enregistré : ${reason(b.dataset.r)[2]}`); checkAllDone(); }));
@@ -1856,18 +1971,20 @@ function raceResults(cid, r) {
   const maxSegs = Math.max(...rows.map(o => o.x.segs.length));
   const lapsLbl = (segs) => { let c = 0; return segs.map(s => { c += s; return c >= 1000 ? fr(c / 1000, c % 1000 ? 1 : 0) + ' km' : c + ' m'; }); };
   let tbl = '';
+  const ed = S.editT === r.id;
+  const tCell = (u, x, inner) => ed ? `<input class="tin" value="${x.finished ? esc(fmtT(x.time, true)) : ''}" placeholder="${x.finished ? '' : 'mm\'ss'}" data-c="unitTime" data-u="${u}" aria-label="Temps d'arrivée" autocomplete="off">` : inner;
   if (r.type === 'collectif') {
     tbl = `<div class="tw"><table><thead><tr><th>Équipe</th><th class="n">Temps</th><th class="n">km/h</th><th class="n">Points /4</th><th class="n">Écart au record</th><th>Coureurs</th></tr></thead><tbody>
-      ${rows.map(({ u, un, x }) => `<tr><td>${colorDot(un.color)} <b>${esc(un.label)}</b></td><td class="n"><b>${x.finished ? fmtT(x.time, true) : `${x.n}/8 passages`}</b></td><td class="n">${fr(x.speed)}</td><td class="n">${x.finished ? frN(gradeCollectif(x.time)) : '–'}</td><td class="n">${x.finished ? (x.time - RECORD > 0 ? '+' : '') + fmtT(x.time - RECORD) : '–'}</td><td class="small">${unitMembers(un).map(s => esc(sname(sm[s]))).join(', ')}</td></tr>`).join('')}</tbody></table></div>`;
+      ${rows.map(({ u, un, x }) => `<tr><td>${colorDot(un.color)} <b>${esc(un.label)}</b> ${recBadges(cid, r.id, u)}</td><td class="n">${tCell(u, x, `<b>${x.finished ? fmtT(x.time, true) : `${x.n}/8 passages`}</b>`)}</td><td class="n">${fr(x.speed)}</td><td class="n">${x.finished ? frN(gradeCollectif(x.time)) : '–'}</td><td class="n">${x.finished ? (x.time - RECORD > 0 ? '+' : '') + fmtT(x.time - RECORD) : '–'}</td><td class="small">${unitMembers(un).map(s => esc(sname(sm[s]))).join(', ')}</td></tr>`).join('')}</tbody></table></div>`;
   } else {
     tbl = `<div class="tw"><table><thead><tr><th class="n">Rang</th><th class="n">N°</th><th>${r.type === 'l1' && L1_STEPS[r.step].mode !== 'solo' ? 'Équipe' : 'Élève'}</th><th class="n gB">Tours</th><th class="n gB">Temps</th><th class="n gB">km/h</th>${r.type === 'tours' ? '<th class="n gC">Note</th><th class="n gA">Estimation</th><th class="n gA">Objectif</th>' : ''}${r.type === 'l1' ? '<th>Médaille</th>' : ''}</tr></thead><tbody>
       ${rows.map(({ u, un, x }, i) => {
         const s = sm[unitMembers(un)[0]]; const g = r.type === 'tours' ? tourGrade(lvl, s, x) : null;
         const nm = un.kind === 'solo' ? `<a href="#" data-a="go" data-v="student" data-sid="${s?.id}" data-from="race">${esc(sfull(s))}</a>` : `${colorDot(un.color)} ${esc(un.label)} <span class="muted small">${unitMembers(un).map(m => esc(sname(sm[m]))).join(', ')}</span>`;
-        return `<tr class="click" data-a="selUnit" data-u="${u}"><td class="n">${x.finished ? i + 1 : ''}</td><td class="n">${nums[u] ?? ''}</td><td>${nm}${x.abandon ? ` <span class="pill bad">${reason(x.abandon.reason)[1]} ${reason(x.abandon.reason)[2]}</span>` : ''} <button class="btn sm ghost" data-a="fixUnit" data-u="${u}" title="Corriger les passages">Corriger</button></td>
-          <td class="n gB">${x.n}/${x.segs.length}</td><td class="n gB"><b>${x.finished ? fmtT(x.time, true) : '–'}</b></td><td class="n gB">${fr(x.speed)}</td>
+        return `<tr class="click" data-a="selUnit" data-u="${u}"><td class="n">${x.finished ? i + 1 : ''}</td><td class="n">${nums[u] ?? ''}</td><td>${nm} ${recBadges(cid, r.id, u)}${x.abandon ? ` <span class="pill bad">${reason(x.abandon.reason)[1]} ${reason(x.abandon.reason)[2]}</span>` : ''} <button class="btn sm ghost" data-a="fixUnit" data-u="${u}" title="Corriger les passages">Corriger</button></td>
+          <td class="n gB">${x.n}/${x.segs.length}</td><td class="n gB">${tCell(u, x, `<b>${x.finished ? fmtT(x.time, true) : '–'}</b>`)}</td><td class="n gB">${fr(x.speed)}</td>
           ${r.type === 'tours' ? `<td class="n gC">${g ? `<b>${frN(g.note)}</b>/20${g.zero ? '<br><span class="small muted">arrêté</span>' : ''}${g.proj ? `<br><span class="small muted">≈ ${frN(g.proj)} sur 5 tours</span>` : ''}` : '–'}</td><td class="n gA">${un.est ? fmtT(un.est) + (x.finished ? ` <span class="small muted">(${x.time - un.est > 0 ? '+' : ''}${fmtT(x.time - un.est)})</span>` : '') : '–'}</td><td class="n gA">${un.target ? fmtT(un.target) + (x.finished ? ` <span class="small ${x.time <= un.target ? 'sexG' : 'muted'}">(${x.time - un.target > 0 ? '+' : ''}${fmtT(x.time - un.target)})</span>` : '') : '–'}</td>` : ''}
-          ${r.type === 'l1' ? `<td>${medalPill(x.finished ? medalOf(x.time / x.segs.length) : null)}</td>` : ''}</tr>`;
+          ${r.type === 'l1' ? `<td>${medalPill(x.finished ? medalOf(x.time / x.segs.length, medalCat(cid, un)) : null)}</td>` : ''}</tr>`;
       }).join('')}</tbody></table></div>`;
   }
   // graphique : vitesse par tour
@@ -1897,11 +2014,27 @@ function raceResults(cid, r) {
     ${avgKpi ? `<div class="grid k">${avgKpi}</div>` : ''}
     <div class="grid k">${kpi(`${finished.length}/${rows.length}`, 'arrivés')}${kpi(fr(avg(finished.map(o => o.x.speed))), 'km/h en moyenne')}${finished[0] ? kpi(fmtT(finished[0].x.time, true), 'meilleur temps') : ''}${r.type === 'collectif' ? kpi(fmtT(RECORD, true), 'record de France (Beaugrand)') : ''}</div>
     ${why}
-    <section class="sec"><div class="sec-h"><h2>Résultats</h2>${r.type !== 'collectif' ? '<span class="muted small">Touche une ligne pour voir sa courbe.</span>' : ''}</div>${tbl}</section>
+    <section class="sec"><div class="sec-h"><h2>Résultats</h2><div class="row">${r.type !== 'collectif' && !ed ? '<span class="muted small">Touche une ligne pour voir sa courbe.</span>' : ''}<button class="btn sm ${ed ? 'pri' : ''}" data-a="editTimes">${ed ? '✓ Terminer' : '✏️ Modifier les temps'}</button></div></div>
+      ${ed ? `<p class="edit-on small">Tape le bon temps dans la colonne Temps (ex. <b>1'11"4</b>, <b>8'45</b> ou <b>8:45</b>), puis passe à la ligne suivante : c'est enregistré aussitôt. Pour un élève non arrivé, saisir un temps le compte comme arrivé${r.type === 'tours' ? ' et recalcule sa note' : ''}. Les temps de passage intermédiaires sont gardés.</p>` : ''}
+      ${tbl}${r.type === 'l1' ? `<p class="small muted" style="margin-top:6px">${medalRules()} Réglables dans Réglages.</p>` : ''}${recLegend(r, rows)}</section>
     ${maxSegs > 1 ? `<section class="card"><h2>Vitesse à chaque ${r.type === 'collectif' ? 'passage' : 'tour'} (km/h)</h2>${lineChart({ series, xs, yLabel: 'km/h' })}</section>` : ''}
     <div class="row">${r.type === 'l1' ? '<button class="btn pri" data-a="go" data-v="l1">Retour aux tests de la leçon 1</button>' : ''}<button class="btn" data-a="raceReopen">Rouvrir la course</button><button class="btn danger" data-a="raceDel">Supprimer</button></div>`;
 }
-A.selUnit = (d, el, e) => { if (e.target.closest('a,button')) return; S.sel = d.u; render(); };
+A.editTimes = () => { S.editT = S.editT === S.rid ? null : S.rid; render(); };
+CH.unitTime = (el, d) => {
+  const r = raceOf(S.cid, S.rid); const v = el.value.trim(); if (!r || !v) return;
+  const t = parseT(v); if (!t) { el.classList.add('bad'); toast('Temps illisible (ex. 1\'11"4, 8\'45 ou 8:45).'); return; }
+  const before = unitRes(S.cid, r, d.u); if (before.finished && Math.abs(before.time - t) < 0.05) return;
+  const err = setUnitTime(S.cid, r, d.u, t); if (err) { el.classList.add('bad'); toast(err); return; }
+  toast(`Temps enregistré : ${fmtT(t, true)}${before.finished ? ` (avant : ${fmtT(before.time, true)})` : ''}.`); checkAllDone();
+};
+/** Petite légende sous le tableau quand une médaille de record apparaît */
+function recLegend(r, rows) {
+  const ev = rows.length ? recPerfs().find(q => q.rid === r.id) : null; if (!ev) return '';
+  const lvl = CL(S.cid).info.level;
+  return `<p class="small muted" style="margin-top:6px">🥇 N°1 des ${lvl} : meilleure performance de l'année parmi toutes les classes de ${lvl}, filles et garçons séparés. 🏆 Record ${lvl} : meilleure performance toutes années confondues. ↑ Record perso : meilleur que ses courses précédentes. <a href="#" data-a="go" data-v="compare" data-cmp-lvl="${lvl}">Voir le tableau des records</a></p>`;
+}
+A.selUnit = (d, el, e) => { if (e.target.closest('a,button,input')) return; S.sel = d.u; render(); };
 A.fixUnit = (d) => { const r = raceOf(S.cid, S.rid); if (r?.units?.[d.u]) unitSheet(r, d.u); };
 A.endReason = (d) => {
   const r = raceOf(S.cid, S.rid); const x = unitRes(S.cid, r, d.u); const cur = x.abandon?.reason;
@@ -1928,24 +2061,27 @@ VIEWS.l1 = () => {
     const r = byStep[step]; if (!r?.startedAt) return '';
     const u = Object.keys(r.units).find(k => r.units[k].members?.[sid]); if (!u) return '';
     const x = unitRes(cid, r, u); if (!x.finished) return x.abandon ? reason(x.abandon.reason)[1] : '';
-    const m = medalOf(x.time / x.segs.length);
+    const m = medalOf(x.time / x.segs.length, medalCat(cid, r.units[u]));
     return `${fmtT(x.time, true)}${m ? `<br>${medalPill(m)}` : ''}`;
   };
   const teamRows = teams.map(t => {
     const mem = teamMembers(t).filter(s => sm[s] && pres.some(p => p.id === s));
     return mem.map((sid, i) => `<tr class="${i === 0 ? 'team-sep' : ''}"><td>${i === 0 ? colorDot(t.color) + ' ' : ''}<span class="muted small">${i + 1}</span> ${esc(sname(sm[sid]))}</td>${L1_STEPS.map((_, k) => `<td class="n small">${cell(k, sid)}</td>`).join('')}</tr>`).join('');
   }).join('');
-  const m = settings().medals;
   return {
     title: `Leçon 1 · tests`, sub: `${esc(CL(cid).info.name)} · ${pres.length} présents · ${teams.length} équipes`,
     body: `
     ${!teams.length ? `<div class="note row"><span class="grow">Compose d'abord les équipes (3 à 6 élèves) pour les courses en duo et en équipe.</span><button class="btn sm" data-a="go" data-v="class" data-tab="teams">Composer les équipes</button></div>` : ''}
-    <section class="sec"><div class="sec-h"><h2>Les 7 courses</h2><span class="muted small">Médailles au temps du tour : Or ≤ ${fmtT(m[0])}, Argent ≤ ${fmtT(m[1])}, Bronze ≤ ${fmtT(m[2])}, Chocolat ≤ ${fmtT(m[3])}</span></div><div class="grid k">${steps}</div></section>
+    <section class="sec"><div class="sec-h"><h2>Les 7 courses</h2><span class="muted small">${medalRules()}</span></div><div class="grid k">${steps}</div></section>
     <section class="sec"><div class="sec-h"><h2>Récapitulatif</h2></div>
       ${teamRows ? `<div class="tw"><table><thead><tr><th>Prénom</th>${L1_STEPS.map(s => `<th class="n">${s.label.replace('1 tour ', '1T ').replace('2 tours ', '2T ').replace('en équipe', 'équipe').replace('en duo', 'duo')}</th>`).join('')}</tr></thead><tbody>${teamRows}</tbody></table></div>` : empty('Les temps apparaîtront ici, rangés par équipe.')}
     </section>`
   };
 };
+/** Rappel des seuils de médailles : garçons, filles, mixtes */
+function medalRules() {
+  return 'Médailles au temps du tour (Or / Argent / Bronze / Chocolat) : ' + MEDAL_CATS.map(([k, l]) => `${l.toLowerCase()} ${medalSteps(k).map(v => fmtT(v)).join(' / ')}`).join(' ; ') + '. Un duo ou une équipe qui mélange filles et garçons a les seuils mixtes.';
+}
 A.newL1 = (d) => { const rid = createRace('l1', +d.step); if (rid) go('race', { rid, from: 'l1', sel: null }); };
 /* =====================================================================
    FRACTIONNÉ
@@ -2385,6 +2521,7 @@ VIEWS.student = () => {
     title: `${s.num} · ${esc(sfull(s))}`, sub: `${esc(CL(cid).info.name)} · ${s.sex === 'F' ? 'Fille' : 'Garçon'}`,
     body: `
     <div class="grid k">${kpi(fr2(e.total) + '/20', 'note actuelle')}${kpi(fin.length ? frN(Math.max(...fin.map(t => t.grade.note))) + '/20' : '–', 'meilleure note 4/5 tours')}${kpi(totalStops, 'arrêts à l\'échauffement')}${kpi(km(dist.total), 'parcourus')}${kpi(pc.score != null ? fr(pc.score * 100, 0) + ' %' : '–', 'ponctualité fractionné')}</div>
+    ${studentRecords(cid, s)}
     <section class="card soft"><h2>Projet pour la prochaine course</h2>
       <div class="row"><span class="label">Distance</span>${seg(laps, [[4, '4 tours (1600 m)'], [5, '5 tours (2000 m)']], 'pjLaps')}
         <label class="f" style="max-width:150px"><span>Temps visé</span><input id="pj-t" value="${pj.target ? fmtT(pj.target) : ''}" placeholder="${nx ? fmtT(nx.t) : ''}" data-c="pjTarget"></label></div>
@@ -2401,7 +2538,7 @@ VIEWS.student = () => {
     <section class="sec"><h2>Échauffements</h2>
       ${warmRows.length ? `<div class="tw"><table><thead><tr><th>Leçon</th><th class="n">Durée</th><th class="n">Arrêts</th><th class="n">1er arrêt</th><th class="n">Note /20</th><th class="n">Distance</th></tr></thead><tbody>${warmRows.map(({ l, w, r, att }) => `<tr><td>L${l.num} · ${dateFr(l.date)}</td><td class="n">${Math.round(w.dur / 60)} min</td><td class="n">${att !== 'P' ? (att === 'A' ? 'Absent' : 'Inapte') : r.stops ? `<span class="pill bad">${r.stops}</span>` : '<span class="pill ok">0</span>'}</td><td class="n">${r?.first != null ? fmtT(r.first) : '–'}</td><td class="n">${r ? fr2(r.note) + (r.adj ? ' (adaptée)' : '') : '–'}</td><td class="n">${(() => { const d = warmDist(cid, l.id, s.id); return d ? (d.est ? '≈ ' : '') + fr(d.m / 1000, 2) + ' km' + (d.est ? '' : ` (${fr(d.laps, d.laps % 1 ? 1 : 0)} tours)`) : '–'; })()}</td></tr>`).join('')}</tbody></table></div>` : empty('Aucun échauffement.')}
     </section>
-    ${relays.length ? `<section class="sec"><h2>Relais, tests et 3000 m</h2><div class="tw"><table><thead><tr><th>Leçon</th><th>Course</th><th>Avec</th><th class="n">Temps</th><th class="n">km/h</th><th></th></tr></thead><tbody>${relays.map(p => `<tr><td>L${p.lesson?.num ?? '?'}</td><td>${esc(p.race.label)}</td><td class="small">${p.solo ? 'Seul' : unitMembers(p.unit).filter(x => x !== s.id).map(x => esc(sname(sm[x]))).join(', ')}</td><td class="n">${p.res.finished ? fmtT(p.res.time, true) : '–'}</td><td class="n">${fr(p.res.speed)}</td><td>${p.race.type === 'collectif' && p.res.finished ? `${frN(gradeCollectif(p.res.time))}/4` : p.race.type === 'l1' && p.res.finished ? medalPill(medalOf(p.res.time / p.res.segs.length)) : ''}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
+    ${relays.length ? `<section class="sec"><h2>Relais, tests et 3000 m</h2><div class="tw"><table><thead><tr><th>Leçon</th><th>Course</th><th>Avec</th><th class="n">Temps</th><th class="n">km/h</th><th></th></tr></thead><tbody>${relays.map(p => `<tr><td>L${p.lesson?.num ?? '?'}</td><td>${esc(p.race.label)}</td><td class="small">${p.solo ? 'Seul' : unitMembers(p.unit).filter(x => x !== s.id).map(x => esc(sname(sm[x]))).join(', ')}</td><td class="n">${p.res.finished ? fmtT(p.res.time, true) : '–'}</td><td class="n">${fr(p.res.speed)}</td><td>${p.race.type === 'collectif' && p.res.finished ? `${frN(gradeCollectif(p.res.time))}/4` : p.race.type === 'l1' && p.res.finished ? medalPill(medalOf(p.res.time / p.res.segs.length, medalCat(cid, p.unit))) : ''}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
     <section class="sec"><h2>Arrêts de course</h2>${ab.length ? `<div class="stack">${ab.map(({ r, a }) => `<div class="row"><span style="font-size:22px">${reason(a.reason)[1]}</span><b>${reason(a.reason)[2]}</b><span class="muted small">${esc(r.label)} · leçon ${CL(cid).lessons?.[r.lid]?.num ?? '?'} · tour ${(a.lap || 0) + 1}</span></div>`).join('')}</div>
       ${(() => { const c = {}; ab.forEach(x => c[x.a.reason] = (c[x.a.reason] || 0) + 1); const rep = Object.entries(c).filter(([, n]) => n >= 2); return rep.length ? `<p class="note small">Se répète : ${rep.map(([k, n]) => `${reason(k)[2]} (${n} fois)`).join(', ')}.</p>` : ''; })()}` : '<p class="muted">Aucun arrêt de course.</p>'}</section>
     <section class="sec"><h2>Fractionné : ponctualité</h2>${pc.n ? `<div class="row">${Object.keys(PONCT).map(k => pc.byCat[k] ? `<span class="pc p-${k}">${PONCT[k].label} × ${pc.byCat[k]}</span>` : '').join(' ')}</div>` : '<p class="muted">Aucun pointage.</p>'}</section>
@@ -2485,9 +2622,40 @@ VIEWS.compare = () => {
     <p class="muted small">Les indicateurs sont ramenés à l'effectif (pourcentages, moyennes) : une classe plus nombreuse n'est pas avantagée. La vitesse retient les ${settings().rate80} % meilleurs élèves de chaque leçon.</p>
     ${rows.length ? `<div class="tw"><table><thead><tr><th>Classe</th>${nums.map(n => `<th class="n">L${n}</th>`).join('')}<th class="n hl">Séquence</th></tr></thead><tbody>
       ${rows.map(({ c, v, seq }) => `<tr class="click" data-a="go" data-v="class" data-cid="${c.id}" data-tab="stats"><td><b>${esc(c.name)}</b> ${lvlPill(c.level)}${c.demo ? ' <span class="pill demo">Exemple</span>' : ''}</td>${v.map(x => `<td class="n">${fmt(x)}</td>`).join('')}<td class="n hl"><b>${fmt(seq)}</b></td></tr>`).join('')}</tbody></table></div>
-    ${nums.length ? `<section class="card"><h3>${lbl}</h3>${lineChart({ series: rows.map(({ c, v }) => ({ name: c.name, pts: metric === 'dist' ? v.map(x => x == null ? null : x / 1000) : v })), xs: nums.map(n => 'L' + n), yLabel: metric === 'dist' ? 'km' : metric === 'warm' ? '%' : 'km/h', yfmt: v => fr(v, metric === 'warm' ? 0 : 1) })}</section>` : ''}` : empty('Aucune classe pour ce niveau.')}`
+    ${nums.length ? `<section class="card"><h3>${lbl}</h3>${lineChart({ series: rows.map(({ c, v }) => ({ name: c.name, pts: metric === 'dist' ? v.map(x => x == null ? null : x / 1000) : v })), xs: nums.map(n => 'L' + n), yLabel: metric === 'dist' ? 'km' : metric === 'warm' ? '%' : 'km/h', yfmt: v => fr(v, metric === 'warm' ? 0 : 1) })}</section>` : ''}` : empty('Aucune classe pour ce niveau.')}
+    ${recordsBoard(lvl)}`
   };
 };
+/** Records détenus par un élève (meilleur·e de la promo, record du collège), pour le mettre en avant sur sa page */
+function studentRecords(cid, s) {
+  const mine = recPerfs().filter(q => q.cid === cid && q.sid === s.id).map(q => ({ q, f: recFlags(cid, q.rid, q.u) })).filter(o => o.f && (o.f.all || o.f.year))
+    .sort((a, b) => a.q.t - b.q.t).filter((o, i, arr) => arr.findIndex(z => z.q.ev === o.q.ev) === i); // une ligne par épreuve
+  if (!mine.length) return '';
+  const lvl = CL(cid).info.level; const w = s.sex === 'F' ? 'filles' : 'garçons';
+  return `<section class="card" style="border-color:var(--brand)"><h2>${mine.some(o => o.f.all) ? '🏆' : '🥇'} ${s.sex === 'F' ? 'Meilleure' : 'Meilleur'} de la promo</h2><div class="stack">${mine.map(({ q, f }) => `<p>${recBadges(cid, q.rid, q.u)} <b>${esc(REC_EVENTS.find(e => e.k === q.ev).label)}</b> en <b class="tabnum">${fmtT(q.t, true)}</b> le ${dateFr(q.date)} : ${f.all ? `record de toutes les ${w} de ${lvl}, toutes années confondues` : `meilleur temps des ${w} de ${lvl} en ${esc(q.year)}, toutes classes`}.</p>`).join('')}</div></section>`;
+}
+/* ---------- Tableau des records de la promo (V19) ---------- */
+function recordsBoard(lvl) {
+  const demo = !classesList().some(c => !c.demo);
+  const levels = (lvl === 'all' ? LEVELS : [lvl]).filter(L => recPerfs().some(q => q.level === L && q.demo === demo));
+  const years = [...new Set([schoolYear(), ...recPerfs().filter(q => q.demo === demo).map(q => q.year)])].filter(Boolean).sort().reverse();
+  const yr = years.includes(S.recYear) ? S.recYear : schoolYear();
+  const cell = (q, span = 1) => `<td${span > 1 ? ` colspan="${span}"` : ''}>${q ? `${q.sid ? `<a href="#" class="who" data-a="go" data-v="student" data-cid="${q.cid}" data-sid="${q.sid}" data-from="compare">${esc(q.who)}</a>` : `<span class="who">${colorDot(q.un.color)} ${esc(q.who)}</span>`} <span class="small muted">${esc(q.cls)}</span><br><span class="t">${fmtT(q.t, true)}</span> <span class="small muted">${q.year === yr ? dateFr(q.date) : esc(q.year)}${q.mates ? ' · ' + q.mates.map(esc).join(', ') : ''}</span>` : '<span class="muted">–</span>'}</td>`;
+  const table = (L) => {
+    const evs = REC_EVENTS.filter(e => L === '3e' || !['400', '3000'].includes(e.k));
+    return `<h3 style="margin:12px 0 6px">${lvlPill(L)} Toutes les classes de ${L}</h3><div class="tw"><table class="hon"><thead><tr><th>Épreuve</th><th>🥇 Filles ${esc(yr)}</th><th>🥇 Garçons ${esc(yr)}</th><th>🏆 Filles, toutes années</th><th>🏆 Garçons, toutes années</th></tr></thead><tbody>
+      ${evs.map(e => {
+        if (e.team) { const r = recordsOf(L, demo, e.k, 'X', yr); return `<tr><td><b>${esc(e.label)}</b><br><span class="small muted">équipes mixtes</span></td>${cell(r.year, 2)}${cell(r.all, 2)}</tr>`; }
+        const f = recordsOf(L, demo, e.k, 'F', yr), g = recordsOf(L, demo, e.k, 'G', yr);
+        return `<tr><td><b>${esc(e.label)}</b></td>${cell(f.year)}${cell(g.year)}${cell(f.all)}${cell(g.all)}</tr>`;
+      }).join('')}</tbody></table></div>`;
+  };
+  return `<section class="sec"><div class="sec-h"><h2>Records de la promo</h2>${years.length > 1 ? `<div class="row"><span class="label">Année</span>${seg(yr, years.map(y => [y, y]), 'recYear')}</div>` : ''}</div>
+    <p class="muted small">Meilleures performances individuelles de toutes les classes d'un même niveau, filles et garçons séparés. Seuls les temps comparables comptent : course solo arrivée au bout, sans arrêt (le tour solo des tests de la leçon 1, le 1600 m et le 2000 m). Le 3000 m collectif se court en équipe mixte : il a son propre record. ${demo ? '<b>Records calculés sur les classes d\'exemple.</b>' : 'Les classes d\'exemple ne comptent pas.'}</p>
+    ${levels.length ? levels.map(table).join('') : empty('Les records apparaîtront dès qu\'une course solo sera terminée.')}
+    <p class="small muted" style="margin-top:6px">Pour garder les records d'une année sur l'autre, ne supprime pas les classes des années passées : elles restent consultables et alimentent la colonne « toutes années ».</p></section>`;
+}
+A.recYear = (d) => { S.recYear = d.val; render(); };
 A.cmpAct = (d) => { S.cmpAct = d.val; render(); };
 A.cmpLvl = (d) => go('compare', { cmpLvl: d.val });
 A.cmpM = (d) => go('compare', { cmpM: d.val });
@@ -2654,7 +2822,7 @@ VIEWS.settings = () => {
       <label class="f"><span>Points rendus, 1 seul arrêt (%)</span><input id="st-adj" type="number" min="0" max="100" value="${st.adjPct}" data-c="setNum" data-k="adjPct"></label>
       <label class="f"><span>Vitesse par défaut sans tours comptés (km/h)</span><input id="st-wk" type="number" step="0.5" value="${st.warmKmh}" data-c="setNum" data-k="warmKmh"></label>
       <label class="chk"><input type="checkbox" id="st-cw" ${st.countWarm ? 'checked' : ''} data-c="setBool" data-k="countWarm">Compter l'échauffement dans les distances</label></div></section>
-    <section class="card"><h2>Leçon 1 : médailles (temps au tour)</h2><div class="fgrid">${['Or', 'Argent', 'Bronze', 'Chocolat'].map((m, i) => `<label class="f"><span>${m} jusqu'à</span><input id="st-m${i}" value="${fmtT(st.medals[i])}" data-c="setMedal" data-i="${i}"></label>`).join('')}</div></section>
+    <section class="card"><h2>Leçon 1 : médailles (temps au tour)</h2><p class="small muted">Seuils séparés : garçons, filles, et mixtes pour les duos ou équipes qui mélangent filles et garçons.</p>${MEDAL_CATS.map(([k, l, key]) => `<h3 style="margin:10px 0 4px">${l}</h3><div class="fgrid">${['Or', 'Argent', 'Bronze', 'Chocolat'].map((m, i) => `<label class="f"><span>${m} jusqu'à</span><input id="st-m${k}${i}" value="${fmtT(st[key][i])}" data-c="setMedal" data-k="${key}" data-i="${i}"></label>`).join('')}</div>`).join('')}</section>
     <section class="card"><h2>Comparaison des classes</h2><div class="fgrid"><label class="f"><span>Élèves retenus (%)</span><input id="st-r80" type="number" min="50" max="100" value="${st.rate80}" data-c="setNum" data-k="rate80"></label></div></section>
     <section class="card"><h2>Barème du 3000 m collectif (3e)</h2><p class="small muted">Temps strictement inférieur à la limite → points. Au-delà de la dernière limite : 0 point. Référence : ${RECORD_LABEL}.</p>
       <div class="tw"><table><thead><tr><th>Moins de</th><th class="n">Points /4</th></tr></thead><tbody>${cs.map(([t, p], i) => `<tr><td><input id="cs-t${i}" value="${fmtT(t)}" data-c="setColl" data-i="${i}" data-f="0" style="max-width:110px"></td><td class="n"><input id="cs-p${i}" type="number" step="0.5" value="${p}" data-c="setColl" data-i="${i}" data-f="1" style="max-width:90px"></td></tr>`).join('')}</tbody></table></div>
@@ -2667,7 +2835,7 @@ VIEWS.settings = () => {
 };
 CH.setNum = (el, d) => DB.set('settings/' + d.k, parseFloat(el.value));
 CH.setBool = (el, d) => DB.set('settings/' + d.k, el.checked);
-CH.setMedal = (el, d) => { const m = settings().medals.slice(); const v = parseT(el.value); if (v == null) return; m[+d.i] = v; DB.set('settings/medals', m); };
+CH.setMedal = (el, d) => { const key = d.k || 'medals'; const m = settings()[key].slice(); const v = parseT(el.value); if (v == null) return; m[+d.i] = v; DB.set('settings/' + key, m); };
 CH.setColl = (el, d) => { const cs = collSteps().map(x => x.slice()); const v = d.f === '0' ? parseT(el.value) : parseFloat(el.value); if (v == null || isNaN(v)) return; cs[+d.i][+d.f] = v; DB.set('settings/collSteps', cs); };
 A.collReset = () => DB.set('settings/collSteps', null);
 A.exportData = () => {
