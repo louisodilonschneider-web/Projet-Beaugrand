@@ -361,6 +361,8 @@ const clone = (v) => v == null ? v : JSON.parse(JSON.stringify(v));
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const avg = (a) => a.length ? sum(a) / a.length : null;
 const fr = (x, d = 1) => (x == null || !isFinite(x)) ? '–' : Number(x).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+/** Note exacte au centième : 14,69 */
+const fr2 = (x) => fr(x, 2);
 const frN = (x) => (x == null || !isFinite(x)) ? '–' : (Math.round(x * 2) / 2).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
 const today = () => new Date().toISOString().slice(0, 10);
 const dateFr = (iso) => iso ? new Date(iso + 'T12:00').toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : '';
@@ -453,7 +455,7 @@ window.addEventListener('storage', (e) => { if (e.key === STORE_KEY) { DB.load()
 const DEFAULT_SETTINGS = {
   mapStyle: 'zone',     // cartes du diplôme : 'zone' ou 'simple' (disque rouge très clair sur la distance parcourue)
   adjPct: 50,          // % des points manquants rendus (échauffement, 1 seul arrêt, élève sérieux)
-  warmKmh: 8,          // vitesse estimée pendant l'échauffement (distance du diplôme)
+  warmKmh: 7,          // vitesse par défaut à l'échauffement quand l'élève n'a aucun tour compté
   countWarm: true,     // compter l'échauffement dans les distances
   medals: [65, 70, 75, 80], // Or, Argent, Bronze, Chocolat : temps au tour (s)
   rate80: 80,          // % des élèves retenus pour la vitesse moyenne de classe
@@ -546,9 +548,13 @@ const TEAM_COLORS = [
 ];
 const colorHex = (name) => (TEAM_COLORS.find(c => c[0] === name) || TEAM_COLORS[0])[1];
 const REASONS = [
-  ['bobo', '🤕', 'Bobologie'], ['blessure', '👨‍🦽', 'Blessure'], ['sans', '😑', 'Sans raison'],
-  ['autre', '🤷', 'Autre'],
+  ['bobo', '🤕', 'Bobologie'], ['blessure', '👨‍🦽', 'Blessé'], ['sans', '😑', "S'est arrêté"],
+  ['autre', '🤷', 'Autre'], ['temps', '⏱️', 'Temps insuffisant'],
 ];
+/** Raisons proposées dans le bilan quand la course est terminée avant l'arrivée de tous */
+const END_REASONS = ['blessure', 'sans', 'autre', 'temps'];
+/** 4/5 tours : « s'est arrêté » (sans raison) donne 0 ; les autres raisons laissent l'élève non noté */
+const isZeroStop = (ab) => ab?.reason === 'sans';
 const reason = (k) => REASONS.find(r => r[0] === k) || REASONS.find(r => r[0] === 'autre');
 const PONCT = {
   tropAvance: { label: "Trop d'avance", score: 0 },
@@ -676,7 +682,8 @@ function bestProjected(cid, sid, dRef = 1600) {
 function toursOf(cid, sid) {
   const lvl = CL(cid).info?.level; const s = CL(cid).students?.[sid];
   return perfsOf(cid, sid).filter(p => p.race.type === 'tours' && p.solo).map(p => {
-    const laps = p.res.segs.length; const g = p.res.finished && !p.res.abandon ? gradeTours(lvl, s?.sex, laps, p.res.time) : null;
+    const laps = p.res.segs.length;
+    const g = p.res.finished && !p.res.abandon ? gradeTours(lvl, s?.sex, laps, p.res.time) : isZeroStop(p.res.abandon) ? { note: 0, proj: null, zero: true } : null;
     return { ...p, laps, grade: g };
   }).sort((a, b) => (a.race.startedAt || 0) - (b.race.startedAt || 0));
 }
@@ -694,6 +701,28 @@ function warmRes(cid, lid, sid) {
   const adj = !!CL(cid).warmAdj?.[lid]?.[sid];
   const note = adj && stops.length === 1 ? raw + (20 - raw) * settings().adjPct / 100 : raw;
   return { stops: stops.length, first: stops.length ? stops[0].t : null, raw, note, complete: stops.length === 0, adj, dur, ended: warmEnded(w) };
+}
+/** Distance de l'échauffement : tours comptés par l'enseignant (x 400 m). Sinon calcul théorique :
+ *  vitesse moyenne de l'élève sur ses échauffements où des tours ont été comptés, ou à défaut la vitesse des Réglages (7 km/h). */
+const warmLapsOf = (cid, lid, sid) => { const v = CL(cid).warmLaps?.[lid]?.[sid]; return v == null || v === '' ? null : +v; };
+function warmRunSec(w) { return w.endedAt ? Math.max(0, Math.min(w.dur, (w.endedAt - w.startedAt) / 1000)) : w.dur; }
+function warmDist(cid, lid, sid) {
+  const w = warmOf(cid, lid); if (!w || !w.startedAt || attOf(cid, lid, sid) !== 'P') return null;
+  const sec = warmRunSec(w); const laps = warmLapsOf(cid, lid, sid);
+  if (laps != null) return { m: laps * 400, laps, sec, est: false, kmh: sec ? kmh(laps * 400, sec) : null };
+  const ref = warmRefKmh(cid, sid); const v = ref.v ?? settings().warmKmh;
+  const m = v / 3.6 * sec;
+  return { m, laps: m / 400, sec, est: true, kmh: v, refN: ref.n };
+}
+/** Vitesse de référence d'un élève à l'échauffement : moyenne des vitesses de ses échauffements avec tours comptés */
+function warmRefKmh(cid, sid) {
+  const sp = [];
+  for (const [lid, w] of Object.entries(CL(cid).warmups || {})) {
+    if (!w?.startedAt || attOf(cid, lid, sid) !== 'P') continue;
+    const laps = warmLapsOf(cid, lid, sid); const sec = warmRunSec(w);
+    if (laps != null && laps > 0 && sec > 0) sp.push(kmh(laps * 400, sec));
+  }
+  return { v: sp.length ? avg(sp) : null, n: sp.length };
 }
 function warmStatsLesson(cid, lid) {
   const w = warmOf(cid, lid); if (!w || !w.startedAt) return null;
@@ -772,9 +801,8 @@ function distancesOf(cid, sid) {
   const st = settings(); const per = {}; // lid -> {m, s}
   const add = (lid, m, s) => { if (!lid) return; per[lid] = per[lid] || { m: 0, s: 0 }; per[lid].m += m || 0; per[lid].s += s || 0; };
   if (st.countWarm) for (const [lid, w] of Object.entries(CL(cid).warmups || {})) {
-    if (!w.startedAt || attOf(cid, lid, sid) !== 'P') continue;
-    const dur = w.endedAt ? Math.min(w.dur, (w.endedAt - w.startedAt) / 1000) : w.dur;
-    add(lid, st.warmKmh / 3.6 * dur, dur);
+    const wd = warmDist(cid, lid, sid); if (!wd) continue;
+    add(lid, wd.m, wd.sec);
   }
   for (const p of perfsOf(cid, sid)) add(p.race.lid, p.myDist, p.myTime);
   for (const fs of fracList(cid)) {
@@ -1236,7 +1264,7 @@ A.att = (d) => {
 A.addAct = (d) => DB.set(P(S.cid, `lessons/${S.lid}/acts/${d.act}`), true);
 A.delLesson = async () => {
   if (!await ask('Supprimer cette leçon ?', 'L\'appel, l\'échauffement, les courses et le fractionné de cette leçon seront effacés.', 'Supprimer', true)) return;
-  const c = CL(S.cid); const upd = { ['lessons/' + S.lid]: null, ['attendance/' + S.lid]: null, ['warmups/' + S.lid]: null, ['warmStops/' + S.lid]: null, ['warmAdj/' + S.lid]: null };
+  const c = CL(S.cid); const upd = { ['lessons/' + S.lid]: null, ['attendance/' + S.lid]: null, ['warmups/' + S.lid]: null, ['warmStops/' + S.lid]: null, ['warmAdj/' + S.lid]: null, ['warmLaps/' + S.lid]: null };
   for (const [rid, r] of Object.entries(c.races || {})) if (r.lid === S.lid) { upd['races/' + rid] = null; upd['passages/' + rid] = null; upd['abandons/' + rid] = null; }
   for (const [fid, f] of Object.entries(c.frac || {})) if (f.lid === S.lid) { upd['frac/' + fid] = null; upd['fracChecks/' + fid] = null; upd['fracMoves/' + fid] = null; }
   DB.update(P(S.cid), upd); go('class', { tab: 'lessons' });
@@ -1473,18 +1501,25 @@ VIEWS.warm = () => {
   const rows = pres.map(s => ({ s, r: warmRes(cid, lid, s.id) })).filter(x => x.r);
   const ok = rows.filter(x => x.r.complete).length;
   const one = rows.filter(x => x.r.stops === 1);
-  const pct = settings().adjPct;
+  const pct = settings().adjPct; const wk = settings().warmKmh;
+  rows.forEach(x => { x.d = warmDist(cid, lid, x.s.id); });
+  const totM = sum(rows.map(x => x.d?.m || 0)); const nCount = rows.filter(x => x.d && !x.d.est).length;
+  const runMin = Math.round(warmRunSec(w) / 60);
   return { ...head, body: `
-    <div class="grid k">${kpi(`${ok}/${rows.length}`, 'élèves sans arrêt')}${kpi(fr(rows.length ? ok / rows.length * 100 : 0, 0) + ' %', 'de réussite (comparable entre classes)')}${kpi(sum(rows.map(x => x.r.stops)), 'arrêts au total')}${kpi(Math.round(w.dur / 60) + ' min', 'durée de l\'échauffement')}</div>
+    <div class="grid k">${kpi(rows.length ? fr2(avg(rows.map(x => x.r.note))) + '/20' : '–', 'moyenne de la classe')}${kpi(`${ok}/${rows.length}`, 'élèves sans arrêt')}${kpi(fr(rows.length ? ok / rows.length * 100 : 0, 0) + ' %', 'de réussite (comparable entre classes)')}${kpi(sum(rows.map(x => x.r.stops)), 'arrêts au total')}${kpi(Math.round(w.dur / 60) + ' min', 'durée de l\'échauffement')}${kpi(km(totM), 'parcourus par la classe')}${kpi(rows.length ? fr(totM / rows.length / 1000, 2) + ' km' : '–', 'par élève en moyenne')}</div>
     <section class="card soft"><h3>Élève sérieux qui ne s'est arrêté qu'une fois</h3>
       <p>L'élève garde les points des minutes courues avant son arrêt. S'il est sérieux et n'a fait qu'un arrêt, tu peux lui rendre <b>${pct} % des points manquants</b> pour atteindre 20. Exemple sur 20 min : arrêt à 8 min, 8 points + ${pct} % des 12 points manquants = ${frN(8 + 12 * pct / 100)}/20.</p>
       <p class="small">Mon conseil : n'accorde ce bonus que si l'élève est reparti tout de suite et a fini l'échauffement. Au-delà d'un arrêt, ne pas l'accorder : le critère reste « ne pas s'arrêter ».</p>
       ${one.length ? `<div class="stack">${one.map(({ s, r }) => `<div class="row" style="border-top:1px solid #e7d38f;padding-top:8px"><b class="tabnum">${s.num}</b><span class="grow">${esc(sfull(s))} · arrêt à ${fmtT(r.first)} · ${frN(r.raw)}/20 → <b>${frN(r.raw + (20 - r.raw) * pct / 100)}/20</b> si accordé</span>${seg(r.adj ? '1' : '0', [['1', 'Accorder'], ['0', 'Ne pas accorder']], 'warmAdj', `data-sid="${s.id}"`)}</div>`).join('')}</div>` : '<p class="small muted">Aucun élève concerné aujourd\'hui.</p>'}
     </section>
-    <section class="sec"><div class="sec-h"><h2>Notes de l'échauffement</h2><span class="muted small">Note /20 de la leçon ; elle compte pour ${pts} points dans la note finale.</span></div>
-    <div class="tw"><table><thead><tr><th class="n">N°</th><th>Élève</th><th class="n">Arrêts</th><th class="n">1er arrêt</th><th class="n">Note brute</th><th class="n">Note</th></tr></thead><tbody>
-    ${rows.map(({ s, r }) => `<tr><td class="n">${s.num}</td><td>${esc(sfull(s))}</td><td class="n">${r.stops ? `<span class="pill bad">${r.stops}</span>` : '<span class="pill ok">0</span>'}</td><td class="n">${r.first != null ? fmtT(r.first) : '–'}</td><td class="n">${frN(r.raw)}</td>
-      <td class="n"><b>${frN(r.note)}</b>/20${r.adj && r.stops === 1 ? ' <span class="pill ok">bonus accordé</span>' : ''}</td></tr>`).join('')}</tbody></table></div></section>
+    <section class="sec"><div class="sec-h"><h2>Notes et distance de l'échauffement</h2><span class="muted small">Note /20 de la leçon ; elle compte pour ${pts} points dans la note finale.</span></div>
+    <p class="small muted">Distance : saisis le nombre de tours (400 m) des élèves que tu as comptés, demi-tour possible (ex. 12,5). Pour les autres, la distance est calculée en théorie pendant ${runMin} min : à la vitesse moyenne de l'élève sur ses échauffements où ses tours ont été comptés, sinon à ${fr(wk, 1)} km/h (${fr(wk / 3.6 * warmRunSec(w) / 400, 1)} tours, vitesse modifiable dans Réglages). Les tours saisis ici servent aussi de référence pour ses autres échauffements. ${nCount ? `${nCount} élève${nCount > 1 ? 's' : ''} compté${nCount > 1 ? 's' : ''} aujourd'hui.` : ''}</p>
+    <div class="tw"><table><thead><tr><th class="n">N°</th><th>Élève</th><th class="n">Arrêts</th><th class="n">1er arrêt</th><th class="n">Note brute</th><th class="n">Note</th><th class="n">Tours comptés</th><th class="n">Distance</th></tr></thead><tbody>
+    ${rows.map(({ s, r, d }) => `<tr><td class="n">${s.num}</td><td>${esc(sfull(s))}</td><td class="n">${r.stops ? `<span class="pill bad">${r.stops}</span>` : '<span class="pill ok">0</span>'}</td><td class="n">${r.first != null ? fmtT(r.first) : '–'}</td><td class="n">${fr2(r.raw)}</td>
+      <td class="n"><b>${fr2(r.note)}</b>/20${r.adj && r.stops === 1 ? ' <span class="pill ok">bonus accordé</span>' : ''}</td>
+      <td class="n"><input id="wl-${s.id}" style="width:72px;text-align:right" inputmode="decimal" placeholder="${d ? fr(d.laps, 1) : ''}" value="${d && !d.est ? String(d.laps).replace('.', ',') : ''}" data-c="warmLaps" data-sid="${s.id}" aria-label="Tours comptés pour ${esc(s.first)}"></td>
+      <td class="n">${d ? (d.est ? `<span class="muted">≈ ${fr(d.m / 1000, 2)} km</span><br><span class="small muted">${fr(d.kmh, 1)} km/h ${d.refN ? `(moy. de ${d.refN} échauf. compté${d.refN > 1 ? 's' : ''})` : '(par défaut)'}</span>` : `<b>${fr(d.m / 1000, 2)} km</b><br><span class="small muted">${fr(d.kmh, 1)} km/h</span>`) : '–'}</td></tr>`).join('')}
+    <tr><td></td><td><b>Classe</b></td><td class="n">${sum(rows.map(x => x.r.stops))}</td><td></td><td></td><td class="n"><b>${rows.length ? fr2(avg(rows.map(x => x.r.note))) : '–'}</b>/20</td><td></td><td class="n"><b>${km(totM)}</b></td></tr></tbody></table></div></section>
     <div class="row"><button class="btn" data-a="warmReopen">Rouvrir le chrono</button><button class="btn danger" data-a="warmReset">Recommencer l'échauffement</button></div>` };
 };
 A.warmStart = () => {
@@ -1507,8 +1542,14 @@ A.warmStop = (d) => {
 };
 A.warmEnd = async () => { if (await ask('Terminer l\'échauffement maintenant ?', 'La durée prise en compte reste celle réglée au départ.', 'Terminer')) DB.set(P(S.cid, `warmups/${S.lid}/endedAt`), Date.now()); };
 A.warmReopen = () => { const w = warmOf(S.cid, S.lid); if (Date.now() - w.startedAt < w.dur * 1000) DB.set(P(S.cid, `warmups/${S.lid}/endedAt`), null); else toast('La durée est écoulée : utilise « Corriger » en relançant, ou recommence.'); };
-A.warmReset = async () => { if (await ask('Recommencer l\'échauffement ?', 'Tous les arrêts de cette leçon seront effacés.', 'Recommencer', true)) DB.update(P(S.cid), { ['warmups/' + S.lid]: null, ['warmStops/' + S.lid]: null, ['warmAdj/' + S.lid]: null }); };
+A.warmReset = async () => { if (await ask('Recommencer l\'échauffement ?', 'Tous les arrêts de cette leçon seront effacés.', 'Recommencer', true)) DB.update(P(S.cid), { ['warmups/' + S.lid]: null, ['warmStops/' + S.lid]: null, ['warmAdj/' + S.lid]: null, ['warmLaps/' + S.lid]: null }); };
 A.warmAdj = (d) => DB.set(P(S.cid, `warmAdj/${S.lid}/${d.sid}`), d.val === '1' || null);
+CH.warmLaps = (el, d) => {
+  const raw = String(el.value || '').trim().replace(',', '.');
+  if (raw === '') { DB.set(P(S.cid, `warmLaps/${S.lid}/${d.sid}`), null); return; }
+  const v = parseFloat(raw); if (!isFinite(v) || v < 0 || v > 200) { toast('Nombre de tours invalide (ex. 12 ou 12,5).'); render(); return; }
+  DB.set(P(S.cid, `warmLaps/${S.lid}/${d.sid}`), Math.round(v * 4) / 4);
+};
 CH.warmMin = (el) => DB.set(P(S.cid, `lessons/${S.lid}/warmMin`), parseFloat(el.value) || 10);
 
 let wl = null;
@@ -1531,7 +1572,7 @@ function defaultLaps(cid, sid) {
 /** Temps visé au 4/5 tours : projet saisi, sinon prochain palier du barème à partir du meilleur temps (ou de la projection) */
 function tourTarget(cid, s, laps) {
   const pj = CL(cid).projects?.[s.id] || {}; if (pj.target && +pj.laps === laps) return pj.target;
-  const best = toursOf(cid, s.id).filter(t => t.grade && t.laps === laps).sort((a, b) => a.res.time - b.res.time)[0];
+  const best = toursOf(cid, s.id).filter(t => t.grade && t.res.finished && t.laps === laps).sort((a, b) => a.res.time - b.res.time)[0];
   return nextStep(CL(cid).info.level, s.sex, laps, best?.res.time ?? bestProjected(cid, s.id, laps * 400))?.t || null;
 }
 function buildTeamUnits(cid, lid, mode, laps, segsOverride) {
@@ -1705,7 +1746,7 @@ function raceLive(cid, r) {
       } else if (x.n) {
         const ref = un.target || un.est; const exp = ref ? ref / x.segs.length * x.n : null;
         const dv = exp ? x.cum[x.n - 1] - exp : null; const pc = dv != null ? paceCat(dv) : null;
-        meta = `Tour ${x.n} : ${fmtT(x.splits[x.n - 1])}${pc ? `<span class="pace ${pc[2]}">${pc[1]} ${sgn(dv)}</span>` : ''}`;
+        meta = `Tour ${x.n} : ${fmtT(x.splits[x.n - 1])}${missedLap(un, x) ? '<span class="pace p-tresRetard">⚠ Tour oublié ?</span>' : pc ? `<span class="pace ${pc[2]}">${pc[1]} ${sgn(dv)}</span>` : ''}`;
       } else meta = un.kind !== 'solo' ? mem.map(s => sname(sm[s])).join(', ') : (un.target || un.est) ? `Repère : ${fmtT((un.target || un.est) / x.segs.length)}/tour` : '&nbsp;';
       return `<button class="tile ${x.finished ? 'done' : ''} ${x.abandon ? 'ab' : ''}" data-a="pass" data-u="${u}" ${un.color && un.kind !== 'solo' ? `style="border-left:10px solid ${colorHex(un.color)}"` : ''}>
         <span class="no">${nums[u] ?? ''}</span><span class="nm">${nm}</span>
@@ -1728,19 +1769,33 @@ A.pass = (d, el) => {
   const x = unitRes(S.cid, r, d.u);
   if (raceFix || x.finished || x.abandon) { unitSheet(r, d.u); return; }
   if (x.lastPass && Date.now() - x.lastPass.t < 30000) { toast('Passage ignoré : moins de 30 secondes après le précédent.'); return; }
-  DB.push(P(S.cid, `passages/${S.rid}/${d.u}`), Date.now());
+  const pid = DB.push(P(S.cid, `passages/${S.rid}/${d.u}`), Date.now());
+  const undo = () => { DB.remove(P(S.cid, `passages/${S.rid}/${d.u}/${pid}`)); const r3 = raceOf(S.cid, S.rid); if (r3?.endedAt && r3.autoEnd) DB.update(P(S.cid, 'races/' + S.rid), { endedAt: null, autoEnd: null }); };
   { // 4/5 tours : dire à l'élève s'il est en avance ou en retard sur son temps prévu à ce tour
     const un = r.units[d.u]; const ref = un.target || un.est; const y = unitRes(S.cid, raceOf(S.cid, S.rid), d.u);
-    if (r.type === 'tours' && ref && y.n) {
-      const dv = y.cum[y.n - 1] - ref / y.segs.length * y.n; const pc = paceCat(dv); const s = stuMap(S.cid)[unitMembers(un)[0]];
-      toast(`<b>${esc(s?.first || '')}</b> · tour ${y.n} : <b>${pc[1]}</b> (${sgn(dv)})`, { cls: pc[2] + ' big', ms: 4000 });
+    const s = stuMap(S.cid)[unitMembers(un)[0]];
+    if (r.type === 'tours' && y.n && missedLap(un, y, true)) toast(`<b>${esc(s?.first || '')}</b> · tour ${y.n} très long (${fmtT(y.splits[y.n - 1])}) : un tour a-t-il été oublié ? Touche « Corriger / arrêt » puis l'élève.`, { cls: 'p-tresRetard big', ms: 6000, undo });
+    else if (r.type === 'tours' && ref && y.n) {
+      const dv = y.cum[y.n - 1] - ref / y.segs.length * y.n; const pc = paceCat(dv);
+      toast(`<b>${esc(s?.first || '')}</b> · tour ${y.n} : <b>${pc[1]}</b> (${sgn(dv)})`, { cls: pc[2] + ' big', ms: 4000, undo });
     }
   }
   if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) { }
-  const r2 = raceOf(S.cid, S.rid);
-  const allDone = Object.keys(r2.units).every(u => { const y = unitRes(S.cid, r2, u); return y.finished || y.abandon; });
-  if (allDone) { DB.set(P(S.cid, `races/${S.rid}/endedAt`), Date.now()); toast('Tout le monde est arrivé. Course terminée.'); }
+  checkAllDone();
 };
+/** Termine la course automatiquement quand tous les coureurs sont arrivés ou arrêtés */
+function checkAllDone() {
+  const r2 = raceOf(S.cid, S.rid); if (!r2 || r2.endedAt || !r2.startedAt) return;
+  const allDone = Object.keys(r2.units).every(u => { const y = unitRes(S.cid, r2, u); return y.finished || y.abandon; });
+  if (allDone) { DB.update(P(S.cid, 'races/' + S.rid), { endedAt: Date.now(), autoEnd: true }); toast('Tout le monde est arrivé. Course terminée.'); }
+}
+/** Un tour beaucoup plus long que prévu (≥ 1,7 fois le tour de référence) : probablement un passage oublié */
+function missedLap(un, x, onlyLast = false) {
+  if (!x.n || un.kind !== 'solo') return false;
+  const ref = un.target || un.est; const lapRef = ref ? ref / x.segs.length : x.n > 1 ? Math.min(...x.splits) : null;
+  if (!lapRef) return false;
+  return onlyLast ? x.splits[x.n - 1] >= lapRef * 1.7 : x.splits.some(sp => sp >= lapRef * 1.7);
+}
 A.raceFix = () => { raceFix = !raceFix; render(); };
 A.undoLast = () => {
   const r = raceOf(S.cid, S.rid); let last = null;
@@ -1751,13 +1806,47 @@ A.raceEnd = async () => { if (await ask('Terminer la course ?', 'Les coureurs qu
 function unitSheet(r, u) {
   const un = r.units[u]; const x = unitRes(S.cid, r, u); const sm = stuMap(S.cid);
   const nm = un.kind === 'solo' ? sfull(sm[unitMembers(un)[0]]) : un.label;
-  modal(`<h2>${esc(nm)}</h2><p class="muted">${x.n}/${x.segs.length} passages${x.abandon ? ` · arrêt : ${reason(x.abandon.reason)[2]}` : ''}</p>
-    <div class="row">${x.n ? '<button class="btn" id="us-undo">Retirer son dernier passage</button>' : ''}${x.abandon ? '<button class="btn" id="us-unab">Annuler l\'arrêt</button>' : ''}</div>
-    ${!x.abandon && !x.finished ? `<h3>Arrêt de course : pourquoi ?</h3><div class="reasons">${REASONS.map(([k, e, l]) => `<button data-r="${k}"><span class="e">${e}</span>${l}</button>`).join('')}</div>` : ''}
+  const ps = passOf(S.cid, r.id, u);
+  const others = Object.keys(r.units).filter(k => k !== u).map(k => [k, r.units[k].kind === 'solo' ? sname(sm[unitMembers(r.units[k])[0]]) : r.units[k].label]).sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+  const nums = raceNums(S.cid, r);
+  modal(`<h2>${esc(nm)}</h2><p class="muted">${x.n}/${x.segs.length} passages${x.finished ? ` · arrivé en ${fmtT(x.time, true)}` : ''}${x.abandon ? ` · arrêt : ${reason(x.abandon.reason)[2]}` : ''}</p>
+    ${x.n ? `<p class="small tabnum">${x.splits.map((sp, i) => `T${i + 1} ${fmtT(sp)}`).join(' · ')}</p>` : ''}
+    <h3>Corriger les passages</h3>
+    <div class="stack">
+      ${x.n && !x.finished ? `<div><b>J'ai oublié de le toucher à un tour</b><p class="small muted">Choisis le tour oublié : son temps est placé au milieu des deux passages voisins, le compteur de tours et les écarts se recalent aussitôt.</p>
+        <div class="row">${x.cum.map((_, i) => `<button class="btn sm" data-miss="${i}">Tour ${i + 1}</button>`).join('')}</div></div>` : ''}
+      ${x.n ? `<div class="row"><button class="btn sm" id="us-undo">Retirer son dernier passage</button>${others.length ? `<label class="f" style="min-width:200px"><span>Passage touché par erreur : le donner à</span><select id="us-move"><option value="">Choisir…</option>${others.map(([k, l]) => `<option value="${k}">${esc(nums[k] ?? '')} · ${esc(l)}</option>`).join('')}</select></label>` : ''}</div>` : ''}
+      <div class="row"><label class="f" style="max-width:170px"><span>${x.finished ? 'Corriger le temps d\'arrivée' : 'Arrivée manquée : temps lu'}</span><input id="us-time" placeholder="${x.finished ? fmtT(x.time) : '8\'45'}" inputmode="text"></label><button class="btn sm" id="us-time-ok">Enregistrer</button></div>
+      ${!x.finished && x.segs.length - x.n > 1 ? '<p class="small muted">Si plusieurs passages manquent, les tours restants sont répartis régulièrement jusqu\'au temps saisi.</p>' : ''}
+    </div>
+    ${x.abandon ? '<div class="row"><button class="btn" id="us-unab">Annuler l\'arrêt</button></div>' : ''}
+    ${!x.abandon && !x.finished ? `<h3>Arrêt de course : pourquoi ?</h3><div class="reasons">${REASONS.map(([k, e, l]) => `<button data-r="${k}"><span class="e">${e}</span>${l}${k === 'sans' && r.type === 'tours' ? ' (0)' : ''}</button>`).join('')}</div>` : ''}
     <div class="row end"><button class="btn" data-close>Fermer</button></div>`, (box, close) => {
-    box.querySelector('#us-undo')?.addEventListener('click', () => { const ps = passOf(S.cid, r.id, u); DB.remove(P(S.cid, `passages/${r.id}/${u}/${ps[ps.length - 1].id}`)); close(); });
+    const base = P(S.cid, `passages/${r.id}/${u}`);
+    box.querySelector('#us-undo')?.addEventListener('click', () => { DB.remove(base + '/' + ps[ps.length - 1].id); close(); toast('Dernier passage retiré.'); });
+    box.querySelectorAll('[data-miss]').forEach(b => b.addEventListener('click', () => {
+      const i = +b.dataset.miss; const before = i ? ps[i - 1].t : r.startedAt;
+      DB.push(base, Math.round((before + ps[i].t) / 2)); close(); toast(`Tour ${i + 1} ajouté. ${esc(nm)} : ${x.n + 1}/${x.segs.length} tours.`); checkAllDone();
+    }));
+    box.querySelector('#us-move')?.addEventListener('change', (e) => {
+      const to = e.target.value; if (!to) return; const last = ps[ps.length - 1];
+      DB.update(P(S.cid, `passages/${r.id}`), { [`${u}/${last.id}`]: null, [`${to}/${last.id}`]: last.t });
+      close(); toast(`Passage déplacé vers ${esc(others.find(o => o[0] === to)?.[1] || '')}`); checkAllDone();
+    });
+    box.querySelector('#us-time-ok')?.addEventListener('click', () => {
+      const t = parseT(box.querySelector('#us-time').value); if (!t) { toast('Temps illisible (ex. 8\'45 ou 8:45).'); return; }
+      const fin = r.startedAt + t * 1000; const upd = {};
+      if (x.finished) {
+        const prev = ps.length > 1 ? ps[ps.length - 2].t : r.startedAt; if (fin <= prev) { toast('Ce temps est plus court que le passage précédent.'); return; }
+        upd[ps[x.segs.length - 1].id] = fin;
+      } else {
+        const from = x.n ? ps[x.n - 1].t : r.startedAt; if (fin <= from) { toast('Ce temps est plus court que son dernier passage.'); return; }
+        const miss = x.segs.length - x.n; for (let k = 1; k <= miss; k++) upd[uid()] = Math.round(from + (fin - from) * k / miss);
+      }
+      DB.update(base, upd); close(); toast(`${esc(nm)} : arrivée enregistrée en ${fmtT(t)}.`); checkAllDone();
+    });
     box.querySelector('#us-unab')?.addEventListener('click', () => { DB.remove(P(S.cid, `abandons/${r.id}/${u}`)); close(); });
-    box.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', () => { DB.set(P(S.cid, `abandons/${r.id}/${u}`), { reason: b.dataset.r, at: Date.now(), lap: x.n }); close(); toast(`Arrêt enregistré : ${reason(b.dataset.r)[2]}`); }));
+    box.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', () => { DB.set(P(S.cid, `abandons/${r.id}/${u}`), { reason: b.dataset.r, at: Date.now(), lap: x.n }); close(); toast(`Arrêt enregistré : ${reason(b.dataset.r)[2]}`); checkAllDone(); }));
   });
 }
 function raceResults(cid, r) {
@@ -1773,11 +1862,11 @@ function raceResults(cid, r) {
   } else {
     tbl = `<div class="tw"><table><thead><tr><th class="n">Rang</th><th class="n">N°</th><th>${r.type === 'l1' && L1_STEPS[r.step].mode !== 'solo' ? 'Équipe' : 'Élève'}</th><th class="n gB">Tours</th><th class="n gB">Temps</th><th class="n gB">km/h</th>${r.type === 'tours' ? '<th class="n gC">Note</th><th class="n gA">Estimation</th><th class="n gA">Objectif</th>' : ''}${r.type === 'l1' ? '<th>Médaille</th>' : ''}</tr></thead><tbody>
       ${rows.map(({ u, un, x }, i) => {
-        const s = sm[unitMembers(un)[0]]; const g = r.type === 'tours' && x.finished ? gradeTours(lvl, s?.sex, x.segs.length, x.time) : null;
+        const s = sm[unitMembers(un)[0]]; const g = r.type === 'tours' ? tourGrade(lvl, s, x) : null;
         const nm = un.kind === 'solo' ? `<a href="#" data-a="go" data-v="student" data-sid="${s?.id}" data-from="race">${esc(sfull(s))}</a>` : `${colorDot(un.color)} ${esc(un.label)} <span class="muted small">${unitMembers(un).map(m => esc(sname(sm[m]))).join(', ')}</span>`;
-        return `<tr class="click" data-a="selUnit" data-u="${u}"><td class="n">${x.finished ? i + 1 : ''}</td><td class="n">${nums[u] ?? ''}</td><td>${nm}${x.abandon ? ` <span class="pill bad">${reason(x.abandon.reason)[1]} ${reason(x.abandon.reason)[2]}</span>` : ''}</td>
+        return `<tr class="click" data-a="selUnit" data-u="${u}"><td class="n">${x.finished ? i + 1 : ''}</td><td class="n">${nums[u] ?? ''}</td><td>${nm}${x.abandon ? ` <span class="pill bad">${reason(x.abandon.reason)[1]} ${reason(x.abandon.reason)[2]}</span>` : ''} <button class="btn sm ghost" data-a="fixUnit" data-u="${u}" title="Corriger les passages">Corriger</button></td>
           <td class="n gB">${x.n}/${x.segs.length}</td><td class="n gB"><b>${x.finished ? fmtT(x.time, true) : '–'}</b></td><td class="n gB">${fr(x.speed)}</td>
-          ${r.type === 'tours' ? `<td class="n gC">${g ? `<b>${frN(g.note)}</b>/20${g.proj ? `<br><span class="small muted">≈ ${frN(g.proj)} sur 5 tours</span>` : ''}` : '–'}</td><td class="n gA">${un.est ? fmtT(un.est) + (x.finished ? ` <span class="small muted">(${x.time - un.est > 0 ? '+' : ''}${fmtT(x.time - un.est)})</span>` : '') : '–'}</td><td class="n gA">${un.target ? fmtT(un.target) + (x.finished ? ` <span class="small ${x.time <= un.target ? 'sexG' : 'muted'}">(${x.time - un.target > 0 ? '+' : ''}${fmtT(x.time - un.target)})</span>` : '') : '–'}</td>` : ''}
+          ${r.type === 'tours' ? `<td class="n gC">${g ? `<b>${frN(g.note)}</b>/20${g.zero ? '<br><span class="small muted">arrêté</span>' : ''}${g.proj ? `<br><span class="small muted">≈ ${frN(g.proj)} sur 5 tours</span>` : ''}` : '–'}</td><td class="n gA">${un.est ? fmtT(un.est) + (x.finished ? ` <span class="small muted">(${x.time - un.est > 0 ? '+' : ''}${fmtT(x.time - un.est)})</span>` : '') : '–'}</td><td class="n gA">${un.target ? fmtT(un.target) + (x.finished ? ` <span class="small ${x.time <= un.target ? 'sexG' : 'muted'}">(${x.time - un.target > 0 ? '+' : ''}${fmtT(x.time - un.target)})</span>` : '') : '–'}</td>` : ''}
           ${r.type === 'l1' ? `<td>${medalPill(x.finished ? medalOf(x.time / x.segs.length) : null)}</td>` : ''}</tr>`;
       }).join('')}</tbody></table></div>`;
   }
@@ -1792,13 +1881,37 @@ function raceResults(cid, r) {
     if (sel) { const o = rows.find(z => z.u === sel); series.push({ name: o.un.kind === 'solo' ? sname(sm[unitMembers(o.un)[0]]) : o.un.label, color: '#1D5FBF', pts: o.x.speeds, width: 3 }); }
   }
   const finished = rows.filter(o => o.x.finished);
+  let avgKpi = '', why = '';
+  if (r.type === 'tours') {
+    const notes = rows.map(o => tourGrade(lvl, sm[unitMembers(o.un)[0]], o.x)).filter(Boolean).map(g => g.note);
+    avgKpi = kpi(notes.length ? fr2(avg(notes)) + '/20' : '–', `moyenne de la classe (${notes.length} noté${notes.length > 1 ? 's' : ''})`);
+    const unf = rows.filter(o => !o.x.finished);
+    if (unf.length) why = `<section class="card soft"><h3>Non terminés : pourquoi ?</h3>
+      <p class="small">« S'est arrêté » donne <b>0/20</b> et compte dans la moyenne. Blessé, Autre et Temps insuffisant laissent l'élève <b>non noté</b> : cette course ne compte pas dans sa note.</p>
+      <div class="stack">${unf.map(({ u, un, x }) => { const s = sm[unitMembers(un)[0]]; const cur = x.abandon?.reason || '';
+        const opts = END_REASONS.map(k => [k, reason(k)[1] + ' ' + reason(k)[2] + (k === 'sans' ? ' (0)' : '')]); if (cur && !END_REASONS.includes(cur)) opts.unshift([cur, reason(cur)[1] + ' ' + reason(cur)[2]]);
+        return `<div class="row" style="border-top:1px solid #e7d38f;padding-top:8px"><b class="tabnum">${nums[u] ?? ''}</b><span class="grow">${esc(sfull(s))} · ${x.n}/${x.segs.length} tours${cur ? '' : ' · <span class="pill warn">raison à indiquer</span>'}</span>${seg(cur, opts, 'endReason', `data-u="${u}"`)}</div>`; }).join('')}</div></section>`;
+  }
+  if (r.type === 'collectif') { const pts = finished.map(o => gradeCollectif(o.x.time)); avgKpi = kpi(pts.length ? fr2(avg(pts)) + '/4' : '–', 'moyenne des équipes'); }
   return `
+    ${avgKpi ? `<div class="grid k">${avgKpi}</div>` : ''}
     <div class="grid k">${kpi(`${finished.length}/${rows.length}`, 'arrivés')}${kpi(fr(avg(finished.map(o => o.x.speed))), 'km/h en moyenne')}${finished[0] ? kpi(fmtT(finished[0].x.time, true), 'meilleur temps') : ''}${r.type === 'collectif' ? kpi(fmtT(RECORD, true), 'record de France (Beaugrand)') : ''}</div>
+    ${why}
     <section class="sec"><div class="sec-h"><h2>Résultats</h2>${r.type !== 'collectif' ? '<span class="muted small">Touche une ligne pour voir sa courbe.</span>' : ''}</div>${tbl}</section>
     ${maxSegs > 1 ? `<section class="card"><h2>Vitesse à chaque ${r.type === 'collectif' ? 'passage' : 'tour'} (km/h)</h2>${lineChart({ series, xs, yLabel: 'km/h' })}</section>` : ''}
     <div class="row">${r.type === 'l1' ? '<button class="btn pri" data-a="go" data-v="l1">Retour aux tests de la leçon 1</button>' : ''}<button class="btn" data-a="raceReopen">Rouvrir la course</button><button class="btn danger" data-a="raceDel">Supprimer</button></div>`;
 }
-A.selUnit = (d, el, e) => { if (e.target.closest('a')) return; S.sel = d.u; render(); };
+A.selUnit = (d, el, e) => { if (e.target.closest('a,button')) return; S.sel = d.u; render(); };
+A.fixUnit = (d) => { const r = raceOf(S.cid, S.rid); if (r?.units?.[d.u]) unitSheet(r, d.u); };
+A.endReason = (d) => {
+  const r = raceOf(S.cid, S.rid); const x = unitRes(S.cid, r, d.u); const cur = x.abandon?.reason;
+  DB.set(P(S.cid, `abandons/${S.rid}/${d.u}`), cur === d.val ? null : { reason: d.val, at: x.abandon?.at || r.endedAt || Date.now(), lap: x.n });
+};
+/** Note d'une course de 4/5 tours : barème si arrivé, 0 si « s'est arrêté », sinon non noté */
+function tourGrade(lvl, s, x) {
+  if (x.finished && !x.abandon) return gradeTours(lvl, s?.sex, x.segs.length, x.time);
+  return isZeroStop(x.abandon) ? { note: 0, proj: null, zero: true } : null;
+}
 A.raceReopen = () => updRace('endedAt', null);
 
 /* ---------- Leçon 1 : les 7 courses ---------- */
@@ -2213,7 +2326,6 @@ function evalOf(cid, sid) {
 function classEval(cid) {
   const st = studentsOf(cid); const cfg = evalCfg(cid); const E = EVAL(CL(cid).info.level);
   const rows = st.map(s => ({ s, e: evalOf(cid, s.id) }));
-  const q = (n) => Math.round(n * 4) / 4;
   return `
   <section class="card"><h2>Calcul de la note</h2>
     <p>${E.coll ? `Échauffement <b>/${E.warm}</b> + projet collectif 3000 m <b>/${E.coll}</b> + 4 ou 5 tours <b>/${E.tours}</b> = /20, et un <b>bonus de ponctualité /${E.ponct}</b> (fractionné) que tu choisis d'ajouter ou non.` : `Échauffement <b>/${E.warm}</b> + 4 ou 5 tours <b>/${E.tours}</b> + ponctualité en fractionné <b>/${E.ponct}</b> = /20.`}</p>
@@ -2226,12 +2338,12 @@ function classEval(cid) {
   <div class="tw"><table><thead><tr class="ghead"><th colspan="2"></th><th colspan="2" class="gA">Échauffement</th>${E.coll ? '<th colspan="2" class="gB">3000 m collectif</th>' : ''}<th colspan="2" class="gC">4 ou 5 tours</th><th class="gD">Fractionné</th><th class="gE">Total</th></tr>
   <tr><th class="n">N°</th><th>Élève</th><th class="n gA">/20</th><th class="n gA">/${E.warm}</th>${E.coll ? `<th class="n gB">Temps</th><th class="n gB">/${E.coll}</th>` : ''}<th class="n gC">/20</th><th class="n gC">/${E.tours}</th><th class="n gD">Ponctualité /${E.ponct}${E.ponctBonus ? ' (bonus)' : ''}</th><th class="n gE">Note /20</th></tr></thead><tbody>
   ${rows.map(({ s, e }) => `<tr class="click" data-a="go" data-v="student" data-sid="${s.id}" data-from="class"><td class="n">${s.num}</td><td style="white-space:nowrap">${esc(sfull(s))} ${sexTag(s.sex)}</td>
-    <td class="n gA">${e.warm20 != null ? fr(e.warm20) : '–'} <span class="small muted">(${e.warmN})</span></td><td class="n gA">${e.warmPts != null ? frN(q(e.warmPts)) : '–'}</td>
-    ${E.coll ? `<td class="n gB">${e.coll ? fmtT(e.coll.t) : '–'}</td><td class="n gB">${e.coll ? frN(e.coll.pts) : '–'}</td>` : ''}
-    <td class="n gC">${e.tours20 != null ? fr(e.tours20) : '–'} <span class="small muted">(${e.toursN})</span></td><td class="n gC">${e.toursPts != null ? frN(q(e.toursPts)) : '–'}</td>
-    <td class="n gD">${e.ponctPts != null ? frN(q(e.ponctPts)) : '–'}${E.ponctBonus && !cfg.ponctBonus && e.ponctPts ? ' <span class="small muted">non compté</span>' : ''}</td>
-    <td class="n gE"><b class="big-n" style="font-size:20px">${frN(q(e.total))}</b></td></tr>`).join('')}</tbody></table></div>
-  <p class="small muted">Notes arrondies au quart de point. Entre parenthèses : nombre d'échauffements ou de courses pris en compte.</p>
+    <td class="n gA">${e.warm20 != null ? fr2(e.warm20) : '–'} <span class="small muted">(${e.warmN})</span></td><td class="n gA">${e.warmPts != null ? fr2(e.warmPts) : '–'}</td>
+    ${E.coll ? `<td class="n gB">${e.coll ? fmtT(e.coll.t) : '–'}</td><td class="n gB">${e.coll ? fr2(e.coll.pts) : '–'}</td>` : ''}
+    <td class="n gC">${e.tours20 != null ? fr2(e.tours20) : '–'} <span class="small muted">(${e.toursN})</span></td><td class="n gC">${e.toursPts != null ? fr2(e.toursPts) : '–'}</td>
+    <td class="n gD">${e.ponctPts != null ? fr2(e.ponctPts) : '–'}${E.ponctBonus && !cfg.ponctBonus && e.ponctPts ? ' <span class="small muted">non compté</span>' : ''}</td>
+    <td class="n gE"><b class="big-n" style="font-size:20px">${fr2(e.total)}</b></td></tr>`).join('')}</tbody></table></div>
+  <p class="small muted">Notes exactes, au centième près (aucun arrondi). Entre parenthèses : nombre d'échauffements ou de courses pris en compte.</p>
   <div class="row"><button class="btn" data-a="evCsv">Copier le tableau (pour un tableur)</button><button class="btn" data-a="evPrint">Imprimer</button></div>`;
 }
 A.evCfg = (d, el) => { const k = el.closest('[data-k]')?.dataset.k || d.k; let v = d.val; if (k === 'ponctBonus') v = v === '1'; DB.set(P(S.cid, 'evalCfg/' + k), v); };
@@ -2259,7 +2371,7 @@ VIEWS.student = () => {
   const lvl = CL(cid).info.level; const ls = lessonsOf(cid); const e = evalOf(cid, s.id);
   const tours = toursOf(cid, s.id); const fin = tours.filter(t => t.grade);
   const pj = CL(cid).projects?.[s.id] || {}; const laps = +(pj.laps || defaultLaps(cid, s.id));
-  const best = fin.filter(t => t.laps === laps).sort((a, b) => a.res.time - b.res.time)[0];
+  const best = fin.filter(t => t.res.finished && t.laps === laps).sort((a, b) => a.res.time - b.res.time)[0];
   const nx = nextStep(lvl, s.sex, laps, best?.res.time ?? bestProjected(cid, s.id, laps * 400));
   const target = pj.target || nx?.t || null;
   const dist = distancesOf(cid, s.id); const city = cityReached(dist.total);
@@ -2272,7 +2384,7 @@ VIEWS.student = () => {
   return {
     title: `${s.num} · ${esc(sfull(s))}`, sub: `${esc(CL(cid).info.name)} · ${s.sex === 'F' ? 'Fille' : 'Garçon'}`,
     body: `
-    <div class="grid k">${kpi(frN(Math.round(e.total * 4) / 4) + '/20', 'note actuelle')}${kpi(fin.length ? frN(Math.max(...fin.map(t => t.grade.note))) + '/20' : '–', 'meilleure note 4/5 tours')}${kpi(totalStops, 'arrêts à l\'échauffement')}${kpi(km(dist.total), 'parcourus')}${kpi(pc.score != null ? fr(pc.score * 100, 0) + ' %' : '–', 'ponctualité fractionné')}</div>
+    <div class="grid k">${kpi(fr2(e.total) + '/20', 'note actuelle')}${kpi(fin.length ? frN(Math.max(...fin.map(t => t.grade.note))) + '/20' : '–', 'meilleure note 4/5 tours')}${kpi(totalStops, 'arrêts à l\'échauffement')}${kpi(km(dist.total), 'parcourus')}${kpi(pc.score != null ? fr(pc.score * 100, 0) + ' %' : '–', 'ponctualité fractionné')}</div>
     <section class="card soft"><h2>Projet pour la prochaine course</h2>
       <div class="row"><span class="label">Distance</span>${seg(laps, [[4, '4 tours (1600 m)'], [5, '5 tours (2000 m)']], 'pjLaps')}
         <label class="f" style="max-width:150px"><span>Temps visé</span><input id="pj-t" value="${pj.target ? fmtT(pj.target) : ''}" placeholder="${nx ? fmtT(nx.t) : ''}" data-c="pjTarget"></label></div>
@@ -2287,7 +2399,7 @@ VIEWS.student = () => {
       <div class="card"><h3>Mes courses comparées : vitesse par tour</h3>${fin.length ? lineChart({ series: fin.map((t, k) => ({ name: `L${t.lesson?.num ?? ''} · ${t.laps} tours`, pts: [...t.res.speeds, ...Array(Math.max(0, 5 - t.res.speeds.length)).fill(null)], width: k === fin.length - 1 ? 3.5 : 2 })), xs: ['T1', 'T2', 'T3', 'T4', 'T5'].slice(0, Math.max(...fin.map(t => t.laps))), yLabel: 'km/h', height: 200 }) : empty('—')}</div></div>` : empty('Aucune course de 4 ou 5 tours.')}
     </section>
     <section class="sec"><h2>Échauffements</h2>
-      ${warmRows.length ? `<div class="tw"><table><thead><tr><th>Leçon</th><th class="n">Durée</th><th class="n">Arrêts</th><th class="n">1er arrêt</th><th class="n">Note /20</th></tr></thead><tbody>${warmRows.map(({ l, w, r, att }) => `<tr><td>L${l.num} · ${dateFr(l.date)}</td><td class="n">${Math.round(w.dur / 60)} min</td><td class="n">${att !== 'P' ? (att === 'A' ? 'Absent' : 'Inapte') : r.stops ? `<span class="pill bad">${r.stops}</span>` : '<span class="pill ok">0</span>'}</td><td class="n">${r?.first != null ? fmtT(r.first) : '–'}</td><td class="n">${r ? frN(r.note) + (r.adj ? ' (adaptée)' : '') : '–'}</td></tr>`).join('')}</tbody></table></div>` : empty('Aucun échauffement.')}
+      ${warmRows.length ? `<div class="tw"><table><thead><tr><th>Leçon</th><th class="n">Durée</th><th class="n">Arrêts</th><th class="n">1er arrêt</th><th class="n">Note /20</th><th class="n">Distance</th></tr></thead><tbody>${warmRows.map(({ l, w, r, att }) => `<tr><td>L${l.num} · ${dateFr(l.date)}</td><td class="n">${Math.round(w.dur / 60)} min</td><td class="n">${att !== 'P' ? (att === 'A' ? 'Absent' : 'Inapte') : r.stops ? `<span class="pill bad">${r.stops}</span>` : '<span class="pill ok">0</span>'}</td><td class="n">${r?.first != null ? fmtT(r.first) : '–'}</td><td class="n">${r ? fr2(r.note) + (r.adj ? ' (adaptée)' : '') : '–'}</td><td class="n">${(() => { const d = warmDist(cid, l.id, s.id); return d ? (d.est ? '≈ ' : '') + fr(d.m / 1000, 2) + ' km' + (d.est ? '' : ` (${fr(d.laps, d.laps % 1 ? 1 : 0)} tours)`) : '–'; })()}</td></tr>`).join('')}</tbody></table></div>` : empty('Aucun échauffement.')}
     </section>
     ${relays.length ? `<section class="sec"><h2>Relais, tests et 3000 m</h2><div class="tw"><table><thead><tr><th>Leçon</th><th>Course</th><th>Avec</th><th class="n">Temps</th><th class="n">km/h</th><th></th></tr></thead><tbody>${relays.map(p => `<tr><td>L${p.lesson?.num ?? '?'}</td><td>${esc(p.race.label)}</td><td class="small">${p.solo ? 'Seul' : unitMembers(p.unit).filter(x => x !== s.id).map(x => esc(sname(sm[x]))).join(', ')}</td><td class="n">${p.res.finished ? fmtT(p.res.time, true) : '–'}</td><td class="n">${fr(p.res.speed)}</td><td>${p.race.type === 'collectif' && p.res.finished ? `${frN(gradeCollectif(p.res.time))}/4` : p.race.type === 'l1' && p.res.finished ? medalPill(medalOf(p.res.time / p.res.segs.length)) : ''}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
     <section class="sec"><h2>Arrêts de course</h2>${ab.length ? `<div class="stack">${ab.map(({ r, a }) => `<div class="row"><span style="font-size:22px">${reason(a.reason)[1]}</span><b>${reason(a.reason)[2]}</b><span class="muted small">${esc(r.label)} · leçon ${CL(cid).lessons?.[r.lid]?.num ?? '?'} · tour ${(a.lap || 0) + 1}</span></div>`).join('')}</div>
@@ -2339,7 +2451,7 @@ function classStats(cid) {
   <section class="sec"><h2>Arrêts de course</h2>${Object.keys(abC).length ? `<div class="row">${REASONS.filter(([k]) => abC[k]).map(([k, e, l]) => `<span class="pill" style="font-size:14px;padding:4px 10px">${e} ${l} : ${abC[k]}</span>`).join('')}</div>` : '<p class="muted">Aucun arrêt de course.</p>'}</section>
   <section class="sec"><div class="sec-h"><h2>Distances par élève</h2></div><div class="tw"><table><thead><tr><th class="n">N°</th><th>Élève</th><th class="n">Distance</th><th class="n">Temps cumulé</th><th>Ville atteinte</th><th>Marathon</th></tr></thead><tbody>
   ${st.map(s => { const d = distancesOf(cid, s.id); const c = cityReached(d.total); const m = marathonInfo(cid, s.id); return `<tr class="click" data-a="go" data-v="student" data-sid="${s.id}" data-from="class"><td class="n">${s.num}</td><td>${esc(sfull(s))}</td><td class="n">${km(d.total)}</td><td class="n">${fmtT(d.time)}</td><td>${c.reached ? esc(c.reached.n) : '–'}</td><td class="small">${m.at ? `atteint en L${m.at}` : m.need ? `≈ ${m.need} leçons` : '–'}</td></tr>`; }).join('')}</tbody></table></div>
-  <p class="small muted">${settings().countWarm ? `L'échauffement est compté à ${fr(settings().warmKmh, 0)} km/h (estimation, réglable).` : 'L\'échauffement n\'est pas compté.'} Les relais sont partagés entre les coureurs de l'équipe. Villes à vol d'oiseau depuis Villemomble.</p></section>
+  <p class="small muted">${settings().countWarm ? `L'échauffement est compté avec les tours saisis dans son bilan ; sinon à la vitesse moyenne de l'élève sur ses échauffements comptés, ou à défaut à ${fr(settings().warmKmh, 0)} km/h (réglable).` : 'L\'échauffement n\'est pas compté.'} Les relais sont partagés entre les coureurs de l'équipe. Villes à vol d'oiseau depuis Villemomble.</p></section>
   <div class="row"><button class="btn pri" data-a="printFiche" data-sid="all">Fiches élèves (2 par page)</button><button class="btn" data-a="printDip" data-sid="all">Diplômes de la classe</button></div>`;
 }
 
@@ -2400,7 +2512,7 @@ function printPreview(html, title) {
 function ficheHalf(cid, s) {
   const lvl = CL(cid).info.level; const e = evalOf(cid, s.id); const tours = toursOf(cid, s.id).filter(t => t.grade);
   const pj = CL(cid).projects?.[s.id] || {}; const laps = +(pj.laps || defaultLaps(cid, s.id));
-  const best = tours.filter(t => t.laps === laps).sort((a, b) => a.res.time - b.res.time)[0];
+  const best = tours.filter(t => t.res.finished && t.laps === laps).sort((a, b) => a.res.time - b.res.time)[0];
   const nx = nextStep(lvl, s.sex, laps, best?.res.time ?? bestProjected(cid, s.id, laps * 400));
   const target = pj.target || nx?.t; const g = target ? gradeTours(lvl, s.sex, laps, target) : null;
   const warm = lessonsOf(cid).map(l => ({ l, r: warmRes(cid, l.id, s.id), w: warmOf(cid, l.id) })).filter(x => x.r && warmEnded(x.w));
@@ -2410,10 +2522,10 @@ function ficheHalf(cid, s) {
       <b>Mes courses de 4 ou 5 tours</b>
       ${tours.length ? `<table><thead><tr><th>Leçon</th><th>Tours</th><th>Temps</th><th>km/h</th><th>Note</th></tr></thead><tbody>${tours.slice(-4).map(t => `<tr><td>L${t.lesson?.num ?? ''}</td><td>${t.laps}</td><td>${fmtT(t.res.time)}</td><td>${fr(t.res.speed)}</td><td>${frN(t.grade.note)}</td></tr>`).join('')}</tbody></table>` : '<p>Pas encore de course.</p>'}
       <b>Mes échauffements</b>
-      <p>${warm.length ? warm.map(x => `L${x.l.num} : ${x.r.stops ? `${x.r.stops} arrêt${x.r.stops > 1 ? 's' : ''}` : 'sans arrêt ✓'} (${frN(x.r.note)}/20)`).join(' · ') : '–'}</p>
+      <p>${warm.length ? warm.map(x => `L${x.l.num} : ${x.r.stops ? `${x.r.stops} arrêt${x.r.stops > 1 ? 's' : ''}` : 'sans arrêt ✓'} (${fr2(x.r.note)}/20)`).join(' · ') : '–'}</p>
       ${e.coll ? `<p><b>3000 m en équipe :</b> ${fmtT(e.coll.t)} · ${frN(e.coll.pts)}/4</p>` : ''}
       <p><b>Distance parcourue :</b> ${km(d.total)}${c.reached ? ` · jusqu'à ${esc(c.reached.n)}` : ''}</p>
-      <p><b>Note actuelle :</b> ${frN(Math.round(e.total * 4) / 4)}/20</p>
+      <p><b>Note actuelle :</b> ${fr2(e.total)}/20</p>
     </div><div>
       <b>Mon projet : ${laps} tours (${laps * 400} m)</b>
       ${target ? `<p>Je vise <b>${fmtT(target)}</b>, soit ${fr(kmh(laps * 400, target))} km/h${g ? ` → <b>${frN(g.note)}/20</b>` : ''}.</p>
@@ -2540,7 +2652,7 @@ VIEWS.settings = () => {
       <label class="chk"><input type="radio" name="mapst" ${st.mapStyle !== 'simple' ? 'checked' : ''} data-c="setMap" value="zone">Avec zone parcourue (fond rouge très clair)</label></div></section>
     <section class="card"><h2>Échauffement</h2><div class="fgrid">
       <label class="f"><span>Points rendus, 1 seul arrêt (%)</span><input id="st-adj" type="number" min="0" max="100" value="${st.adjPct}" data-c="setNum" data-k="adjPct"></label>
-      <label class="f"><span>Vitesse estimée (km/h)</span><input id="st-wk" type="number" step="0.5" value="${st.warmKmh}" data-c="setNum" data-k="warmKmh"></label>
+      <label class="f"><span>Vitesse par défaut sans tours comptés (km/h)</span><input id="st-wk" type="number" step="0.5" value="${st.warmKmh}" data-c="setNum" data-k="warmKmh"></label>
       <label class="chk"><input type="checkbox" id="st-cw" ${st.countWarm ? 'checked' : ''} data-c="setBool" data-k="countWarm">Compter l'échauffement dans les distances</label></div></section>
     <section class="card"><h2>Leçon 1 : médailles (temps au tour)</h2><div class="fgrid">${['Or', 'Argent', 'Bronze', 'Chocolat'].map((m, i) => `<label class="f"><span>${m} jusqu'à</span><input id="st-m${i}" value="${fmtT(st.medals[i])}" data-c="setMedal" data-i="${i}"></label>`).join('')}</div></section>
     <section class="card"><h2>Comparaison des classes</h2><div class="fgrid"><label class="f"><span>Élèves retenus (%)</span><input id="st-r80" type="number" min="50" max="100" value="${st.rate80}" data-c="setNum" data-k="rate80"></label></div></section>
@@ -2673,7 +2785,7 @@ function lessonPlan(cid, lid) {
   const teamOfStu = {}; teams.forEach(t => t.posts.forEach((s, i) => { teamOfStu[s] = { t, post: i + 1 }; }));
   const proj = (s) => {
     const pj = CL(cid).projects?.[s.id] || {}; const laps = +(pj.laps || defaultLaps(cid, s.id));
-    const best = toursOf(cid, s.id).filter(t => t.grade && t.laps === laps).sort((a, b) => a.res.time - b.res.time)[0];
+    const best = toursOf(cid, s.id).filter(t => t.grade && t.res.finished && t.laps === laps).sort((a, b) => a.res.time - b.res.time)[0];
     return { laps, target: tourTarget(cid, s, laps), best: best?.res.time ?? null };
   };
   const warmMin = warmOf(cid, lid) ? Math.round(warmOf(cid, lid).dur / 60) : (l.warmMin || 10);

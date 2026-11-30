@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 16 · 29/11/2026.** L'application tient dans un seul fichier, `index.html`. Elle fonctionne sans compte sur un seul appareil. Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 18 · 30/11/2026.** L'application tient dans un seul fichier, `index.html`. Elle fonctionne sans compte sur un seul appareil. Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -44,6 +44,10 @@ Pour l'utiliser sur tablette, on peut héberger le fichier sur GitHub Pages, La 
 - L'élève garde les points correspondant aux minutes courues avant son arrêt.
 - Un élève sérieux qui ne s'est arrêté qu'une fois peut récupérer 50 % des points manquants. Par exemple, sur 20 min, un arrêt à 8 min donne 8 points, plus 50 % des 12 points manquants. L'enseignant accorde ou non ce bonus, élève par élève, dans le bilan.
 - Ce pourcentage se règle dans **Réglages**.
+- **Distance de l'échauffement** : dans le bilan, une colonne « Tours comptés » permet de saisir le nombre de tours de 400 m des élèves que l'enseignant a comptés (demi-tour possible, ex. 12,5). Pour les autres échauffements, la distance est calculée en théorie (vitesse × durée courue), précédée de « ≈ » :
+  - si l'élève a déjà des tours comptés sur un ou plusieurs échauffements, on prend **sa vitesse moyenne** sur ces échauffements comptés ;
+  - sinon, **7 km/h** par défaut (modifiable dans **Réglages**). Ces distances alimentent le diplôme, les statistiques et la fiche de l'élève.
+- Le bilan affiche la **moyenne de la classe** (/20, au centième), la distance totale de la classe et la distance moyenne par élève.
 
 ### 4 ou 5 tours
 - Chaque élève court son projet : 4 tours (1600 m) ou 5 tours (2000 m), avec un temps visé. Sous 9' au 1600 m, l'élève passe au 2000 m.
@@ -59,6 +63,16 @@ Pour l'utiliser sur tablette, on peut héberger le fichier sur GitHub Pages, La 
   | plus de 10 s de retard | Très en retard |
 
 - En 4 tours, la note est bloquée à 13. En 6e, une projection au-delà de 13 est affichée.
+- **Fin de la situation avant l'arrivée de tous** : le bilan liste les élèves non arrivés et demande la raison :
+
+  | Raison | Effet sur la note |
+  |---|---|
+  | Blessé | non noté (la course ne compte pas) |
+  | S'est arrêté | **0/20**, compte dans la moyenne |
+  | Autre | non noté |
+  | Temps insuffisant dans la leçon | non noté |
+
+- Le bilan affiche la **moyenne de la classe** en note /20 (au centième), calculée sur les élèves notés.
 
 ### 3000 m collectif (3e)
 - Des équipes de 3 à 6 élèves courent en relais, repérées par la couleur du témoin.
@@ -116,13 +130,18 @@ On les ajuste ensuite à la main :
 ## Chronométrage
 - Chaque départ se lance depuis l'écran du chrono, qui est déjà affiché avant le départ.
 - Un passage touché moins de 30 s après le précédent est ignoré, ce qui évite les doubles touches.
-- « Annuler le dernier passage » et « Corriger / arrêt » permettent de rectifier une erreur ou de noter un abandon avec son motif.
+- « Annuler le dernier passage » et « Corriger / arrêt » permettent de rectifier une erreur ou de noter un abandon avec son motif. Chaque passage au 4/5 tours affiche aussi un bouton « Annuler » pendant quelques secondes.
+- **Rectifications** (bouton « Corriger / arrêt », puis toucher l'élève ; ou bouton « Corriger » sur la ligne de l'élève dans le bilan) :
+  - *Élève oublié à un tour* : choisir le tour oublié ; le passage manquant est placé au milieu des deux passages voisins, et la tuile, le compteur de tours et l'écart au temps prévu se recalent aussitôt.
+  - *Mauvais élève touché* : « Passage touché par erreur : le donner à… » déplace le dernier passage vers le bon élève, avec son heure exacte.
+  - *Arrivée manquée* : saisir le temps lu sur la montre ; s'il manque plusieurs passages, ils sont répartis régulièrement. Si l'élève est déjà arrivé, ce champ corrige son temps final.
+- **Alerte « ⚠ Tour oublié ? »** : au 4/5 tours, un tour au moins 1,7 fois plus long que le tour prévu (ou que son tour le plus rapide) est signalé sur la tuile et par un message, pour corriger tout de suite.
 
 ## Statistiques et évaluation
 - Les graphiques se zooment d'un clic.
 - On peut comparer une même activité d'une leçon à l'autre.
 - Les classes se comparent sur la vitesse de 80 % des élèves.
-- La page d'évaluation donne les notes par élève, avec les colonnes groupées par couleur.
+- La page d'évaluation donne les notes par élève, avec les colonnes groupées par couleur. Les notes sont **exactes, au centième** (ex. 14,69), sans arrondi au quart de point.
 
 ## Impressions
 Les impressions sont pensées pour le format A4.
@@ -257,7 +276,9 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 16 (diplôme : carte de France avec pays voisins pour la classe ; bandeau record du 3000 m pour les 3e).
+- Version actuelle : 18 (vitesse d'échauffement par élève : moyenne de ses échauffements comptés, sinon 7 km/h).
+- V17 (distance de l'échauffement avec tours comptés ou théoriques ; raisons de non-arrivée au 4/5 tours, « s'est arrêté » = 0 ; rectifications en course : tour oublié, mauvais élève touché, arrivée manquée, alerte « tour oublié ? » ; moyenne de la classe dans les bilans ; notes exactes au centième).
+- V16 (diplôme : carte de France avec pays voisins pour la classe ; bandeau record du 3000 m pour les 3e).
 - V15 (diplôme : zone parcourue par défaut, point blanc de la prochaine ville retiré, carte d'Europe pour la classe avec îles hors zone).
 - V14 (diplôme : petits points des villes traversées retirés ; deux styles de carte au choix dans Réglages, « Simple » ou « Avec zone parcourue »).
 - V13 (cartes du diplôme : seul Villemomble est écrit en gras, grandes villes en repère ; bouton « Supprimer la classe », avec annulation possible pendant quelques secondes).
