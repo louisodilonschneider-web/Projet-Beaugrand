@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 20 · 30/11/2026.** L'application tient dans un seul fichier, `index.html`. Elle fonctionne sans compte sur un seul appareil. Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 21 · 01/12/2026.** L'application tient dans un seul fichier, `index.html`. Elle fonctionne sans compte sur un seul appareil. Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -143,6 +143,13 @@ On les ajuste ensuite à la main :
 - On peut comparer une même activité d'une leçon à l'autre.
 - Les classes se comparent sur la vitesse de 80 % des élèves.
 - La page d'évaluation donne les notes par élève, avec les colonnes groupées par couleur. Les notes sont **exactes, au centième** (ex. 14,69), sans arrondi au quart de point.
+
+## Modalités d'évaluation pour les élèves (V21)
+- Depuis l'accueil, carte **« Modalités d'évaluation et barèmes »** : un bouton par niveau (6e, 5e, 4e, 3e).
+- Le document, écrit pour les élèves, explique le calcul de la note (parties et points), l'échauffement (formule, coup de pouce, exemple), le 4/5 tours, la ponctualité au fractionné, et donne les **barèmes 1600 m et 2000 m filles / garçons** avec le temps au tour. En 3e : barème du 3000 m collectif, médailles de la leçon 1 et records de la promo (3 pages ; 2 pages en 6e-4e).
+- Il suit les réglages de l'application (barème du 3000 m, % du coup de pouce, médailles) et le mode de calcul choisi dans l'onglet Évaluation, si toutes les classes du niveau ont le même.
+- **« ⬇ Télécharger en PDF »** ouvre l'impression : « Enregistrer au format PDF » sur ordinateur ; sur iPad, Partager puis enregistrer ou envoyer. Le fichier est nommé « Demi-fond 3e - Modalités d'évaluation ».
+- Des PDF prêts à envoyer (réglages par défaut) sont dans le dossier `modalites/`.
 
 ## Records de la promo (V19)
 Pour mettre en avant les meilleures performances, toutes classes d'un même niveau confondues :
@@ -297,7 +304,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 20 (seuils de médailles de la leçon 1 séparés garçons, filles et mixtes).
+- Version actuelle : 21 (modalités d'évaluation par niveau depuis l'accueil, téléchargeables en PDF pour les élèves ; PDF prêts dans modalites/).
+- V20 (seuils de médailles de la leçon 1 séparés garçons, filles et mixtes).
 - V19 (bouton « Modifier les temps » dans le bilan d'une course ; records de la promo filles / garçons : N°1 de l'année, record toutes années, record perso ; tableau des records dans « Comparer les classes » ; saisie des temps avec dixièmes 1'11"4).
 - V18 (vitesse d'échauffement par élève : moyenne de ses échauffements comptés, sinon 7 km/h).
 - V17 (distance de l'échauffement avec tours comptés ou théoriques ; raisons de non-arrivée au 4/5 tours, « s'est arrêté » = 0 ; rectifications en course : tour oublié, mauvais élève touché, arrivée manquée, alerte « tour oublié ? » ; moyenne de la classe dans les bilans ; notes exactes au centième).

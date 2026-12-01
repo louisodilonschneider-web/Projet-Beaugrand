@@ -356,6 +356,29 @@ input.tin.bad{border-color:var(--alert);background:var(--alert-soft)}
 .hon td{vertical-align:top}
 .hon .who{font-weight:700}
 .hon .t{font-weight:800;font-variant-numeric:tabular-nums}
+
+/* ---------- V21 : modalités d'évaluation (document élève) ---------- */
+.mod-pages{display:flex;flex-direction:column;gap:16px;margin-top:12px}
+.mod-pages .sheet{width:100%;max-width:210mm;margin:0 auto;border:1px solid var(--line);box-shadow:none}
+.mod-pages .sheet .cols{flex-wrap:wrap}
+.mod-pages .sheet .cols > div{min-width:260px}
+.sheet.mod .page{gap:2mm;padding:10mm 12mm}
+.sheet.mod .cols > div{min-width:0}
+@media print{html:has(body.printing){background:#fff}}
+.sheet.mod .mod-h{font-size:17pt;line-height:1.15;margin:1mm 0}
+.sheet.mod h2{font-size:12pt;margin-top:1.5mm;border-left:2mm solid #D9A400;padding-left:2mm}
+.sheet.mod ul{margin:0;padding-left:5mm;display:flex;flex-direction:column;gap:1mm}
+.sheet.mod p,.sheet.mod li{font-size:10pt;line-height:1.3}
+.sheet.mod .mod-f{background:#F6E7B0;border:1px solid #D9A400;padding:1.5mm 3mm;border-radius:2mm;font-weight:700;text-align:center}
+.sheet.mod table{border-collapse:collapse;width:100%}
+.sheet.mod td.c,.sheet.mod th{text-align:center}
+.sheet.mod .mod-sum{max-width:130mm}
+.sheet.mod .mod-sum td:first-child{text-align:left}
+.sheet.mod .mod-sum .tot td{background:#F6E7B0}
+.sheet.mod .mod-p{max-width:130mm}
+.sheet.mod .mod-b td{padding:1.2px 3px;font-size:9pt;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sheet.mod .mod-b tr:nth-child(even) td{background:#f6f4ee}
+.sheet.mod .lap{font-size:8pt;color:#555;font-weight:400}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -1115,6 +1138,8 @@ VIEWS.home = () => {
     </section>
     ${demo ? `<div class="note row"><span class="grow">Les classes marquées <b>Exemple</b> sont fictives : elles montrent l'application remplie. Supprime-les quand tu as créé tes classes.</span><button class="btn sm" data-a="delDemo">Supprimer les exemples</button></div>` : ''}
     ${byL.length ? byL.map(([l, a]) => `<section class="sec"><div class="sec-h"><h2>Niveau ${l}</h2><span class="muted small">${l === '3e' ? 'Échauffement · 4/5 tours · 3000 m collectif · fractionné' : 'Échauffement · 4/5 tours · fractionné · 800 m'}</span></div><div class="grid">${a.map(card).join('')}</div></section>`).join('') : empty('Aucune classe pour l\'instant. Crée ta première classe ci-dessous.')}
+    <section class="card soft"><h2>Modalités d'évaluation et barèmes</h2><p class="small">Le document à envoyer aux élèves, par niveau : calcul de la note, barèmes filles et garçons, 3000 m collectif en 3e. Téléchargeable en PDF.</p>
+      <div class="row" style="margin-top:8px">${LEVELS.map(l => `<button class="btn" data-a="go" data-v="modalites" data-mod-lvl="${l}">${l}</button>`).join('')}</div></section>
     <section class="card">
       <h2>Nouvelle classe</h2>
       <form class="fgrid" data-submit="addClass">
@@ -2663,7 +2688,7 @@ A.cmpM = (d) => go('compare', { cmpM: d.val });
 /* =====================================================================
    IMPRESSION : fiches demi-page, diplômes
    ===================================================================== */
-function printPreview(html, title) {
+function printPreview(html, title, docTitle) {
   $('#print').innerHTML = html;
   const ov = document.createElement('div'); ov.className = 'pv';
   ov.innerHTML = `<div class="bar"><b class="grow">${esc(title)}</b>${inFrame ? '<span class="small" style="color:#e3ddd0">L\'impression fonctionne depuis l\'application installée (fichier index.html). Ici, c\'est un aperçu.</span>' : ''}<button class="btn pri" id="pv-print">Imprimer</button><button class="btn" id="pv-close">Fermer</button></div><div class="pages">${html}</div>`;
@@ -2674,7 +2699,8 @@ function printPreview(html, title) {
   ov.querySelector('#pv-close').onclick = () => { ov.remove(); $('#print').innerHTML = ''; };
   ov.querySelector('#pv-print').onclick = () => {
     if (inFrame) { toast('Dans cet aperçu, l\'impression est bloquée. Ouvre l\'application depuis le fichier index.html pour imprimer.', { ms: 6000 }); }
-    document.body.classList.add('printing'); window.print(); setTimeout(() => document.body.classList.remove('printing'), 500);
+    const t0 = document.title; if (docTitle) document.title = docTitle; // nom proposé pour le fichier PDF
+    document.body.classList.add('printing'); window.print(); setTimeout(() => { document.body.classList.remove('printing'); document.title = t0; }, 500);
   };
 }
 function ficheHalf(cid, s) {
@@ -3070,6 +3096,102 @@ A.printLesson = (d) => {
   }
   printPreview(html, `Fiches de groupe · ${groups.length} groupes · recto-verso, demi-A4 paysage`);
 };
+/* =====================================================================
+   MODALITÉS D'ÉVALUATION (V21) : document élève par niveau, à télécharger en PDF
+   Tout est calculé à partir des barèmes et des réglages de l'application :
+   si un réglage change (barème du 3000 m, médailles, % de rattrapage), le document suit.
+   ===================================================================== */
+/** Réglages d'évaluation communs aux classes d'un niveau (sinon réglages par défaut) */
+function levelEvalCfg(level) {
+  const cls = classesList().filter(c => c.level === level); const real = cls.filter(c => !c.demo);
+  const cfgs = (real.length ? real : cls).map(c => JSON.stringify(evalCfg(c.id)));
+  const def = { warmMode: 'dropWorst', toursMode: 'best2', ponctBonus: false, collMode: 'best' };
+  return cfgs.length && cfgs.every(x => x === cfgs[0]) ? JSON.parse(cfgs[0]) : def;
+}
+const MOD_TXT = {
+  warm: { all: 'la moyenne de <b>tous</b> tes échauffements', dropWorst: 'la moyenne de tes échauffements, <b>sans compter le moins bon</b>' },
+  tours: { best2: 'la moyenne de tes <b>2 meilleures</b> notes', all: 'la moyenne de <b>toutes</b> tes courses', best: 'ta <b>meilleure</b> note', last: 'ta <b>dernière</b> course' },
+  coll: { best: 'le <b>meilleur temps</b> de ton équipe', last: 'le <b>dernier temps</b> de ton équipe' },
+};
+/** Barème 4 ou 5 tours : une ligne par note, temps maximum filles et garçons (et temps au tour) */
+function modBareme(level, laps) {
+  const B = BAREME[level]?.[laps]; if (!B) return '';
+  const cap = laps === 4 ? 13 : 20; const by = { F: {}, G: {} };
+  for (const sx of ['F', 'G']) for (const [t, g] of B[sx]) if (g <= cap) by[sx][g] = t;
+  const notes = [...new Set([...Object.keys(by.F), ...Object.keys(by.G)].map(Number))].sort((a, b) => b - a);
+  const cell = (t) => t == null ? '<td class="c">–</td>' : `<td class="c"><b>${fmtT(t)}</b> <span class="lap">· ${fmtT(t / laps)}/t</span></td>`;
+  return `<table class="mod-b"><thead><tr><th>Note</th><th>Filles</th><th>Garçons</th></tr></thead><tbody>
+    ${notes.map(g => `<tr><td class="c"><b>${frN(g)}</b></td>${cell(by.F[g])}${cell(by.G[g])}</tr>`).join('')}</tbody></table>`;
+}
+function modalitesSheets(level) {
+  const E = EVAL(level); const cfg = levelEvalCfg(level); const st = settings(); const is3 = level === '3e';
+  const yr = schoolYear(); const adj = st.adjPct;
+  const ex = { dur: is3 ? 20 : 12, stop: is3 ? 8 : 6 };
+  const raw = ex.stop / ex.dur * 20; const withAdj = raw + (20 - raw) * adj / 100;
+  const parts = [['Échauffement', E.warm, 'gA'], ...(E.coll ? [['3000 m collectif en équipe', E.coll, 'gB']] : []), ['4 ou 5 tours (gestion de l\'allure)', E.tours, 'gC'], ['Ponctualité au fractionné', E.ponct, 'gD']];
+  const band = (p, n) => `<div class="band"><b>Demi-fond · ${esc(level)} · Modalités d'évaluation</b><span>${esc(yr)} · page ${p}/${n}</span></div>`;
+  const nPages = is3 ? 3 : 2;
+  const p1 = `<div class="sheet mod"><div class="page">${band(1, nPages)}
+    <h1 class="mod-h">Comment ta note de demi-fond est calculée</h1>
+    <p>Ta note sur 20 additionne plusieurs parties. Chacune récompense quelque chose que tu peux travailler : <b>courir longtemps sans t'arrêter</b>, <b>tenir l'allure que tu as prévue</b>${E.coll ? ', <b>réussir ensemble</b>' : ''} et <b>respecter les temps</b> au fractionné.</p>
+    <table class="mod-sum"><thead><tr><th>Partie</th><th class="c">Points</th></tr></thead><tbody>
+      ${parts.map(([l, n], i) => `<tr><td>${l}</td><td class="c"><b>/${n}</b>${E.ponctBonus && i === parts.length - 1 ? ' bonus' : ''}</td></tr>`).join('')}
+      <tr class="tot"><td><b>Total</b></td><td class="c"><b>/20</b>${E.ponctBonus ? ' <span class="lap">(+ bonus, note plafonnée à 20)</span>' : ''}</td></tr></tbody></table>
+    <h2>1. Échauffement · /${E.warm}</h2>
+    <p>À chaque leçon, tu cours ${is3 ? 'un échauffement <b>de plus en plus long, jusqu\'à 20 minutes sans t\'arrêter</b>' : 'pendant une durée annoncée par ton professeur, <b>sans t\'arrêter</b>'}. Ta note dépend du temps couru <b>avant ton premier arrêt</b> :</p>
+    <p class="mod-f">note /20 = minutes courues avant l'arrêt ÷ durée de l'échauffement × 20</p>
+    <ul><li>Sans arrêt : <b>20/20</b>.</li>
+      <li>Coup de pouce : si tu ne t'es arrêté(e) <b>qu'une seule fois</b> et que tu es resté(e) sérieux(se), ton professeur peut te rendre <b>${adj} %</b> des points manquants.</li>
+      <li>Exemple : arrêt à ${ex.stop} min sur ${ex.dur} min → ${fr(raw, 1).replace(',0', '')}/20, ou ${fr(withAdj, 1).replace(',0', '')}/20 avec le coup de pouce.</li>
+      <li>Ta note finale est ${MOD_TXT.warm[cfg.warmMode] || MOD_TXT.warm.dropWorst}, ramenée sur ${E.warm}.</li></ul>
+    ${E.coll ? `<h2>2. 3000 m collectif en équipe · /${E.coll}</h2>
+    <p>Ton équipe de 3 à 6 élèves court 3000 m en relais. Le but : battre, ou approcher, le ${RECORD_LABEL}. Les points dépendent du temps de l'équipe (barème page 3). On garde ${MOD_TXT.coll[cfg.collMode] || MOD_TXT.coll.best}.</p>` : ''}
+    <h2>${E.coll ? 3 : 2}. 4 ou 5 tours · /${E.tours}</h2>
+    <ul><li>Tu choisis ta distance : <b>4 tours (1600 m)</b>, note limitée à <b>13/20</b>, ou <b>5 tours (2000 m)</b>, jusqu'à <b>20/20</b>. Si tu cours le 1600 m en moins de 9 minutes, passe au 5 tours.</li>
+      <li>Avant la course, tu annonces ton <b>temps prévu</b>. À chaque tour, on te dit si tu es à l'heure (à 5 secondes près), en avance ou en retard : c'est ta <b>gestion d'allure</b>.</li>
+      <li>La note vient du barème (page 2), différent pour les filles et les garçons. Ta note finale est ${MOD_TXT.tours[cfg.toursMode] || MOD_TXT.tours.best2}, ramenée sur ${E.tours}.</li>
+      <li>Si tu t'arrêtes de courir sans raison, la course vaut <b>0</b>. Blessure ou autre raison valable : la course n'est pas notée.</li></ul>
+    <h2>${E.coll ? 4 : 3}. Ponctualité au fractionné · /${E.ponct}${E.ponctBonus ? ' bonus' : ''}</h2>
+    <p>Au fractionné, tu dois arriver à l'heure prévue à chaque répétition :</p>
+    <table class="mod-p"><tbody><tr><td>À l'heure (10 s près)</td><td class="c"><b>1 point</b></td></tr><tr><td>En avance ou en retard de 10 à 20 s</td><td class="c"><b>½ point</b></td></tr><tr><td>Plus de 20 s d'avance ou de retard</td><td class="c"><b>0</b></td></tr></tbody></table>
+    <p>Ta note est la moyenne de tous tes passages, ramenée sur ${E.ponct}.${E.ponctBonus ? (cfg.ponctBonus ? ' Ce bonus est ajouté à ta note (plafonnée à 20).' : ' C\'est un bonus : ton professeur décide de l\'ajouter ou non.') : ''}</p>
+  </div></div>`;
+  const p2 = `<div class="sheet mod"><div class="page">${band(2, nPages)}
+    <h1 class="mod-h">Barèmes des 4 et 5 tours · ${esc(level)}</h1>
+    <p class="small">Lis la ligne de ta note : il faut courir <b>en moins</b> du temps indiqué. Le temps au tour (/t) t'aide à préparer ton allure. Plus lent que la dernière ligne : tu as la note de la dernière ligne.</p>
+    <div class="cols"><div><h2>4 tours · 1600 m <span class="lap">(note maxi 13)</span></h2>${modBareme(level, 4)}</div>
+    <div><h2>5 tours · 2000 m</h2>${modBareme(level, 5)}</div></div>
+    ${level === '6e' ? '<p class="small">En 6e, si tu cours le 1600 m très vite, ta note reste 13 mais l\'application te montre la note que tu aurais sur 5 tours.</p>' : ''}
+  </div></div>`;
+  let p3 = '';
+  if (is3) {
+    const steps = collSteps(); const m = (k) => medalSteps(k).map(v => fmtT(v)).join(' / ');
+    p3 = `<div class="sheet mod"><div class="page">${band(3, nPages)}
+    <h1 class="mod-h">Barème du 3000 m collectif · 3e</h1>
+    <p>Le temps de l'équipe doit être <b>strictement inférieur</b> à la limite. Repère : ${RECORD_LABEL}.</p>
+    <table class="mod-b" style="max-width:120mm"><thead><tr><th>Temps de l'équipe</th><th>Points /4</th><th>Vitesse</th></tr></thead><tbody>
+      ${steps.map(([t, pts]) => `<tr><td class="c">moins de <b>${fmtT(t)}</b></td><td class="c"><b>${frN(pts)}</b></td><td class="c">${fr(kmh(3000, t))} km/h</td></tr>`).join('')}
+      <tr><td class="c">${fmtT(steps[steps.length - 1][0])} ou plus</td><td class="c"><b>0</b></td><td></td></tr></tbody></table>
+    <h2>Pour aller plus loin (non noté)</h2>
+    <ul><li><b>Tests de la leçon 1</b> (1 tour solo, en duo, en équipe) : médailles au temps du tour, Or / Argent / Bronze / Chocolat. Garçons ${m('G')} ; filles ${m('F')} ; équipes mixtes ${m('X')}.</li>
+      <li><b>Records de la promo</b> : le meilleur temps des filles et celui des garçons de toutes les classes de 3e sont mis en avant (🥇 N°1 des 3e, 🏆 record toutes années), et chaque record personnel battu aussi.</li>
+      <li>Projet Bouchra : tu peux présenter ce travail à l'oral du brevet (EPI « Femmes et sport », avec l'Histoire-Géographie-EMC).</li></ul>
+  </div></div>`;
+  }
+  return p1 + p2 + p3;
+}
+VIEWS.modalites = () => {
+  const lvl = LEVELS.includes(S.modLvl) ? S.modLvl : '3e';
+  return {
+    title: 'Modalités d\'évaluation', sub: 'Document élève, par niveau',
+    body: `
+    <div class="row"><span class="label">Niveau</span>${seg(lvl, LEVELS.map(l => [l, l]), 'modLvl')}<span class="grow"></span><button class="btn pri" data-a="modPdf">⬇ Télécharger en PDF</button></div>
+    <p class="muted small">Le document reprend les barèmes et les réglages actuels de l'application. « Télécharger en PDF » ouvre l'impression : choisis <b>Enregistrer au format PDF</b> (ordinateur), ou sur iPad touche <b>Partager</b> puis enregistre ou envoie le PDF. Tu peux ensuite l'envoyer aux élèves (ENT, Pronote, mail).</p>
+    <div class="mod-pages">${modalitesSheets(lvl)}</div>`
+  };
+};
+A.modLvl = (d) => { S.modLvl = d.val; render(); };
+A.modPdf = () => { const lvl = LEVELS.includes(S.modLvl) ? S.modLvl : '3e'; printPreview(modalitesSheets(lvl), `Modalités d'évaluation · ${lvl}`, `Demi-fond ${lvl} - Modalités d'évaluation`); };
 /* =====================================================================
    SYNCHRONISATION FIREBASE (Realtime Database)
    - Aucun compte : connexion anonyme automatique de Firebase.
