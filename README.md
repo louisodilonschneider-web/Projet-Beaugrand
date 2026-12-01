@@ -2,14 +2,14 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 21 · 01/12/2026.** L'application tient dans un seul fichier, `index.html`. Elle fonctionne sans compte sur un seul appareil. Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 22 · 01/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
 ## Démarrer
 
 1. Ouvrir `index.html` dans un navigateur récent : Chrome, Safari, Edge ou Firefox.
-2. Au premier lancement, des classes d'exemple sont proposées pour découvrir l'application. On peut les supprimer à tout moment.
+2. À l'accueil, toucher **Espace enseignant** et saisir le code de synchronisation (une seule fois par appareil). Au premier lancement, des classes d'exemple sont proposées pour découvrir l'application. On peut les supprimer à tout moment.
 3. Créer une classe en choisissant son niveau, puis ajouter les élèves. Seuls le **prénom**, l'**initiale du nom** (facultative) et le **sexe** sont enregistrés. Format : « Léa M F » ou « Moussa G », une ligne par élève, et on peut coller toute une liste d'un coup. Si la liste vient de Pronote ou d'un tableur avec les noms complets, seule l'initiale est gardée. Les élèves sont numérotés par ordre alphabétique des prénoms.
 4. Créer une leçon : choisir le numéro, la date, la durée de l'échauffement et les situations du jour.
 
@@ -143,6 +143,19 @@ On les ajuste ensuite à la main :
 - On peut comparer une même activité d'une leçon à l'autre.
 - Les classes se comparent sur la vitesse de 80 % des élèves.
 - La page d'évaluation donne les notes par élève, avec les colonnes groupées par couleur. Les notes sont **exactes, au centième** (ex. 14,69), sans arrondi au quart de point.
+
+## Accueil, espace élèves et espace enseignant (V22)
+- **Accueil commun** : deux cartes, *Espace élèves* et *Espace enseignant*. On peut donc donner la même adresse aux élèves et aux enseignants.
+- **Espace enseignant verrouillé** : sans code de synchronisation mémorisé sur l'appareil, aucun écran de classe n'est accessible (accueil des classes, leçons, chronos, notes, réglages). Le code est **vérifié dans la base** : il doit déjà contenir des données, sinon il est refusé. Une fois accepté, il est mémorisé : sur cet appareil, l'enseignant arrive ensuite directement sur ses classes. La première ouverture demande une connexion internet.
+- Le bouton « 🔒 Enseignant » en haut à droite et les 5 touches sur le titre ouvrent aussi la saisie du code.
+- **Reverrouiller un appareil** (par exemple une tablette prêtée aux élèves) : Réglages › *Arrêter la synchro et verrouiller cet appareil*.
+- Un nouveau code se crée seulement depuis les Réglages d'un appareil déjà ouvert. Pour un collègue, lui donner le code existant.
+- **Espace élèves**, sans code : l'élève choisit son niveau (6e, 5e, 4e, 3e) et fille ou garçon, puis :
+  - lit ses **modalités d'évaluation** et les barèmes, et les **télécharge en PDF** ;
+  - **prépare son 4 ou 5 tours** : il choisit une note visée et obtient le temps à faire, le temps au tour et aux 200 m, la vitesse ;
+  - **estime sa note** en saisissant ses performances : échauffements (durée, minute du premier arrêt, coup de pouce), temps de l'équipe au 3000 m (3e), temps au 4 ou 5 tours (avec le palier suivant à viser), passages au fractionné. Le calcul suit les mêmes règles que le tableau de l'enseignant (moins bon échauffement retiré, moyenne des 2 meilleures courses, etc.). En 3e, la note est donnée sans et avec le bonus de ponctualité.
+  - Ces saisies restent sur l'appareil de l'élève : rien n'est envoyé dans la base.
+- Remarque : les données déjà enregistrées sur un appareil verrouillé restent dans sa mémoire locale, mais l'application ne les affiche plus.
 
 ## Modalités d'évaluation pour les élèves (V21)
 - Depuis l'accueil, carte **« Modalités d'évaluation et barèmes »** : un bouton par niveau (6e, 5e, 4e, 3e).
@@ -291,6 +304,8 @@ app-demi-fond/
     ├── frac.js        fractionné
     ├── stats.js       statistiques, évaluation, fiches élèves, diplômes, réglages
     ├── lessonprint.js fiches de leçon (enseignant et groupes)
+    ├── modalites.js   document élève des modalités d'évaluation (PDF)
+    ├── eleves.js      accueil commun, verrou de l'espace enseignant, espace élèves
     └── sync.js        synchronisation Firebase (configuration, connexion anonyme, code, envoi et réception)
 ```
 
@@ -304,7 +319,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 21 (modalités d'évaluation par niveau depuis l'accueil, téléchargeables en PDF pour les élèves ; PDF prêts dans modalites/).
+- Version actuelle : 22 (accueil commun ; espace enseignant verrouillé par le code de synchronisation, mémorisé sur l'appareil ; espace élèves par niveau : barèmes, PDF, préparation de l'allure, estimation de la note).
+- V21 (modalités d'évaluation par niveau depuis l'accueil, téléchargeables en PDF pour les élèves ; PDF prêts dans modalites/).
 - V20 (seuils de médailles de la leçon 1 séparés garçons, filles et mixtes).
 - V19 (bouton « Modifier les temps » dans le bilan d'une course ; records de la promo filles / garçons : N°1 de l'année, record toutes années, record perso ; tableau des records dans « Comparer les classes » ; saisie des temps avec dixièmes 1'11"4).
 - V18 (vitesse d'échauffement par élève : moyenne de ses échauffements comptés, sinon 7 km/h).

@@ -379,6 +379,30 @@ input.tin.bad{border-color:var(--alert);background:var(--alert-soft)}
 .sheet.mod .mod-b td{padding:1.2px 3px;font-size:9pt;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sheet.mod .mod-b tr:nth-child(even) td{background:#f6f4ee}
 .sheet.mod .lap{font-size:8pt;color:#555;font-weight:400}
+/* ---------- V22 : accueil commun, espace élèves ---------- */
+.portal .ccard.big{gap:6px;padding:20px;min-height:150px;justify-content:flex-start}
+.portal .pico{font-size:34px;line-height:40px}
+.portal .ccard.lock{background:var(--surface)}
+.sync.lockb::before{display:none}
+.ul-bad{color:var(--alert);font-weight:600}
+.est-h{font-size:16px;line-height:22px;margin-top:8px;padding:6px 10px;border-radius:var(--r-sm);background:var(--surface)}
+.est-rows{display:flex;flex-direction:column;gap:8px}
+.est-row{display:grid;grid-template-columns:28px minmax(90px,140px) minmax(90px,140px) 1fr auto;gap:8px;align-items:end;padding:8px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--raised)}
+.est-row.one{grid-template-columns:minmax(120px,200px) 1fr}
+.est-row .est-n{font-weight:800;align-self:center;text-align:center}
+.est-row .est-cb{align-self:center}
+.est-row .est-o{align-self:center;font-variant-numeric:tabular-nums}
+.est-row .est-o.wide{grid-column:span 2}
+.est-t td.n{text-align:right;white-space:nowrap}
+.est-tot{display:flex;gap:16px;flex-wrap:wrap}
+.est-tot > div{flex:1 1 150px;background:var(--ink);color:#fff;border-radius:var(--r-md);padding:12px 16px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.est-tot .label{color:var(--brand);width:100%}
+@media (max-width:620px){
+  .est-row{grid-template-columns:24px 1fr 1fr auto}
+  .est-row .est-cb,.est-row .est-o,.est-row .est-o.wide{grid-column:2 / -1}
+  .est-row .est-n{grid-row:1}
+  .est-row > button{grid-column:-2;grid-row:1}
+}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -1011,6 +1035,9 @@ try { S = JSON.parse(localStorage.getItem(VIEW_KEY)) || S; } catch (e) { }
 const A = {};   // actions sur clic : data-a="nom"
 const CH = {};  // actions sur changement : data-c="nom"
 const VIEWS = {};
+/** Espace prof ouvert sur cet appareil = un code de synchronisation y est mémorisé (V22) */
+const teacherOK = () => { try { return !!localStorage.getItem('chronoDF.syncCode'); } catch (e) { return false; } };
+const OPEN_VIEWS = ['home', 'eleves', 'modalites'];
 const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 
 function go(v, params = {}) {
@@ -1020,7 +1047,7 @@ function go(v, params = {}) {
 }
 A.go = (d) => go(d.v, Object.fromEntries(Object.entries(d).filter(([k]) => !['a', 'v'].includes(k))));
 A.back = () => {
-  const map = { class: 'home', compare: 'home', settings: 'home', plans: 'home', planEdit: 'plans', lesson: 'class', student: 'class', warm: 'lesson', race: 'lesson', frac: 'lesson', l1: 'lesson' };
+  const map = { eleves: 'home', modalites: S.from === 'eleves' || !teacherOK() ? 'eleves' : 'home', class: 'home', compare: 'home', settings: 'home', plans: 'home', planEdit: 'plans', lesson: 'class', student: 'class', warm: 'lesson', race: 'lesson', frac: 'lesson', l1: 'lesson' };
   let v = map[S.v] || 'home';
   if (S.v === 'race' && S.from === 'l1') v = 'l1';
   if (S.v === 'student' && S.from) v = S.from;
@@ -1056,13 +1083,14 @@ let renderQueued = false;
 function render() {
   const app = $('#app'); if (!app) return;
   const ae = document.activeElement; const focusId = ae && ae.id; const selS = ae && ae.selectionStart; const selE = ae && ae.selectionEnd;
-  const view = VIEWS[S.v] ? S.v : 'home';
+  let view = VIEWS[S.v] ? S.v : 'home';
+  if (!teacherOK() && !OPEN_VIEWS.includes(view)) view = 'home';
   let out;
   try { out = VIEWS[view](); } catch (e) { console.error(e); out = { title: 'Erreur', body: `<div class="card"><h2>Cet écran n'a pas pu s'afficher</h2><p class="muted">${esc(e.message)}</p><button class="btn" data-a="go" data-v="home">Revenir à l'accueil</button></div>` }; }
   app.innerHTML = `<header class="top"><div class="top-in">
       ${view !== 'home' ? '<button class="back" data-a="back" aria-label="Retour">‹</button>' : ''}
       <div class="ttl"><b>${out.title || 'Chrono Demi-fond'}</b>${out.sub ? `<span>${out.sub}</span>` : ''}</div>
-      <button class="sync ${typeof Sync !== 'undefined' ? 'st-' + Sync.state + (Sync.online ? '' : ' st-offline') : ''}" data-a="go" data-v="settings" title="Synchronisation entre appareils : voir Réglages">${typeof syncLabel === 'function' ? syncLabel() : 'Sur cet appareil'}</button>
+      ${!teacherOK() ? '<button class="sync lockb" data-a="profUnlock" title="Espace enseignant : code de synchronisation">🔒 Enseignant</button>' : `<button class="sync ${typeof Sync !== 'undefined' ? 'st-' + Sync.state + (Sync.online ? '' : ' st-offline') : ''}" data-a="go" data-v="settings" title="Synchronisation entre appareils : voir Réglages">${typeof syncLabel === 'function' ? syncLabel() : 'Sur cet appareil'}</button>`}
     </div><div class="chev"></div></header><main>${out.body}</main>`;
   if (focusId) { const el = document.getElementById(focusId); if (el) { el.focus(); try { if (selS != null) el.setSelectionRange(selS, selE); } catch (e) { } } }
   tick();
@@ -1139,7 +1167,7 @@ VIEWS.home = () => {
     ${demo ? `<div class="note row"><span class="grow">Les classes marquées <b>Exemple</b> sont fictives : elles montrent l'application remplie. Supprime-les quand tu as créé tes classes.</span><button class="btn sm" data-a="delDemo">Supprimer les exemples</button></div>` : ''}
     ${byL.length ? byL.map(([l, a]) => `<section class="sec"><div class="sec-h"><h2>Niveau ${l}</h2><span class="muted small">${l === '3e' ? 'Échauffement · 4/5 tours · 3000 m collectif · fractionné' : 'Échauffement · 4/5 tours · fractionné · 800 m'}</span></div><div class="grid">${a.map(card).join('')}</div></section>`).join('') : empty('Aucune classe pour l\'instant. Crée ta première classe ci-dessous.')}
     <section class="card soft"><h2>Modalités d'évaluation et barèmes</h2><p class="small">Le document à envoyer aux élèves, par niveau : calcul de la note, barèmes filles et garçons, 3000 m collectif en 3e. Téléchargeable en PDF.</p>
-      <div class="row" style="margin-top:8px">${LEVELS.map(l => `<button class="btn" data-a="go" data-v="modalites" data-mod-lvl="${l}">${l}</button>`).join('')}</div></section>
+      <div class="row" style="margin-top:8px">${LEVELS.map(l => `<button class="btn" data-a="go" data-v="modalites" data-mod-lvl="${l}" data-from="home">${l}</button>`).join('')}</div></section>
     <section class="card">
       <h2>Nouvelle classe</h2>
       <form class="fgrid" data-submit="addClass">
@@ -1151,6 +1179,7 @@ VIEWS.home = () => {
     </section>
     <section class="row">
       <button class="btn dark" data-a="go" data-v="compare">Comparer les classes</button>
+      <button class="btn" data-a="go" data-v="eleves">Espace élèves (estimation de la note)</button>
       <button class="btn" data-a="go" data-v="plans">Modèles de fractionné</button>
       <button class="btn" data-a="go" data-v="settings">Réglages et sauvegarde</button>
     </section>`
@@ -3186,12 +3215,245 @@ VIEWS.modalites = () => {
     title: 'Modalités d\'évaluation', sub: 'Document élève, par niveau',
     body: `
     <div class="row"><span class="label">Niveau</span>${seg(lvl, LEVELS.map(l => [l, l]), 'modLvl')}<span class="grow"></span><button class="btn pri" data-a="modPdf">⬇ Télécharger en PDF</button></div>
-    <p class="muted small">Le document reprend les barèmes et les réglages actuels de l'application. « Télécharger en PDF » ouvre l'impression : choisis <b>Enregistrer au format PDF</b> (ordinateur), ou sur iPad touche <b>Partager</b> puis enregistre ou envoie le PDF. Tu peux ensuite l'envoyer aux élèves (ENT, Pronote, mail).</p>
+    <p class="muted small">${teacherOK() && S.from !== 'eleves' ? 'Le document reprend les barèmes et les réglages actuels de l\'application. « Télécharger en PDF » ouvre l\'impression : choisis <b>Enregistrer au format PDF</b> (ordinateur), ou sur iPad touche <b>Partager</b> puis enregistre ou envoie le PDF. Tu peux ensuite l\'envoyer aux élèves (ENT, Pronote, mail).' : '« Télécharger en PDF » ouvre l\'impression : choisis <b>Enregistrer au format PDF</b>. Sur téléphone ou iPad, touche <b>Partager</b> puis enregistre le PDF. Pour estimer ta note, reviens à l\'<a href="#" data-a="go" data-v="eleves">espace élèves</a>.'}</p>
     <div class="mod-pages">${modalitesSheets(lvl)}</div>`
   };
 };
 A.modLvl = (d) => { S.modLvl = d.val; render(); };
 A.modPdf = () => { const lvl = LEVELS.includes(S.modLvl) ? S.modLvl : '3e'; printPreview(modalitesSheets(lvl), `Modalités d'évaluation · ${lvl}`, `Demi-fond ${lvl} - Modalités d'évaluation`); };
+/* =====================================================================
+   ACCUEIL COMMUN, ESPACE ÉLÈVES ET VERROU DE L'ESPACE PROF (V22)
+   - Sans code de synchronisation mémorisé sur l'appareil, seul l'espace
+     élèves est ouvert (barèmes, document PDF, estimation de la note).
+   - L'espace prof s'ouvre avec le code de synchronisation : il est vérifié
+     dans la base (il doit déjà contenir des données), puis mémorisé.
+   - L'estimation de la note reste sur l'appareil de l'élève : rien n'est envoyé.
+   ===================================================================== */
+const teacherHome = VIEWS.home;
+VIEWS.home = () => teacherOK() ? teacherHome() : portalView();
+
+function portalView() {
+  return {
+    title: 'Projet Beaugrand', sub: 'Demi-fond · EPS',
+    body: `
+    <section class="hero"><div class="chev-big" aria-hidden="true"></div>
+      <span class="label" style="color:var(--brand)">EPS · Demi-fond</span>
+      <h1>Bienvenue</h1>
+      <p>Comprends comment ta note de demi-fond est calculée, prépare ton allure et estime ta note à partir de tes performances.</p>
+    </section>
+    <div class="grid portal">
+      <button class="card ccard big" data-a="go" data-v="eleves">
+        <span class="pico" aria-hidden="true">🏃</span>
+        <span class="nm">Espace élèves</span>
+        <span class="muted small">Barèmes de ton niveau, document à télécharger en PDF, estimation de ta note.</span>
+      </button>
+      <button class="card ccard big lock" data-a="profUnlock">
+        <span class="pico" aria-hidden="true">🔒</span>
+        <span class="nm">Espace enseignant</span>
+        <span class="muted small">Classes, chronos et notes. Accès avec le code de synchronisation, demandé une seule fois sur chaque appareil.</span>
+      </button>
+    </div>`
+  };
+}
+
+/* ---------- Verrou : saisie et vérification du code ---------- */
+A.profUnlock = () => unlockPrompt();
+async function codeHasData(code) {
+  if (!fbInit()) throw new Error('nofb');
+  const auth = firebase.auth();
+  if (!auth.currentUser) await auth.signInAnonymously();
+  const q = firebase.database().ref(syncPath(code)).orderByKey().limitToFirst(1).once('value');
+  const snap = await Promise.race([q, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 12000))]);
+  return snap.exists();
+}
+function unlockPrompt() {
+  modal(`<h2>Espace enseignant</h2>
+    <p class="muted small">Saisis le code de synchronisation des enseignants. Il est vérifié puis mémorisé sur cet appareil : la prochaine fois, les classes s'ouvrent directement.</p>
+    <label class="f"><span>Code de synchronisation</span><input id="ul-code" type="password" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ex. EPS-XXXX-XXXX-XXXX"></label>
+    <label class="row small"><input type="checkbox" id="ul-show"> Afficher le code</label>
+    <div id="ul-msg" class="small" role="status"></div>
+    <div class="row end"><button class="btn" data-close>Annuler</button><button class="btn pri" id="ul-ok">Ouvrir l'espace enseignant</button></div>`,
+  (box, close) => {
+    const inp = box.querySelector('#ul-code'); const msg = box.querySelector('#ul-msg'); const okB = box.querySelector('#ul-ok');
+    setTimeout(() => inp.focus(), 50);
+    box.querySelector('#ul-show').onchange = (e) => { inp.type = e.target.checked ? 'text' : 'password'; };
+    const say = (t, bad) => { msg.innerHTML = t; msg.className = 'small ' + (bad ? 'ul-bad' : 'muted'); };
+    const ok = async () => {
+      const code = inp.value.trim().toUpperCase().replace(/\s+/g, '');
+      if (!CODE_OK.test(code)) { say('Code non reconnu : au moins 6 caractères (chiffres, lettres, tirets).', true); return; }
+      if (!fbReady()) { say('Vérification impossible : le module de synchronisation n\'a pas pu se charger. Vérifie la connexion internet et recharge la page.', true); return; }
+      okB.disabled = true; say('Vérification du code…');
+      try {
+        if (!await codeHasData(code)) { okB.disabled = false; say('Ce code ne correspond à aucun espace enseignant. Vérifie-le (lettres, chiffres et tirets).', true); return; }
+      } catch (e) {
+        okB.disabled = false;
+        say(/timeout|network/i.test(e?.message || e?.code || '') ? 'Pas de réponse de la base : il faut être connecté à internet pour la première ouverture sur cet appareil.' : /permission/i.test(e?.message || e?.code || '') ? 'La base refuse l\'accès : vérifie les règles Firebase (voir README).' : 'Vérification impossible : ' + esc(e?.message || String(e)), true);
+        return;
+      }
+      close(); setSyncCode(code); syncConnect(); go('home'); toast('Espace enseignant ouvert sur cet appareil.');
+    };
+    okB.onclick = ok; inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); ok(); } });
+  });
+}
+
+/* =====================================================================
+   ESPACE ÉLÈVES
+   ===================================================================== */
+const EL_KEY = 'chronoDF.eleve';
+function elStore() { try { return JSON.parse(localStorage.getItem(EL_KEY)) || {}; } catch (e) { return {}; } }
+function elSave(o) { try { localStorage.setItem(EL_KEY, JSON.stringify(o)); } catch (e) { } }
+const elLevel = () => { const l = S.elLvl || elStore().lvl; return LEVELS.includes(l) ? l : '3e'; };
+const EST_DEF = () => ({ sex: '', warm: [{ d: '', s: '', p: false }, { d: '', s: '', p: false }, { d: '', s: '', p: false }], tours: [{ l: 5, t: '' }, { l: 5, t: '' }], coll: '', pc: { h: '', m: '', z: '' }, goalL: 5, goalN: '' });
+function estState(lvl) { const st = elStore(); return Object.assign(EST_DEF(), st.est?.[lvl] || {}); }
+function estPut(lvl, est) { const st = elStore(); st.est = { ...(st.est || {}), [lvl]: est }; elSave(st); }
+const num = (v) => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(x) ? x : null; };
+
+/** Calcul de la note estimée, avec les mêmes règles que le tableau de l'enseignant */
+function estCompute(lvl, est) {
+  const E = EVAL(lvl); const cfg = levelEvalCfg(lvl); const adj = settings().adjPct;
+  const warm = est.warm.map(w => {
+    const d = num(w.d); if (!d || d <= 0) return null;
+    const s = num(w.s); if (s == null || s >= d) return { note: 20, raw: 20, stop: false };
+    const raw = Math.max(0, s) / d * 20; const note = w.p ? raw + (20 - raw) * adj / 100 : raw;
+    return { note, raw, stop: true };
+  });
+  let wl = warm.filter(Boolean).map(w => w.note); const warmN = wl.length;
+  if (cfg.warmMode === 'dropWorst' && wl.length >= 2) { wl.sort((a, b) => a - b); wl.shift(); }
+  const warm20 = wl.length ? avg(wl) : null;
+  const tours = est.tours.map(r => {
+    const t = parseT(r.t); if (t == null || !est.sex) return t == null ? null : { t, g: null };
+    return { t, g: gradeTours(lvl, est.sex, +r.l, t), nx: nextStep(lvl, est.sex, +r.l, t), l: +r.l };
+  });
+  const tg = tours.filter(x => x?.g).map(x => x.g.note);
+  let tours20 = null;
+  if (tg.length) { const sorted = tg.slice().sort((a, b) => b - a); tours20 = cfg.toursMode === 'best' ? sorted[0] : cfg.toursMode === 'last' ? tg[tg.length - 1] : cfg.toursMode === 'all' ? avg(tg) : avg(sorted.slice(0, 2)); }
+  let coll = null; if (E.coll) { const t = parseT(est.coll); if (t != null) coll = { t, pts: gradeCollectif(t) }; }
+  const h = num(est.pc.h) || 0, m = num(est.pc.m) || 0, z = num(est.pc.z) || 0; const n = h + m + z;
+  const ponct = n > 0 ? (h + m * 0.5) / n : null;
+  const warmPts = warm20 != null ? warm20 / 20 * E.warm : null;
+  const toursPts = tours20 != null ? tours20 / 20 * E.tours : null;
+  const ponctPts = ponct != null ? ponct * E.ponct : null;
+  const base = (warmPts || 0) + (toursPts || 0) + (coll?.pts || 0);
+  const totalNo = Math.min(20, base); const totalWith = Math.min(20, base + (ponctPts || 0));
+  return { E, cfg, warm, warm20, warmN, warmPts, tours, tours20, toursN: tg.length, toursPts, coll, ponct, ponctPts, n, totalNo, totalWith, total: (!E.ponctBonus || cfg.ponctBonus) ? totalWith : totalNo };
+}
+
+const warmRowOut = (w) => w ? `${fr2(w.note)}/20${w.stop ? '' : ' <span class="pill ok">sans arrêt</span>'}` : '–';
+function toursRowOut(x, lvl) {
+  if (!x) return '–';
+  if (!x.g) return '<span class="muted">Choisis fille ou garçon</span>';
+  const proj = x.g.proj != null && lvl === '6e' ? ` <span class="small muted">(${frN(x.g.proj)} sur 5 tours)</span>` : '';
+  const nx = x.nx && x.nx.g > x.g.note ? `<span class="small muted">Palier suivant : moins de <b>${fmtT(x.nx.t)}</b> (${fmtT(x.nx.t / x.l)} au tour) pour <b>${frN(x.nx.g)}</b>.</span>` : '';
+  const sw = x.l === 4 && x.t < 540 ? '<span class="small muted">Moins de 9\' au 1600 m : passe au 5 tours !</span>' : '';
+  return `<b>${frN(x.g.note)}/20</b>${proj}${nx ? '<br>' + nx : ''}${sw ? '<br>' + sw : ''}`;
+}
+function estResult(lvl, r) {
+  const E = r.E; const line = (lbl, pts, max, info, cls) => `<tr class="${cls || ''}"><td>${lbl}${info ? `<br><span class="small muted">${info}</span>` : ''}</td><td class="n">${pts != null ? `<b>${fr2(pts)}</b>` : '<span class="muted">–</span>'} / ${max}</td></tr>`;
+  const bonus3 = E.ponctBonus;
+  return `<div class="tw"><table class="est-t"><tbody>
+    ${line('Échauffement', r.warmPts, E.warm, r.warm20 != null ? `moyenne ${fr2(r.warm20)}/20${r.cfg.warmMode === 'dropWorst' && r.warmN >= 2 ? ', sans le moins bon' : ''}` : 'à compléter', 'gA')}
+    ${E.coll ? line('3000 m collectif', r.coll?.pts ?? null, E.coll, r.coll ? `temps de l'équipe ${fmtT(r.coll.t)}` : 'à compléter', 'gB') : ''}
+    ${line('4 ou 5 tours', r.toursPts, E.tours, r.tours20 != null ? `${fr2(r.tours20)}/20 (${MOD_TXT.tours[r.cfg.toursMode].replace(/<\/?b>/g, '')})` : 'à compléter', 'gC')}
+    ${line('Ponctualité au fractionné' + (bonus3 ? ' (bonus)' : ''), r.ponctPts, E.ponct, r.ponct != null ? `${fr(r.ponct * 100, 0)} % des points sur ${r.n} passage${r.n > 1 ? 's' : ''}` : 'à compléter', 'gD')}
+    </tbody></table></div>
+    <div class="est-tot">${bonus3 ? `<div><span class="label">Sans le bonus</span><b class="big-n">${fr2(r.totalNo)}</b><span>/20</span></div><div><span class="label">Avec le bonus</span><b class="big-n">${fr2(r.totalWith)}</b><span>/20</span></div>`
+      : `<div><span class="label">Note estimée</span><b class="big-n">${fr2(r.total)}</b><span>/20</span></div>`}</div>
+    <p class="small muted">Estimation seulement : ta note officielle est calculée par ton professeur à partir des chronos de l'application. Une partie vide compte 0.${bonus3 ? ' En 3e, le bonus de ponctualité est ajouté si ton professeur le décide (note plafonnée à 20).' : ''}</p>`;
+}
+function goalOut(lvl, est) {
+  const n = num(est.goalN); const l = +est.goalL || 5;
+  if (!est.sex) return '<span class="muted">Choisis d\'abord fille ou garçon (en haut).</span>';
+  if (n == null) return '<span class="muted">Choisis la note que tu vises.</span>';
+  const t = timeForGrade(lvl, est.sex, l, n);
+  if (t == null) return `<span class="muted">Cette note n'existe pas au barème ${l === 4 ? 'du 4 tours (maximum 13)' : 'du 5 tours'}.</span>`;
+  return `Cours en moins de <b class="big-n" style="font-size:22px">${fmtT(t)}</b>, soit <b>${fmtT(t / l)}</b> par tour de 400 m (${fmtT(t / l / 2)} aux 200 m), à ${fr(kmh(l * 400, t))} km/h.`;
+}
+
+VIEWS.eleves = () => {
+  const lvl = elLevel(); const E = EVAL(lvl); const est = estState(lvl); const r = estCompute(lvl, est);
+  const inp = (path, val, ph, type = 'text', extra = '') => `<input id="est-${path.replace(/\./g, '-')}" data-est="${path}" type="${type}" ${type === 'number' ? 'inputmode="decimal" min="0" step="0.5"' : 'inputmode="text" autocomplete="off"'} value="${esc(val ?? '')}" placeholder="${ph}" ${extra}>`;
+  const goalNotes = [...new Set([...(BAREME[lvl]?.[+est.goalL || 5]?.F || []), ...(BAREME[lvl]?.[+est.goalL || 5]?.G || [])].map(x => x[1]).filter(g => (+est.goalL === 4 ? g <= 13 : true)))].sort((a, b) => b - a);
+  return {
+    title: 'Espace élèves', sub: `Demi-fond · ${lvl}`,
+    body: `
+    <section class="card"><div class="row"><span class="label">Ma classe</span>${seg(lvl, LEVELS.map(l => [l, l]), 'elLvl')}<span class="grow"></span>
+      <span class="label">Je suis</span>${seg(est.sex, [['F', 'Fille'], ['G', 'Garçon']], 'estSex')}</div></section>
+
+    <section class="card soft"><h2>Mes modalités d'évaluation · ${lvl}</h2>
+      <p class="small">${E.coll ? `Échauffement <b>/${E.warm}</b> + 3000 m collectif <b>/${E.coll}</b> + 4 ou 5 tours <b>/${E.tours}</b> = /20, et un <b>bonus de ponctualité /${E.ponct}</b> au fractionné.` : `Échauffement <b>/${E.warm}</b> + 4 ou 5 tours <b>/${E.tours}</b> + ponctualité au fractionné <b>/${E.ponct}</b> = /20.`}</p>
+      <div class="row"><button class="btn dark" data-a="go" data-v="modalites" data-mod-lvl="${lvl}" data-from="eleves">Lire le document et les barèmes</button><button class="btn pri" data-a="elPdf">⬇ Télécharger en PDF</button></div></section>
+
+    <section class="card"><h2>Préparer mon 4 ou 5 tours</h2>
+      <div class="row"><span class="label">Distance</span>${seg(+est.goalL || 5, [[4, '4 tours · 1600 m'], [5, '5 tours · 2000 m']], 'estGoalL')}
+        <label class="f" style="min-width:150px"><span>Note visée /20</span><select id="est-goalN" data-est="goalN"><option value="">Choisir…</option>${goalNotes.map(g => `<option value="${g}" ${num(est.goalN) === g ? 'selected' : ''}>${frN(g)}</option>`).join('')}</select></label></div>
+      <p id="est-goal-out">${goalOut(lvl, est)}</p></section>
+
+    <section class="card"><h2>Estimer ma note</h2>
+      <p class="small muted">Entre tes performances : la note se calcule au fur et à mesure. Tes données restent sur cet appareil, elles ne sont envoyées à personne.</p>
+
+      <h3 class="est-h gA">Échauffement · /${E.warm}</h3>
+      <p class="small muted">Pour chaque échauffement : sa durée, et la minute de ton premier arrêt (vide si tu ne t'es pas arrêté·e).</p>
+      <div class="est-rows">${est.warm.map((w, i) => `<div class="est-row">
+        <span class="est-n">${i + 1}</span>
+        <label class="f"><span>Durée (min)</span>${inp(`warm.${i}.d`, w.d, lvl === '3e' ? '20' : '12', 'number')}</label>
+        <label class="f"><span>Arrêt à (min)</span>${inp(`warm.${i}.s`, w.s, 'sans arrêt', 'number')}</label>
+        <label class="row small est-cb"><input type="checkbox" data-est="warm.${i}.p" id="est-warm-${i}-p" ${w.p ? 'checked' : ''}> Coup de pouce (1 seul arrêt, sérieux)</label>
+        <span class="est-o" id="est-wo-${i}">${warmRowOut(r.warm[i])}</span>
+        <button class="btn sm ghost" data-a="estDel" data-k="warm" data-i="${i}" aria-label="Retirer">✕</button></div>`).join('')}</div>
+      <div class="row"><button class="btn sm" data-a="estAdd" data-k="warm">+ Ajouter un échauffement</button></div>
+
+      ${E.coll ? `<h3 class="est-h gB">3000 m collectif · /${E.coll}</h3>
+      <div class="est-row one"><label class="f"><span>Temps de mon équipe</span>${inp('coll', est.coll, '10\'45')}</label><span class="est-o" id="est-co">${r.coll ? `<b>${frN(r.coll.pts)}/${E.coll}</b> · ${fr(kmh(3000, r.coll.t))} km/h` : '–'}</span></div>` : ''}
+
+      <h3 class="est-h gC">4 ou 5 tours · /${E.tours}</h3>
+      <p class="small muted">Écris ton temps comme 8'30 ou 8:30.</p>
+      <div class="est-rows">${est.tours.map((t, i) => `<div class="est-row">
+        <span class="est-n">${i + 1}</span>
+        <label class="f"><span>Distance</span><select id="est-tours-${i}-l" data-est="tours.${i}.l"><option value="4" ${+t.l === 4 ? 'selected' : ''}>4 tours</option><option value="5" ${+t.l !== 4 ? 'selected' : ''}>5 tours</option></select></label>
+        <label class="f"><span>Mon temps</span>${inp(`tours.${i}.t`, t.t, '8\'30')}</label>
+        <span class="est-o wide" id="est-to-${i}">${toursRowOut(r.tours[i], lvl)}</span>
+        <button class="btn sm ghost" data-a="estDel" data-k="tours" data-i="${i}" aria-label="Retirer">✕</button></div>`).join('')}</div>
+      <div class="row"><button class="btn sm" data-a="estAdd" data-k="tours">+ Ajouter une course</button></div>
+
+      <h3 class="est-h gD">Ponctualité au fractionné · /${E.ponct}${E.ponctBonus ? ' bonus' : ''}</h3>
+      <p class="small muted">Compte tes passages sur l'ensemble de tes fractionnés.</p>
+      <div class="fgrid">
+        <label class="f"><span>À l'heure (±10 s)</span>${inp('pc.h', est.pc.h, '0', 'number', 'step="1"')}</label>
+        <label class="f"><span>10 à 20 s d'écart</span>${inp('pc.m', est.pc.m, '0', 'number', 'step="1"')}</label>
+        <label class="f"><span>Plus de 20 s</span>${inp('pc.z', est.pc.z, '0', 'number', 'step="1"')}</label>
+      </div>
+
+      <h3 class="est-h">Ma note estimée</h3>
+      <div id="est-res">${estResult(lvl, r)}</div>
+      <div class="row end"><button class="btn sm" data-a="estReset">Tout effacer</button></div>
+    </section>`
+  };
+};
+/* Saisie : on met à jour les résultats sans redessiner l'écran (le clavier reste ouvert) */
+function estRefresh() {
+  const lvl = elLevel(); const est = estState(lvl); const r = estCompute(lvl, est);
+  r.warm.forEach((w, i) => { const el = document.getElementById('est-wo-' + i); if (el) el.innerHTML = warmRowOut(w); });
+  r.tours.forEach((x, i) => { const el = document.getElementById('est-to-' + i); if (el) el.innerHTML = toursRowOut(x, lvl); });
+  const co = document.getElementById('est-co'); if (co) co.innerHTML = r.coll ? `<b>${frN(r.coll.pts)}/${r.E.coll}</b> · ${fr(kmh(3000, r.coll.t))} km/h` : '–';
+  const g = document.getElementById('est-goal-out'); if (g) g.innerHTML = goalOut(lvl, est);
+  const res = document.getElementById('est-res'); if (res) res.innerHTML = estResult(lvl, r);
+}
+function estSet(path, val) {
+  const lvl = elLevel(); const est = estState(lvl); const ks = path.split('.'); let o = est;
+  for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]];
+  o[ks[ks.length - 1]] = val; estPut(lvl, est);
+}
+document.addEventListener('input', (e) => {
+  const el = e.target.closest?.('[data-est]'); if (!el || S.v !== 'eleves') return;
+  estSet(el.dataset.est, el.type === 'checkbox' ? el.checked : el.value); estRefresh();
+});
+A.elLvl = (d) => { const st = elStore(); st.lvl = d.val; elSave(st); go('eleves', { elLvl: d.val }); };
+A.estSex = (d) => { estSet('sex', d.val); render(); };
+A.estGoalL = (d) => { const lvl = elLevel(); const est = estState(lvl); est.goalL = +d.val; if (+d.val === 4 && num(est.goalN) > 13) est.goalN = ''; estPut(lvl, est); render(); };
+A.estAdd = (d) => { const lvl = elLevel(); const est = estState(lvl); if (est[d.k].length >= 12) return; est[d.k].push(d.k === 'warm' ? { d: '', s: '', p: false } : { l: est.tours[est.tours.length - 1]?.l || 5, t: '' }); estPut(lvl, est); render(); };
+A.estDel = (d) => { const lvl = elLevel(); const est = estState(lvl); est[d.k].splice(+d.i, 1); if (!est[d.k].length) est[d.k] = EST_DEF()[d.k].slice(0, 1); estPut(lvl, est); render(); };
+A.estReset = async () => { if (!await ask('Tout effacer ?', 'Les performances saisies pour ce niveau seront effacées de cet appareil.', 'Effacer', true)) return; const lvl = elLevel(); const sex = estState(lvl).sex; estPut(lvl, { ...EST_DEF(), sex }); render(); };
+A.elPdf = () => { S.modLvl = elLevel(); A.modPdf(); };
 /* =====================================================================
    SYNCHRONISATION FIREBASE (Realtime Database)
    - Aucun compte : connexion anonyme automatique de Firebase.
@@ -3310,7 +3572,7 @@ function syncPanel() {
     ${Sync.code ? `<p>Code de synchronisation : <code class="big">${esc(Sync.code)}</code> · état : <b>${syncLabel()}</b></p>
       ${Sync.state === 'denied' || Sync.state === 'error' ? `<div class="note">${esc(Sync.error)}</div>` : ''}
       <p class="small muted">Saisis exactement ce code sur chaque tablette, téléphone ou ordinateur pour partager les mêmes classes. Garde-le pour toi : toute personne qui le connaît, avec l'application, accède aux données.</p>
-      <div class="row"><button class="btn" data-a="syncCopy">Copier le code</button><button class="btn" data-a="syncStop">Arrêter la synchronisation sur cet appareil</button></div>`
+      <div class="row"><button class="btn" data-a="syncCopy">Copier le code</button><button class="btn" data-a="syncStop">Arrêter la synchro et verrouiller cet appareil</button></div>`
     : `<p class="muted small">Aucun compte à créer. Sur le premier appareil, crée un code. Sur les autres, saisis le même code. Tous les appareils qui ont ce code partagent les classes en temps réel.</p>
       <div class="row"><button class="btn pri" data-a="syncNew">Créer un code (premier appareil)</button></div>
       <form class="fgrid" data-submit="syncJoin">
@@ -3335,8 +3597,8 @@ A.syncJoin = (d, form) => {
 };
 A.syncCopy = async () => { try { await navigator.clipboard.writeText(Sync.code); toast('Code copié.'); } catch (e) { toast('Copie impossible ici : note le code à la main.'); } };
 A.syncStop = async () => {
-  if (!await ask('Arrêter la synchronisation ?', 'Les données restent sur cet appareil, mais ne seront plus partagées. Tu pourras ressaisir le code plus tard.', 'Arrêter')) return;
-  stopSync(); setSyncCode(''); render();
+  if (!await ask('Arrêter la synchronisation ?', 'Les classes ne seront plus partagées et <b>l\'espace enseignant sera verrouillé</b> sur cet appareil : il faudra ressaisir le code pour le rouvrir. À faire sur un appareil prêté aux élèves.', 'Arrêter et verrouiller')) return;
+  stopSync(); setSyncCode(''); go('home'); toast('Espace enseignant verrouillé sur cet appareil.');
 };
 
 /* ---------- Accès rapide : 5 touches sur le titre ouvrent la saisie du code ---------- */
@@ -3344,7 +3606,7 @@ let titleTaps = [];
 document.addEventListener('click', (e) => {
   if (!e.target.closest('header.top .ttl')) return;
   const now = Date.now(); titleTaps = titleTaps.filter(t => now - t < 3000); titleTaps.push(now);
-  if (titleTaps.length >= 5) { titleTaps = []; codePrompt(); }
+  if (titleTaps.length >= 5) { titleTaps = []; if (teacherOK()) codePrompt(); else unlockPrompt(); }
 });
 function codePrompt() {
   if (!fbReady()) { toast('Synchronisation indisponible : le module Firebase n\'a pas pu se charger (connexion internet ?).'); return; }
@@ -3360,7 +3622,7 @@ function codePrompt() {
       close(); setSyncCode(code); syncConnect(); toast('Code enregistré. Synchronisation en cours…');
     };
     box.querySelector('#cp-ok').onclick = ok; inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); ok(); } });
-    const st = box.querySelector('#cp-stop'); if (st) st.onclick = () => { close(); stopSync(); setSyncCode(''); render(); toast('Synchronisation arrêtée sur cet appareil.'); };
+    const st = box.querySelector('#cp-stop'); if (st) st.onclick = () => { close(); stopSync(); setSyncCode(''); go('home'); toast('Synchronisation arrêtée : espace enseignant verrouillé sur cet appareil.'); };
   });
 }
 </script></body></html>
