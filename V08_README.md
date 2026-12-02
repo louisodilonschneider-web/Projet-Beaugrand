@@ -1,0 +1,342 @@
+# Chrono Demi-fond · Projet Beaugrand
+
+Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
+
+**Version 24 · 02/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+
+---
+
+## Démarrer
+
+1. Ouvrir `index.html` dans un navigateur récent : Chrome, Safari, Edge ou Firefox.
+2. À l'accueil, toucher **Espace enseignant** et saisir le code de synchronisation (une seule fois par appareil). Au premier lancement, des classes d'exemple sont proposées pour découvrir l'application. On peut les supprimer à tout moment.
+3. Créer une classe en choisissant son niveau, puis ajouter les élèves. Seuls le **prénom**, l'**initiale du nom** (facultative) et le **sexe** sont enregistrés. Format : « Léa M F » ou « Moussa G », une ligne par élève, et on peut coller toute une liste d'un coup. Si la liste vient de Pronote ou d'un tableur avec les noms complets, seule l'initiale est gardée. Les élèves sont numérotés par ordre alphabétique des prénoms.
+4. Créer une leçon : choisir le numéro, la date, la durée de l'échauffement et les situations du jour.
+
+Pour l'utiliser sur tablette, on peut héberger le fichier sur GitHub Pages, La Forge ou Firebase Hosting, puis l'ajouter à l'écran d'accueil.
+
+---
+
+## Contenu par niveau
+
+| Situation | 6e · 5e · 4e | 3e |
+|---|:---:|:---:|
+| Échauffement chronométré | ✓ | ✓ |
+| Tests de la leçon 1 (solo, duo, équipe, 7 courses) | | ✓ |
+| 4 ou 5 tours (barèmes GNC 1600 m / 2000 m, version 2024) | ✓ | ✓ |
+| Fractionné avec contrôle de la ponctualité | ✓ | ✓ |
+| 800 m en relais (une équipe de filles, une de garçons, 2 tours) | ✓ | |
+| 3000 m collectif en relais | | ✓ |
+
+### Évaluation
+
+| | Échauffement | 4/5 tours | 3000 m | Ponctualité |
+|---|---|---|---|---|
+| 3e | /6 | /10 | /4 | /2, en bonus |
+| 6e · 5e · 4e | /8 | /10 | – | /2 |
+
+---
+
+## Les situations
+
+### Échauffement
+- Pendant la course, on touche un élève quand il s'arrête.
+- L'élève garde les points correspondant aux minutes courues avant son arrêt.
+- Un élève sérieux qui ne s'est arrêté qu'une fois peut récupérer 50 % des points manquants. Par exemple, sur 20 min, un arrêt à 8 min donne 8 points, plus 50 % des 12 points manquants. L'enseignant accorde ou non ce bonus, élève par élève, dans le bilan.
+- Ce pourcentage se règle dans **Réglages**.
+- **Distance de l'échauffement** : dans le bilan, une colonne « Tours comptés » permet de saisir le nombre de tours de 400 m des élèves que l'enseignant a comptés (demi-tour possible, ex. 12,5). Pour les autres échauffements, la distance est calculée en théorie (vitesse × durée courue), précédée de « ≈ » :
+  - si l'élève a déjà des tours comptés sur un ou plusieurs échauffements, on prend **sa vitesse moyenne** sur ces échauffements comptés ;
+  - sinon, **7 km/h** par défaut (modifiable dans **Réglages**). Ces distances alimentent le diplôme, les statistiques et la fiche de l'élève.
+- Le bilan affiche la **moyenne de la classe** (/20, au centième), la distance totale de la classe et la distance moyenne par élève.
+
+### 4 ou 5 tours
+- Chaque élève court son projet : 4 tours (1600 m) ou 5 tours (2000 m), avec un temps visé. Sous 9' au 1600 m, l'élève passe au 2000 m.
+- Le temps visé vient du projet saisi. Sans projet, l'application prend le prochain palier du barème, calculé à partir du meilleur temps de l'élève ou de sa projection.
+- À chaque passage, l'application affiche l'écart au temps prévu pour ce tour :
+
+  | Écart | Message |
+  |---|---|
+  | ± 5 s | Correct |
+  | −10 à −5 s | Légère avance |
+  | +5 à +10 s | Léger retard |
+  | plus de 10 s d'avance | Très en avance |
+  | plus de 10 s de retard | Très en retard |
+
+- En 4 tours, la note est bloquée à 13. En 6e, une projection au-delà de 13 est affichée.
+- **Fin de la situation avant l'arrivée de tous** : le bilan liste les élèves non arrivés et demande la raison :
+
+  | Raison | Effet sur la note |
+  |---|---|
+  | Blessé | non noté (la course ne compte pas) |
+  | S'est arrêté | **0/20**, compte dans la moyenne |
+  | Autre | non noté |
+  | Temps insuffisant dans la leçon | non noté |
+
+- Le bilan affiche la **moyenne de la classe** en note /20 (au centième), calculée sur les élèves notés.
+
+### 3000 m collectif (3e)
+- Des équipes de 3 à 6 élèves courent en relais, repérées par la couleur du témoin.
+- Le témoin part 200 m avant la tablette, puis l'équipe fait 7 passages de 400 m. Le chrono de l'équipe s'arrête au 8e passage.
+- Les postes forment des duos. Avec un nombre impair, les trois derniers forment un trio.
+- La référence est le record de France de Cassandre Beaugrand, 8'32"86. Les points sur 4 se modifient dans **Réglages** :
+
+  | Temps | Points |
+  |---|---|
+  | < 8'32 | 4 |
+  | 8'32 – 9'10 | 3,5 |
+  | 9'10 – 9'50 | 3 |
+  | 9'50 – 10'30 | 2,5 |
+  | 10'30 – 11'10 | 2 |
+  | 11'10 – 11'50 | 1,5 |
+  | 11'50 – 12'30 | 1 |
+  | 12'30 – 13'10 | 0,5 |
+  | au-delà | 0 |
+
+### Fractionné
+- On définit des groupes de couleur. Pour chacun : distance, nombre de répétitions, allure (temps ou vitesse) et récupération active ou passive.
+- L'enseignant touche l'élève, ou tout le groupe s'il passe ensemble, à chaque passage devant la tablette (tous les 400 m et à la fin).
+- L'écran indique l'heure du prochain passage et l'heure de fin prévue pour chaque groupe.
+- Ponctualité : à ± 10 s on est à l'heure ; de 10 à 20 s, en avance ou en retard ; au-delà, trop en avance ou très en retard.
+- On peut changer un élève de groupe en cours de séance. Le changement prend effet au prochain passage du groupe d'arrivée.
+
+### Modèles de fractionné
+- Depuis l'accueil, le bouton **Modèles de fractionné** puis **Créer un modèle** ouvre l'éditeur.
+- On y règle le nom du modèle, le niveau (ou tous niveaux), puis chaque groupe : couleur, nom, distance, répétitions, temps ou vitesse cible, récupération active ou passive. La durée totale et les heures de passage s'affichent au fur et à mesure.
+- L'enregistrement est automatique. Un modèle peut être modifié, dupliqué ou supprimé.
+- On peut aussi enregistrer une séance en cours comme modèle, depuis l'écran du fractionné.
+- À chaque nouvelle séance de fractionné, les modèles sont proposés ; les élèves sont placés dans les groupes au moment de la séance.
+
+### 800 m (6e à 4e)
+- L'application crée automatiquement deux équipes, une de filles et une de garçons.
+- Les élèves se répartissent eux-mêmes sur la piste et se relaient sur 2 tours.
+
+---
+
+## Classes
+- Le bouton **Supprimer la classe**, en bas de l'onglet Leçons, efface la classe, ses élèves, leçons, courses et notes, sur tous les appareils synchronisés. Une confirmation est demandée, puis le bouton **Annuler** du message permet de la restaurer pendant quelques secondes. Pour garder une trace, exporter d'abord les données dans Réglages.
+
+## Équipes
+Dans l'onglet **Équipes**, quatre boutons composent les équipes :
+- reprendre celles de la leçon précédente ;
+- revenir aux équipes initiales ;
+- faire des équipes de même niveau, mélangées à l'intérieur ;
+- faire des équipes par niveau, avec des élèves de même niveau ensemble.
+
+On les ajuste ensuite à la main :
+- **Déplacer un élève** : appui long sur son prénom, puis glisser vers une autre équipe ou un autre poste.
+- **Changer la couleur** : cliquer sur le rond de couleur. Le nom de l'équipe reste modifiable.
+- **Équipe vide** : elle disparaît. Le bouton « Créer une équipe vide » permet d'en ajouter une.
+
+## Chronométrage
+- Chaque départ se lance depuis l'écran du chrono, qui est déjà affiché avant le départ.
+- Un passage touché moins de 30 s après le précédent est ignoré, ce qui évite les doubles touches.
+- « Annuler le dernier passage » et « Corriger / arrêt » permettent de rectifier une erreur ou de noter un abandon avec son motif. Chaque passage au 4/5 tours affiche aussi un bouton « Annuler » pendant quelques secondes.
+- **Rectifications** (bouton « Corriger / arrêt », puis toucher l'élève ; ou bouton « Corriger » sur la ligne de l'élève dans le bilan) :
+  - *Élève oublié à un tour* : choisir le tour oublié ; le passage manquant est placé au milieu des deux passages voisins, et la tuile, le compteur de tours et l'écart au temps prévu se recalent aussitôt.
+  - *Mauvais élève touché* : « Passage touché par erreur : le donner à… » déplace le dernier passage vers le bon élève, avec son heure exacte.
+  - *Arrivée manquée* : saisir le temps lu sur la montre ; s'il manque plusieurs passages, ils sont répartis régulièrement. Si l'élève est déjà arrivé, ce champ corrige son temps final.
+- **Modifier les temps (bilan d'une course)** : le bouton « ✏️ Modifier les temps », au-dessus du tableau des résultats, transforme la colonne Temps en cases modifiables pour toute la classe. On tape le bon temps (ex. 1'11"4, 8'45 ou 8:45) puis on passe à la ligne suivante : c'est enregistré aussitôt, le classement, la vitesse, la médaille et la note se recalculent. Les temps de passage intermédiaires sont gardés. Un élève non arrivé à qui on donne un temps est compté arrivé (son motif d'arrêt est retiré). « ✓ Terminer » referme le mode.
+- **Alerte « ⚠ Tour oublié ? »** : au 4/5 tours, un tour au moins 1,7 fois plus long que le tour prévu (ou que son tour le plus rapide) est signalé sur la tuile et par un message, pour corriger tout de suite.
+
+## Statistiques et évaluation
+- Les graphiques se zooment d'un clic.
+- On peut comparer une même activité d'une leçon à l'autre.
+- Les classes se comparent sur la vitesse de 80 % des élèves.
+- La page d'évaluation donne les notes par élève, avec les colonnes groupées par couleur. Les notes sont **exactes, au centième** (ex. 14,69), sans arrondi au quart de point.
+
+## Accueil, espace élèves et espace enseignant (V22)
+- **Accueil commun** : deux cartes, *Espace élèves* et *Espace enseignant*. On peut donc donner la même adresse aux élèves et aux enseignants.
+- **Espace enseignant verrouillé** : sans code de synchronisation mémorisé sur l'appareil, aucun écran de classe n'est accessible (accueil des classes, leçons, chronos, notes, réglages). Le code est **vérifié dans la base** : il doit déjà contenir des données, sinon il est refusé. Une fois accepté, il est mémorisé : sur cet appareil, l'enseignant arrive ensuite directement sur ses classes. La première ouverture demande une connexion internet.
+- Le bouton « 🔒 Enseignant » en haut à droite et les 5 touches sur le titre ouvrent aussi la saisie du code.
+- **Repasser dans l'espace élèves** (V23) : dans l'espace enseignant, toucher le bouton de synchronisation en haut à droite. Trois choix : *Verrouiller et passer à l'espace élèves* (appareil prêté aux élèves : il faudra ressaisir le code pour revenir), *Voir l'espace élèves sans verrouiller* (pour le montrer en classe, Retour ramène aux classes), ou *Réglages de la synchronisation*.
+- **Reverrouiller un appareil** : aussi possible dans Réglages › *Arrêter la synchro et verrouiller cet appareil*.
+- Un nouveau code se crée seulement depuis les Réglages d'un appareil déjà ouvert. Pour un collègue, lui donner le code existant.
+- **Espace élèves**, sans code : l'élève choisit son niveau (6e, 5e, 4e, 3e) et fille ou garçon, puis :
+  - lit ses **modalités d'évaluation** et les barèmes, et les **télécharge en PDF** ;
+  - **prépare son 4 ou 5 tours** : il choisit une note visée et obtient le temps à faire, le temps au tour et aux 200 m, la vitesse ;
+  - **estime sa note** en saisissant ses performances : échauffements (durée, minute du premier arrêt, coup de pouce), temps de l'équipe au 3000 m (3e), temps au 4 ou 5 tours (avec le palier suivant à viser), passages au fractionné. Le calcul suit les mêmes règles que le tableau de l'enseignant (moins bon échauffement retiré, moyenne des 2 meilleures courses, etc.). En 3e, la note est donnée sans et avec le bonus de ponctualité.
+  - **Calcul du 4 ou 5 tours au choix** (V24) : moyenne de toutes les courses, des 2 meilleures, ou la meilleure (par défaut, le calcul choisi par l'enseignant). Les 4 tours et 5 tours comptent ensemble : une note de 4 tours meilleure qu'une note de 5 tours est retenue.
+  - **Préparer mon 3000 m en équipe** (3e, V24) : nombre d'élèves (3 à 6) et objectif (palier du barème, record de France, ou temps libre) → temps de l'équipe, temps à tenir sur 100 m, 200 m et par tour, relais et distance de chaque coureur, temps de course et repos. À droite, un schéma de la piste (tablette, départ, postes) **animable** (lecture, pause, vitesse) : on voit le témoin passer de poste en poste et chaque coureur rester au poste où il arrive. Stratégie : N coureurs pour N−1 postes, le coureur 1 part avec le témoin 200 m avant la tablette (3 élèves : relais de 200 m ; 4 : 200/100/100 m ; 5 : 100 m ; 6 : 80 m).
+  - **🖨 Imprimer ma page** : une fiche A4 d'auto-évaluation (performances, note estimée, objectifs, lignes pour écrire son prochain objectif).
+  - Ces saisies restent sur l'appareil de l'élève : rien n'est envoyé dans la base.
+- **Marge d'adaptation de la ponctualité** (V24, élèves et enseignant) : si l'élève n'a aucun passage à plus de 20 s et au plus 20 % de passages entre 10 et 20 s (ex. 8 à l'heure et 2 entre 10 et 20 s sur 10), il a tous les points de ponctualité ; sinon, calcul de base. Pourcentage réglable dans Réglages › « Fractionné : ponctualité ». Dans le tableau des notes, « ✓ marge » signale les élèves concernés ; le document des modalités l'explique.
+- Remarque : les données déjà enregistrées sur un appareil verrouillé restent dans sa mémoire locale, mais l'application ne les affiche plus.
+
+## Modalités d'évaluation pour les élèves (V21)
+- Depuis l'accueil, carte **« Modalités d'évaluation et barèmes »** : un bouton par niveau (6e, 5e, 4e, 3e).
+- Le document, écrit pour les élèves, explique le calcul de la note (parties et points), l'échauffement (formule, coup de pouce, exemple), le 4/5 tours, la ponctualité au fractionné, et donne les **barèmes 1600 m et 2000 m filles / garçons** avec le temps au tour. En 3e : barème du 3000 m collectif, médailles de la leçon 1 et records de la promo (3 pages ; 2 pages en 6e-4e).
+- Il suit les réglages de l'application (barème du 3000 m, % du coup de pouce, médailles) et le mode de calcul choisi dans l'onglet Évaluation, si toutes les classes du niveau ont le même.
+- **« ⬇ Télécharger en PDF »** ouvre l'impression : « Enregistrer au format PDF » sur ordinateur ; sur iPad, Partager puis enregistrer ou envoyer. Le fichier est nommé « Demi-fond 3e - Modalités d'évaluation ».
+- Des PDF prêts à envoyer (réglages par défaut) sont dans le dossier `modalites/`.
+
+## Records de la promo (V19)
+Pour mettre en avant les meilleures performances, toutes classes d'un même niveau confondues :
+- **Épreuves retenues**, seulement des temps comparables, en course solo arrivée au bout et sans arrêt : 1 tour solo des tests de la leçon 1 (400 m, 3e), 4 tours (1600 m) et 5 tours (2000 m). **Filles et garçons séparés.** Le 3000 m collectif se court en équipe mixte : il a son propre record d'équipe.
+- **Deux distinctions** : 🥇 « N°1 des 3e » = meilleure performance de l'année scolaire (du 1er août au 31 juillet, d'après la date de la leçon) parmi toutes les classes du niveau ; 🏆 « Record 3e » = meilleure performance toutes années confondues (apparaît dès qu'il existe des courses d'une autre année). Ex aequo au dixième près : les deux sont distingués.
+- **↑ Record perso** : l'élève a battu son meilleur temps précédent sur la même épreuve. Cela valorise aussi ceux qui progressent, pas seulement les plus rapides.
+- Où les voir : à côté du nom dans le bilan d'une course, sur la page de l'élève (« Meilleur·e de la promo »), et dans « Comparer les classes » > **Records de la promo** (tableau par niveau, choix de l'année).
+- Les classes d'exemple ont leurs propres records et ne se mélangent jamais aux vraies classes.
+- **Ne pas supprimer les classes des années passées** : ce sont elles qui alimentent les records « toutes années ». Toutes les classes doivent être sur le même code de synchronisation pour être comparées.
+
+## Médailles de la leçon 1
+Elles se donnent au **temps moyen du tour**, avec trois jeux de seuils (V20) :
+
+| Or / Argent / Bronze / Chocolat | par défaut |
+|---|---|
+| Garçons | 1'05 / 1'10 / 1'15 / 1'20 |
+| Filles | 1'12 / 1'18 / 1'24 / 1'30 |
+| Mixtes (duo ou équipe qui mélange filles et garçons) | 1'09 / 1'14 / 1'20 / 1'25 |
+
+Un duo ou une équipe uniquement de filles (ou de garçons) prend les seuils filles (ou garçons). Les seuils se règlent dans Réglages > « Leçon 1 : médailles », et sont rappelés au-dessus des 7 courses et sous le tableau des résultats.
+
+## Impressions
+Les impressions sont pensées pour le format A4.
+
+| Document | Format | Contenu |
+|---|---|---|
+| Fiche enseignant de la leçon | A4 recto-verso | Recto : déroulé, équipes du 3000 m avec schéma de piste et postes, encadrés du fractionné. Verso : tableau des élèves (présence, projet, meilleur temps, temps visé, temps par tour, équipe et poste, groupe de fractionné, notes). |
+| Fiches des groupes | Demi-A4 paysage recto-verso (2 par feuille) | Recto : postes du 3000 m avec schéma, puis temps à réaliser à chaque tour du 4/5 tours. Verso : fractionné du groupe (à faire, allure, vitesse, récupération, temps total, heures de passage). |
+| Fiches élèves | Demi-A4 paysage | Bilan individuel : courses, échauffements, distance parcourue. |
+| Diplôme | A4 paysage | Distance courue, avec une carte d'Île-de-France pour le parcours seul et une carte de France pour la classe (pays voisins en gris, coupés par le bord), au départ de Villemomble (seul nom en gras). De grandes villes sont placées comme repères. La ville atteinte est nommée sous la carte. Par défaut, un fond rouge très clair couvre la distance courue autour de Villemomble, sur le continent seulement (le Royaume-Uni et les îles restent hors zone, la mer les sépare). Le style « Simple » (trajet seul) reste disponible dans Réglages › Cartes du diplôme. En 3e, un bandeau « Record battu » ou « Record tenté » reprend le meilleur 3000 m collectif de l'élève : date, équipe et coéquipiers, temps, record de France féminin du 3000 m battu (et prochain défi : le record de Cassandre Beaugrand), ou temps qu'il fallait faire. |
+| Fractionné | Fiches de groupe et synthèse | Grille des temps de passage. |
+
+Pour une fiche recto-verso, imprimer en recto-verso, bord long, puis couper la feuille en deux.
+
+> Dans l'aperçu Claude, l'impression et l'export de fichiers sont bloqués par le navigateur. Il faut ouvrir `index.html` directement pour imprimer ou exporter.
+
+---
+
+## Données
+- Tout est enregistré dans le navigateur de l'appareil (localStorage). Deux onglets ouverts sur le même appareil restent synchronisés.
+- **Réglages → Exporter toutes les données** crée une sauvegarde `.json`. **Importer** la restaure ou la transfère vers un autre appareil.
+- Une fois le code de synchronisation saisi, chaque modification est envoyée à la base et apparaît en direct sur les autres appareils qui ont le même code. Chaque passage est enregistré sous sa propre clé, donc deux appareils qui écrivent en même temps ne s'écrasent pas.
+- La copie locale sert de cache : l'application s'ouvre et s'affiche même sans réseau.
+
+---
+
+## Synchronisation entre appareils (Firebase)
+
+La configuration du projet Firebase **eps-pasteur** est déjà intégrée dans `index.html`, dans le fichier `src/sync.js`. Il n'y a aucune clé à saisir :
+
+```js
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyAJgRygktg-zkVSiTHgP2Co7AWb-E0I0Qw',
+  authDomain: 'eps-pasteur.firebaseapp.com',
+  databaseURL: 'https://eps-pasteur-default-rtdb.europe-west1.firebasedatabase.app',
+  projectId: 'eps-pasteur',
+  storageBucket: 'eps-pasteur.firebasestorage.app',
+  messagingSenderId: '501398220240',
+  appId: '1:501398220240:web:0e06218e46ff17932b5dd5',
+  measurementId: 'G-NSN6T5X6WR',
+};
+```
+
+Ces valeurs identifient le projet. Elles ne sont pas secrètes et peuvent figurer dans le fichier. Ce qui protège les données, ce sont les **règles de la base** et le **code de synchronisation**.
+
+### Fonctionnement, sans compte utilisateur
+- Aucun compte à créer. Chaque appareil se connecte automatiquement et de façon anonyme à Firebase.
+- Les appareils sont reliés par un **code de synchronisation** d'au moins 6 caractères (par exemple `270620`, ou un code long créé par l'application, du type `EPS-7KQ2-M9XA-4TRD`). Tous les appareils qui saisissent le même code partagent les mêmes classes, modèles et réglages.
+- Le code n'apparaît jamais dans la base : les données sont rangées sous `chronoDF/k…`, une empreinte SHA-256 du code, longue de 41 caractères. La règle « 12 caractères minimum » est donc toujours respectée, même avec un code court.
+- **Compromis d'un code court.** Un code de 6 chiffres compte un million de possibilités. Quelqu'un qui aurait le fichier de l'application et beaucoup de temps pourrait les essayer. Un code plus long, avec des lettres, rend cela impossible en pratique.
+- Sans le code exact, on ne peut ni lire ni écrire. La liste des codes n'est pas consultable, car `chronoDF` n'est pas lisible en entier.
+- Le code est mémorisé sur l'appareil : à chaque ouverture, la synchronisation reprend seule.
+- À la première synchronisation d'un appareil, ses classes absentes de la base y sont envoyées, sans rien écraser. Ensuite, la base fait foi.
+- Les classes d'exemple restent sur l'appareil : elles ne sont jamais envoyées.
+- Sans réseau, on continue à saisir. Les modifications partent dès le retour de la connexion, à condition de ne pas recharger la page entre-temps.
+- Le code est la clé d'accès aux données des élèves : il ne faut pas le donner aux élèves ni le diffuser. En cas de doute, on crée un nouveau code. On peut ensuite effacer l'ancien dossier dans la console.
+
+### Mise en place, à faire une seule fois dans la console Firebase
+1. **Vérifier l'adresse de la base.** Dans *Realtime Database*, onglet *Données*, l'adresse affichée en haut doit être `https://eps-pasteur-default-rtdb.europe-west1.firebasedatabase.app`. Si elle est différente, la remplacer dans `src/sync.js`.
+2. **Activer la connexion anonyme.** Dans *Authentication*, cliquer sur *Commencer*. Dans *Sign-in method*, choisir *Anonyme*, l'activer et enregistrer.
+3. **Ajouter les règles.** Dans *Realtime Database*, onglet *Règles*, ajouter le bloc `chronoDF` ci-dessous, puis cliquer sur *Publier*.
+
+   > **Précaution.** La base eps-pasteur contient déjà d'autres applications : `gym_class_members`, `gym_classes`, `gym_connections`, `gym_jury`, `gym_lecons`, `gym_presence`, `gym_students`, `gym_sync` et `regiePerche`. Il ne faut pas supprimer leurs règles. En revanche, aucune règle `".read": true` ou `".write": true` ne doit rester à la **racine**. Dans Firebase, une permission accordée à la racine s'applique à toute la base, y compris à `chronoDF`, et ne peut pas être retirée plus bas. Les autres applications gardent donc leurs droits **chemin par chemin**, comme dans l'exemple :
+
+   ```json
+   {
+     "rules": {
+       "chronoDF": {
+         "$code": {
+           ".read": "auth != null && $code.length >= 12",
+           ".write": "auth != null && $code.length >= 12"
+         }
+       },
+       "gym_class_members": { ".read": true, ".write": true },
+       "gym_classes":       { ".read": true, ".write": true },
+       "gym_connections":   { ".read": true, ".write": true },
+       "gym_jury":          { ".read": true, ".write": true },
+       "gym_lecons":        { ".read": true, ".write": true },
+       "gym_presence":      { ".read": true, ".write": true },
+       "gym_students":      { ".read": true, ".write": true },
+       "gym_sync":          { ".read": true, ".write": true },
+       "regiePerche":       { ".read": true, ".write": true }
+     }
+   }
+   ```
+   Les lignes `gym_…` et `regiePerche` reprennent les droits ouverts de ces applications tels quels. Si l'une d'elles a déjà des règles plus précises, garder les siennes. Pour vérifier, l'onglet *Règles* propose un *Simulateur* : une lecture de `/chronoDF` sans authentification doit être refusée.
+
+### Utilisation
+1. Mettre `index.html` en ligne, de préférence à une adresse https. Le plus simple :
+   - **GitHub Pages** : créer un dépôt, y déposer `index.html`, puis activer *Settings › Pages* sur la branche `main`.
+   - ou **Firebase Hosting**, dans le même projet eps-pasteur.
+2. **Saisir le code sur chaque appareil**, en commençant par celui qui contient déjà les classes. Deux façons :
+   - **Accès rapide** : toucher **5 fois de suite** le titre en haut de l'écran (« Chrono Demi-fond »), saisir le code, puis **Valider**.
+   - ou **Réglages**, puis **Synchronisation entre appareils** : saisir le code, ou **Créer un code** pour en générer un long.
+   La même fenêtre permet d'arrêter la synchronisation sur l'appareil.
+4. Le bandeau en haut à droite indique *Synchronisé*, *Hors ligne (en attente)*, *Accès refusé* ou *Erreur de synchro*. Un clic sur le bandeau propose de repasser dans l'espace élèves (avec ou sans verrouillage) ou d'ouvrir les réglages.
+
+### Tester
+1. Saisir le même code sur deux appareils.
+2. Sur l'un, créer une leçon ou toucher un élève à l'appel : le changement apparaît sur l'autre en une ou deux secondes.
+3. Lancer une course et pointer les passages sur les deux appareils en même temps : tous les passages sont conservés.
+
+> Dans l'aperçu Claude, les connexions vers Firebase sont bloquées. La synchronisation se teste depuis l'adresse d'hébergement, ou depuis `index.html` ouvert directement.
+
+---
+
+## Pour modifier le code
+
+```
+app-demi-fond/
+├── index.html        ← application complète, prête à héberger
+├── build.sh          ← reconstruit index.html à partir de src/
+└── src/
+    ├── style.css      design (Inter, jaune #D9A400, encre #1A1712, fond #FAF8F2)
+    ├── core.js        données, barèmes, calculs (allures, notes, distances)
+    ├── ui.js          navigation, classes, élèves, leçons, appel
+    ├── teams.js       composition des équipes, glisser-déposer
+    ├── races.js       courses : 4/5 tours, 3000 m, 800 m, leçon 1, échauffement
+    ├── frac.js        fractionné
+    ├── stats.js       statistiques, évaluation, fiches élèves, diplômes, réglages
+    ├── lessonprint.js fiches de leçon (enseignant et groupes)
+    ├── modalites.js   document élève des modalités d'évaluation (PDF)
+    ├── eleves.js      accueil commun, verrou de l'espace enseignant, espace élèves
+    └── sync.js        synchronisation Firebase (configuration, connexion anonyme, code, envoi et réception)
+```
+
+Après une modification dans `src/`, créer un dossier `dist/` à côté de `build.sh`, puis lancer `bash build.sh`. Il génère `dist/index.html`, qui remplace `index.html`, et `dist/artifact.html`, la version pour l'aperçu Claude. Le code est en JavaScript sans dépendance ni framework.
+
+---
+
+## Records de France du 3000 m (diplôme des 3e)
+La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pour l'instant deux records vérifiés : Bouchra Ghézielle, 8'35"41 (2005), et Cassandre Beaugrand, 8'32"86 (2026). Pour compléter avec la chronologie d'athle.fr (https://www.athle.fr/contenu/chronologie-des-record-de-france/869), ajouter une ligne `{ t: secondes, who: 'Nom', year: année }` par record.
+
+## Versions
+- `index.html` et `README.md` sont toujours la version à jour.
+- Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
+- Version actuelle : 24 (marge d'adaptation de 20 % sur la ponctualité ; « Préparer mon 3000 m » avec schéma animé des postes ; choix du calcul du 4/5 tours dans l'auto-évaluation ; impression de la page d'auto-évaluation ; cases alignées).
+- V23 (le bouton de synchronisation de l'espace enseignant propose de repasser dans l'espace élèves, avec ou sans verrouillage).
+- V22 (accueil commun ; espace enseignant verrouillé par le code de synchronisation, mémorisé sur l'appareil ; espace élèves par niveau : barèmes, PDF, préparation de l'allure, estimation de la note).
+- V21 (modalités d'évaluation par niveau depuis l'accueil, téléchargeables en PDF pour les élèves ; PDF prêts dans modalites/).
+- V20 (seuils de médailles de la leçon 1 séparés garçons, filles et mixtes).
+- V19 (bouton « Modifier les temps » dans le bilan d'une course ; records de la promo filles / garçons : N°1 de l'année, record toutes années, record perso ; tableau des records dans « Comparer les classes » ; saisie des temps avec dixièmes 1'11"4).
+- V18 (vitesse d'échauffement par élève : moyenne de ses échauffements comptés, sinon 7 km/h).
+- V17 (distance de l'échauffement avec tours comptés ou théoriques ; raisons de non-arrivée au 4/5 tours, « s'est arrêté » = 0 ; rectifications en course : tour oublié, mauvais élève touché, arrivée manquée, alerte « tour oublié ? » ; moyenne de la classe dans les bilans ; notes exactes au centième).
+- V16 (diplôme : carte de France avec pays voisins pour la classe ; bandeau record du 3000 m pour les 3e).
+- V15 (diplôme : zone parcourue par défaut, point blanc de la prochaine ville retiré, carte d'Europe pour la classe avec îles hors zone).
+- V14 (diplôme : petits points des villes traversées retirés ; deux styles de carte au choix dans Réglages, « Simple » ou « Avec zone parcourue »).
+- V13 (cartes du diplôme : seul Villemomble est écrit en gras, grandes villes en repère ; bouton « Supprimer la classe », avec annulation possible pendant quelques secondes).
+- V12 (5 touches sur le titre pour saisir le code, codes courts acceptés et stockés sous forme d'empreinte ; élèves limités au prénom, à l'initiale et au sexe ; motif d'arrêt « Menstruation » retiré).
+- V11 : synchronisation sans compte (connexion anonyme et code de synchronisation).
+- V10 : synchronisation Firebase avec compte e-mail, configuration du projet eps-pasteur intégrée.
+- V9 : création de modèles de fractionné depuis l'accueil.

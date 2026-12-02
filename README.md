@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 24 · 02/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 25 · 02/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -44,7 +44,9 @@ Pour l'utiliser sur tablette, on peut héberger le fichier sur GitHub Pages, La 
 - L'élève garde les points correspondant aux minutes courues avant son arrêt.
 - Un élève sérieux qui ne s'est arrêté qu'une fois peut récupérer 50 % des points manquants. Par exemple, sur 20 min, un arrêt à 8 min donne 8 points, plus 50 % des 12 points manquants. L'enseignant accorde ou non ce bonus, élève par élève, dans le bilan.
 - Ce pourcentage se règle dans **Réglages**.
-- **Distance de l'échauffement** : dans le bilan, une colonne « Tours comptés » permet de saisir le nombre de tours de 400 m des élèves que l'enseignant a comptés (demi-tour possible, ex. 12,5). Pour les autres échauffements, la distance est calculée en théorie (vitesse × durée courue), précédée de « ≈ » :
+- **État de l'élève et note entre parenthèses** (V25) : dans le bilan, le bouton « État » à côté du nom permet de noter comment se sent un élève qui a fini mais ne va pas bien (malaise, douleur, très essoufflé, nausée, très fatigué, autre) avec une précision libre. Par défaut, sa note est alors **mise entre parenthèses**, par exemple (10,53/20) : elle reste visible mais ne compte ni dans la moyenne de la classe ni dans sa note d'évaluation. On peut aussi noter l'état en gardant la note. L'état apparaît dans la fiche de l'élève et sur sa fiche imprimée.
+- **Refaire un échauffement dans la même leçon** (V25) : bouton « Refaire un échauffement » dans le bilan et sur la carte de la leçon, avec la même durée ou une autre. Les échauffements de la leçon sont numérotés (N°1, N°2…), chacun garde son chrono, ses arrêts, ses distances et ses états. Chaque échauffement terminé donne une note ; dans son bilan, on peut choisir « Ne compte pas » pour le garder dans l'historique et les distances sans l'utiliser dans l'évaluation. La durée prévue de la leçon ne change pas.
+- **Distance de l'échauffement** : dans le bilan, la colonne « Tours comptés » accepte un nombre décimal (ex. 12,5 ou 12,35), et la colonne « Distance » permet de saisir **directement la distance exacte** en km (ex. 4,85) ou en mètres (ex. 4850), virgule ou point (V25). Les deux colonnes se mettent à jour l'une l'autre. Pour les autres échauffements, la distance est calculée en théorie (vitesse × durée courue), précédée de « ≈ » :
   - si l'élève a déjà des tours comptés sur un ou plusieurs échauffements, on prend **sa vitesse moyenne** sur ces échauffements comptés ;
   - sinon, **7 km/h** par défaut (modifiable dans **Réglages**). Ces distances alimentent le diplôme, les statistiques et la fiche de l'élève.
 - Le bilan affiche la **moyenne de la classe** (/20, au centième), la distance totale de la classe et la distance moyenne par élève.
@@ -324,7 +326,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 24 (marge d'adaptation de 20 % sur la ponctualité ; « Préparer mon 3000 m » avec schéma animé des postes ; choix du calcul du 4/5 tours dans l'auto-évaluation ; impression de la page d'auto-évaluation ; cases alignées).
+- Version actuelle : 25 (échauffement : état de l'élève et note entre parenthèses ; distance exacte en décimal, en tours, km ou mètres ; refaire un échauffement dans la même leçon, avec une autre durée possible).
+- V24 (marge d'adaptation de 20 % sur la ponctualité ; « Préparer mon 3000 m » avec schéma animé des postes ; choix du calcul du 4/5 tours dans l'auto-évaluation ; impression de la page d'auto-évaluation ; cases alignées).
 - V23 (le bouton de synchronisation de l'espace enseignant propose de repasser dans l'espace élèves, avec ou sans verrouillage).
 - V22 (accueil commun ; espace enseignant verrouillé par le code de synchronisation, mémorisé sur l'appareil ; espace élèves par niveau : barèmes, PDF, préparation de l'allure, estimation de la note).
 - V21 (modalités d'évaluation par niveau depuis l'accueil, téléchargeables en PDF pour les élèves ; PDF prêts dans modalites/).
