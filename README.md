@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 25 · 02/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 26 · 02/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -52,7 +52,7 @@ Pour l'utiliser sur tablette, on peut héberger le fichier sur GitHub Pages, La 
 - Le bilan affiche la **moyenne de la classe** (/20, au centième), la distance totale de la classe et la distance moyenne par élève.
 
 ### 4 ou 5 tours
-- Chaque élève court son projet : 4 tours (1600 m) ou 5 tours (2000 m), avec un temps visé. Sous 9' au 1600 m, l'élève passe au 2000 m.
+- Chaque élève court son projet : 4 tours (1600 m) ou 5 tours (2000 m), avec un temps visé. **Dès 12/20 au 4 tours, l'élève passe au 5 tours** (V26, même règle pour tous les niveaux et les deux sexes). Le temps correspondant vient du barème du niveau et du sexe : 1600 m en 11'00 (filles) / 10'00 (garçons) en 6e, 10'00 / 9'20 en 5e, 10'00 / 9'00 en 4e, 10'00 / 8'40 en 3e. La distance proposée par défaut, les conseils de la fiche élève, de l'espace élèves et les modalités suivent cette règle (réglée dans `src/core.js`, `SWITCH5_NOTE`).
 - Le temps visé vient du projet saisi. Sans projet, l'application prend le prochain palier du barème, calculé à partir du meilleur temps de l'élève ou de sa projection.
 - À chaque passage, l'application affiche l'écart au temps prévu pour ce tour :
 
@@ -326,7 +326,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 25 (échauffement : état de l'élève et note entre parenthèses ; distance exacte en décimal, en tours, km ou mètres ; refaire un échauffement dans la même leçon, avec une autre durée possible).
+- Version actuelle : 26 (passage au 5 tours dès 12/20 au 4 tours, pour tous, avec le temps du barème selon le niveau et le sexe ; modalités et PDF mis à jour).
+- V25 (échauffement : état de l'élève et note entre parenthèses ; distance exacte en décimal, en tours, km ou mètres ; refaire un échauffement dans la même leçon, avec une autre durée possible).
 - V24 (marge d'adaptation de 20 % sur la ponctualité ; « Préparer mon 3000 m » avec schéma animé des postes ; choix du calcul du 4/5 tours dans l'auto-évaluation ; impression de la page d'auto-évaluation ; cases alignées).
 - V23 (le bouton de synchronisation de l'espace enseignant propose de repasser dans l'espace élèves, avec ou sans verrouillage).
 - V22 (accueil commun ; espace enseignant verrouillé par le code de synchronisation, mémorisé sur l'appareil ; espace élèves par niveau : barèmes, PDF, préparation de l'allure, estimation de la note).

@@ -616,6 +616,12 @@ function timeForGrade(level, sex, laps, grade) {
   const rows = BAREME[level]?.[laps]?.[sex === 'F' ? 'F' : 'G'] || [];
   let best = null; for (const [t, g] of rows) if (g >= grade) best = t; return best;
 }
+/** Passage au 5 tours : dès 12/20 au 4 tours, pour tous les niveaux et les deux sexes.
+ *  Le temps correspondant vient du barème du niveau et du sexe (ex. 4e : filles 10'00, garçons 9'00). */
+const SWITCH5_NOTE = 12;
+const switch5Time = (level, sex) => timeForGrade(level, sex, 4, SWITCH5_NOTE);
+/** « 10'00 pour les filles, 9'00 pour les garçons » pour un niveau */
+const switch5Txt = (level) => ['F', 'G'].map(sx => { const t = switch5Time(level, sx); return t != null ? `${fmtT(t)} pour les ${sx === 'F' ? 'filles' : 'garçons'}` : ''; }).filter(Boolean).join(', ');
 /** Prochaine marche du barème au-dessus de la note actuelle */
 function nextStep(level, sex, laps, sec) {
   const rows = BAREME[level]?.[laps]?.[sex === 'F' ? 'F' : 'G'] || [];
@@ -1872,7 +1878,8 @@ const RACE_LABEL = { tours: '4 ou 5 tours', collectif: '3000 m collectif', '800'
 function soloUnit(s, segs, extra = {}) { return { kind: 'solo', label: sname(s), members: { [s.id]: true }, segs, inc: true, ...extra }; }
 function defaultLaps(cid, sid) {
   const pj = CL(cid).projects?.[sid]; if (pj?.laps) return +pj.laps;
-  const b = bestProjected(cid, sid, 1600); return b != null && b <= 540 ? 5 : 4;
+  const b = bestProjected(cid, sid, 1600); const lim = switch5Time(CL(cid).info.level, CL(cid).students?.[sid]?.sex);
+  return b != null && lim != null && b <= lim + 0.49 ? 5 : 4;
 }
 /** Temps visé au 4/5 tours : projet saisi, sinon prochain palier du barème à partir du meilleur temps (ou de la projection) */
 function tourTarget(cid, s, laps) {
@@ -1952,7 +1959,7 @@ function raceSetup(cid, r) {
   const nInc = ids.filter(u => r.units[u].inc !== false).length;
   let body = '';
   if (r.type === 'tours') {
-    body += `<div class="note">Pour chaque élève : 4 tours (1600 m, note plafonnée à 13/20) ou 5 tours (2000 m). Seuil conseillé : sous 9' au 1600 m, passer au 5 tours. Note l'estimation de l'élève pour comparer avec son temps réel ; l'objectif donne les repères de passage à chaque tour.</div>
+    body += `<div class="note">Pour chaque élève : 4 tours (1600 m, note plafonnée à 13/20) ou 5 tours (2000 m). Dès ${SWITCH5_NOTE}/20 au 4 tours, passer au 5 tours (en ${lvl} : 1600 m en ${switch5Txt(lvl)}). Note l'estimation de l'élève pour comparer avec son temps réel ; l'objectif donne les repères de passage à chaque tour.</div>
       <div class="row"><span class="label">Numéros</span>${seg(r.numMode, [['alpha', 'Ordre alphabétique (fixe)'], ['speed', 'Par vitesse']], 'raceNum')}<span class="grow"></span><button class="btn sm" data-a="allLaps" data-n="4">Tous à 4 tours</button><button class="btn sm" data-a="allLaps" data-n="5">Tous à 5 tours</button><button class="btn sm" data-a="allLaps" data-n="auto">Suggestion de l'appli</button></div>
       <div class="tw"><table><thead><tr><th>Court</th><th class="n">N°</th><th>Élève</th><th>Tours</th><th>Estimation élève</th><th>Objectif</th><th>Repères par tour</th><th>Repère appli</th></tr></thead><tbody>
       ${ids.map(u => {
@@ -2727,7 +2734,7 @@ VIEWS.student = () => {
         <label class="f" style="max-width:150px"><span>Temps visé</span><input id="pj-t" value="${pj.target ? fmtT(pj.target) : ''}" placeholder="${nx ? fmtT(nx.t) : ''}" data-c="pjTarget"></label></div>
       ${target ? `<p>Objectif <b>${fmtT(target)}</b> · ${fr(kmh(laps * 400, target))} km/h · note visée <b>${frN(gradeTours(lvl, s.sex, laps, target)?.note)}/20</b>${gradeTours(lvl, s.sex, laps, target)?.proj ? ` (≈ ${frN(gradeTours(lvl, s.sex, laps, target).proj)} sur 5 tours)` : ''}${best ? ` · record : ${fmtT(best.res.time)}` : ''}</p>
       <div class="tw"><table><thead><tr><th>Repère</th>${Array.from({ length: laps }, (_, i) => `<th class="n">Tour ${i + 1}</th>`).join('')}</tr></thead><tbody><tr><td>Temps de passage</td>${Array.from({ length: laps }, (_, i) => `<td class="n"><b>${fmtT(target / laps * (i + 1))}</b></td>`).join('')}</tr><tr><td>Temps du tour</td>${Array.from({ length: laps }, () => `<td class="n">${fmtT(target / laps)}</td>`).join('')}</tr></tbody></table></div>` : '<p class="muted">Pas encore de course de référence.</p>'}
-      ${laps === 4 && best && best.res.time <= 540 ? '<p class="small"><b>Sous 9\' au 1600 m : passe au 5 tours pour dépasser 13/20.</b></p>' : ''}
+      ${laps === 4 && best && switch5Time(lvl, s.sex) != null && best.res.time <= switch5Time(lvl, s.sex) + 0.49 ? `<p class="small"><b>${SWITCH5_NOTE}/20 atteint au 4 tours (moins de ${fmtT(switch5Time(lvl, s.sex))}) : passe au 5 tours pour dépasser 13/20.</b></p>` : ''}
     </section>
     <section class="sec"><h2>4 ou 5 tours</h2>
       ${tours.length ? `<div class="tw"><table><thead><tr><th>Leçon</th><th class="n">Tours</th><th class="n">Temps</th><th class="n">km/h</th><th class="n">Note</th><th class="n">Estimation</th><th>Vitesse par tour</th></tr></thead><tbody>
@@ -2900,7 +2907,7 @@ function ficheHalf(cid, s) {
       ${target ? `<p>Je vise <b>${fmtT(target)}</b>, soit ${fr(kmh(laps * 400, target))} km/h${g ? ` → <b>${frN(g.note)}/20</b>` : ''}.</p>
       <table><thead><tr><th>Tour</th>${Array.from({ length: laps }, (_, i) => `<th>${i + 1}</th>`).join('')}</tr></thead><tbody><tr><td>Passage</td>${Array.from({ length: laps }, (_, i) => `<td><b>${fmtT(target / laps * (i + 1))}</b></td>`).join('')}</tr><tr><td>Mon temps</td>${Array.from({ length: laps }, () => '<td style="height:8mm"></td>').join('')}</tr></tbody></table>
       <p>Un tour = <b>${fmtT(target / laps)}</b>, soit ${fmtT(target / laps / 4)} tous les 100 m.</p>` : '<p>Objectif à fixer avec l\'enseignant.</p>'}
-      ${laps === 4 ? '<p class="small">Au 4 tours, la note est plafonnée à 13/20. Sous 9\' au 1600 m, je passe au 5 tours.</p>' : ''}
+      ${laps === 4 ? `<p class="small">Au 4 tours, la note est plafonnée à 13/20. Dès ${SWITCH5_NOTE}/20 (${fmtT(switch5Time(lvl, s.sex))} au 1600 m), je passe au 5 tours.</p>` : ''}
     </div></div></div>`;
 }
 A.printFiche = (d) => {
@@ -3323,7 +3330,7 @@ function modalitesSheets(level) {
     ${E.coll ? `<h2>2. 3000 m collectif en équipe · /${E.coll}</h2>
     <p>Ton équipe de 3 à 6 élèves court 3000 m en relais. Le but : battre, ou approcher, le ${RECORD_LABEL}. Les points dépendent du temps de l'équipe (barème page 3). On garde ${MOD_TXT.coll[cfg.collMode] || MOD_TXT.coll.best}.</p>` : ''}
     <h2>${E.coll ? 3 : 2}. 4 ou 5 tours · /${E.tours}</h2>
-    <ul><li>Tu choisis ta distance : <b>4 tours (1600 m)</b>, note limitée à <b>13/20</b>, ou <b>5 tours (2000 m)</b>, jusqu'à <b>20/20</b>. Si tu cours le 1600 m en moins de 9 minutes, passe au 5 tours.</li>
+    <ul><li>Tu choisis ta distance : <b>4 tours (1600 m)</b>, note limitée à <b>13/20</b>, ou <b>5 tours (2000 m)</b>, jusqu'à <b>20/20</b>. Dès que tu as <b>${SWITCH5_NOTE}/20 au 4 tours</b>, passe au 5 tours. En ${level}, cela correspond à un 1600 m en ${switch5Txt(level)} (ou moins).</li>
       <li>Avant la course, tu annonces ton <b>temps prévu</b>. À chaque tour, on te dit si tu es à l'heure (à 5 secondes près), en avance ou en retard : c'est ta <b>gestion d'allure</b>.</li>
       <li>La note vient du barème (page 2), différent pour les filles et les garçons. Ta note finale est ${MOD_TXT.tours[cfg.toursMode] || MOD_TXT.tours.best2}, ramenée sur ${E.tours}.</li>
       <li>Si tu t'arrêtes de courir sans raison, la course vaut <b>0</b>. Blessure ou autre raison valable : la course n'est pas notée.</li></ul>
@@ -3492,7 +3499,7 @@ function toursRowOut(x, lvl) {
   if (!x.g) return '<span class="muted">Choisis fille ou garçon</span>';
   const proj = x.g.proj != null && lvl === '6e' ? ` <span class="small muted">(${frN(x.g.proj)} sur 5 tours)</span>` : '';
   const nx = x.nx && x.nx.g > x.g.note ? `<span class="small muted">Palier suivant : moins de <b>${fmtT(x.nx.t)}</b> (${fmtT(x.nx.t / x.l)} au tour) pour <b>${frN(x.nx.g)}</b>.</span>` : '';
-  const sw = x.l === 4 && x.t < 540 ? '<span class="small muted">Moins de 9\' au 1600 m : passe au 5 tours !</span>' : '';
+  const sw = x.l === 4 && (x.g.proj ?? x.g.note) >= SWITCH5_NOTE ? `<span class="small muted">${SWITCH5_NOTE}/20 atteint au 4 tours : passe au 5 tours !</span>` : '';
   return `<b>${frN(x.g.note)}/20</b>${proj}${nx ? '<br>' + nx : ''}${sw ? '<br>' + sw : ''}`;
 }
 function estResult(lvl, r) {
