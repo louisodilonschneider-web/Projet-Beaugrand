@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 24 · 02/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 30 · 02/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -44,13 +44,15 @@ Pour l'utiliser sur tablette, on peut héberger le fichier sur GitHub Pages, La 
 - L'élève garde les points correspondant aux minutes courues avant son arrêt.
 - Un élève sérieux qui ne s'est arrêté qu'une fois peut récupérer 50 % des points manquants. Par exemple, sur 20 min, un arrêt à 8 min donne 8 points, plus 50 % des 12 points manquants. L'enseignant accorde ou non ce bonus, élève par élève, dans le bilan.
 - Ce pourcentage se règle dans **Réglages**.
-- **Distance de l'échauffement** : dans le bilan, une colonne « Tours comptés » permet de saisir le nombre de tours de 400 m des élèves que l'enseignant a comptés (demi-tour possible, ex. 12,5). Pour les autres échauffements, la distance est calculée en théorie (vitesse × durée courue), précédée de « ≈ » :
+- **État de l'élève et note entre parenthèses** (V25) : dans le bilan, le bouton « État » à côté du nom permet de noter comment se sent un élève qui a fini mais ne va pas bien (malaise, douleur, très essoufflé, nausée, très fatigué, autre) avec une précision libre. Par défaut, sa note est alors **mise entre parenthèses**, par exemple (10,53/20) : elle reste visible mais ne compte ni dans la moyenne de la classe ni dans sa note d'évaluation. On peut aussi noter l'état en gardant la note. L'état apparaît dans la fiche de l'élève et sur sa fiche imprimée.
+- **Refaire un échauffement dans la même leçon** (V25) : bouton « Refaire un échauffement » dans le bilan et sur la carte de la leçon, avec la même durée ou une autre. Les échauffements de la leçon sont numérotés (N°1, N°2…), chacun garde son chrono, ses arrêts, ses distances et ses états. Chaque échauffement terminé donne une note ; dans son bilan, on peut choisir « Ne compte pas » pour le garder dans l'historique et les distances sans l'utiliser dans l'évaluation. La durée prévue de la leçon ne change pas.
+- **Distance de l'échauffement** : dans le bilan, la colonne « Tours comptés » accepte un nombre décimal (ex. 12,5 ou 12,35), et la colonne « Distance » permet de saisir **directement la distance exacte** en km (ex. 4,85) ou en mètres (ex. 4850), virgule ou point (V25). Les deux colonnes se mettent à jour l'une l'autre. Pour les autres échauffements, la distance est calculée en théorie (vitesse × durée courue), précédée de « ≈ » :
   - si l'élève a déjà des tours comptés sur un ou plusieurs échauffements, on prend **sa vitesse moyenne** sur ces échauffements comptés ;
   - sinon, **7 km/h** par défaut (modifiable dans **Réglages**). Ces distances alimentent le diplôme, les statistiques et la fiche de l'élève.
 - Le bilan affiche la **moyenne de la classe** (/20, au centième), la distance totale de la classe et la distance moyenne par élève.
 
 ### 4 ou 5 tours
-- Chaque élève court son projet : 4 tours (1600 m) ou 5 tours (2000 m), avec un temps visé. Sous 9' au 1600 m, l'élève passe au 2000 m.
+- Chaque élève court son projet : 4 tours (1600 m) ou 5 tours (2000 m), avec un temps visé. **Dès 12/20 au 4 tours, l'élève passe au 5 tours** (V26, même règle pour tous les niveaux et les deux sexes). Le temps correspondant vient du barème du niveau et du sexe : 1600 m en 11'00 (filles) / 10'00 (garçons) en 6e, 10'00 / 9'20 en 5e, 10'00 / 9'00 en 4e, 10'00 / 8'40 en 3e. La distance proposée par défaut, les conseils de la fiche élève, de l'espace élèves et les modalités suivent cette règle (réglée dans `src/core.js`, `SWITCH5_NOTE`).
 - Le temps visé vient du projet saisi. Sans projet, l'application prend le prochain palier du barème, calculé à partir du meilleur temps de l'élève ou de sa projection.
 - À chaque passage, l'application affiche l'écart au temps prévu pour ce tour :
 
@@ -143,6 +145,20 @@ On les ajuste ensuite à la main :
 - On peut comparer une même activité d'une leçon à l'autre.
 - Les classes se comparent sur la vitesse de 80 % des élèves.
 - La page d'évaluation donne les notes par élève, avec les colonnes groupées par couleur. Les notes sont **exactes, au centième** (ex. 14,69), sans arrondi au quart de point.
+
+## Aménagements pour raison(s) médicale(s) (V27, règles revues en V29 et V30)
+Pour un élève asthmatique à l'effort, en reprise après une blessure ou suivi médicalement. Pas de rôle méthodologique ou social particulier : l'élève court avec sa classe et son équipe.
+- **Côté enseignant** : onglet **Aménagements** de la classe (à côté d'« Évaluation »), ou depuis la fiche de l'élève. Deux croix, réglées séparément dans la fenêtre de l'élève : la **croix verte** pour un élève qui bénéficie d'un aménagement, la **croix rouge** pour un élève **asthmatique** (V30). Elles suivent son prénom partout (appel, chronos, équipes, fractionné, listes, évaluation) ; un élève peut avoir les deux.
+  - **Échauffement** : même durée que la classe, avec une **zone de marche autorisée**. Quand il marche dans la zone, on ne le touche pas ; hors zone, un arrêt compte comme pour les autres. Sa tuile rappelle « 🚶 zone de marche ».
+  - **Asthme (croix rouge), échauffement** : à chaque échauffement, dans le bilan, l'enseignant choisit pour l'élève **Normal**, **Arrêts autorisés** (ses arrêts ne sont pas comptés) ou **Effort réduit** (la note est calculée sur la distance courue en un nombre de minutes choisi, la moitié de la durée par défaut). C'est à son appréciation, échauffement par échauffement.
+  - **4 ou 5 tours** (aménagement et/ou asthme) : note = **moitié performance** (note du barème ÷ 2, sur 10) + **moitié projet** (sur 10 : 10 points, moins ½ point toutes les 8 s d'écart entre son temps et son temps prévu, en avance ou en retard). Le temps prévu est celui de la course, sinon son estimation, sinon son projet. Sans temps prévu, seule la note du barème compte. Le détail apparaît dans le bilan de la course.
+  - **3000 m (3e)** : chaque relais est **réduit de 20 %** en course, et les 20 % restants sont faits **en marchant** jusqu'au poste (ex. relais de 100 m : 80 m en courant + 20 m en marchant). C'est indiqué sous le positionnement des équipes, sur les fiches imprimées des équipes et des groupes, et sur les fiches. L'animation « Préparer mon 3000 m » de l'espace élèves ne montre plus de coureur aménagé (retiré en V30).
+  - **Jour de crise** : à l'échauffement, « État » puis note entre parenthèses ; au 4/5 tours, raison d'arrêt « 🩺 Raison médicale » (non noté, pas 0).
+- **Côté élève** : dans l'espace élèves, deux cases « J'ai un aménagement pour raison(s) médicale(s) » (croix verte) et « J'ai de l'asthme » (croix rouge) rappellent les règles, ajoutent un champ « Temps prévu » à chaque course de 4/5 tours et calculent la note aménagée. La mention « Aménagement pour raison(s) médicale(s) » apparaît dans l'estimation et sur la page imprimée. Les modalités d'évaluation (et les PDF) l'expliquent.
+- Données : `classes/<id>/amenag/<élève>` = { on, asthma, why, walkZone, toursAm, collRed, note } ; choix d'échauffement des asthmatiques : `classes/<id>/warmAsth/<échauffement>/<élève>` = { m: 'stops' | 'min', min }. Aperçus : `apercus/amenagements-v29/` et `apercus/asthme-projet-v30/`.
+
+## Note de projet pour tous au 4/5 tours (V30)
+Option de l'onglet **Évaluation** de la classe : « Note de projet » Non (par défaut) ou **Oui : 2 pts sur 10**. Si l'enseignant l'active, la note de 4/5 tours des élèves sans aménagement devient : note du barème × 0,8 + **projet sur 4** (4 points, moins ½ point toutes les 8 s d'écart entre le temps couru et le temps prévu, en avance ou en retard). Les 2 points sur 10 de la note de 4/5 tours correspondent donc à 4 points sur la note /20. Sans temps prévu, seule la note du barème compte. Si l'option n'est pas activée, rien ne change. Dans l'espace élèves, la case « Mon professeur compte la note de projet » (cochée d'office si l'option est active pour le niveau) ajoute le champ « Temps prévu » et le détail du calcul. Les élèves aménagés ou asthmatiques gardent leur calcul moitié performance, moitié projet. Données : `classes/<id>/evalCfg/projet`.
 
 ## Accueil, espace élèves et espace enseignant (V22)
 - **Accueil commun** : deux cartes, *Espace élèves* et *Espace enseignant*. On peut donc donner la même adresse aux élèves et aux enseignants.
@@ -324,7 +340,13 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 24 (marge d'adaptation de 20 % sur la ponctualité ; « Préparer mon 3000 m » avec schéma animé des postes ; choix du calcul du 4/5 tours dans l'auto-évaluation ; impression de la page d'auto-évaluation ; cases alignées).
+- Version actuelle : 30 (croix rouge pour les élèves asthmatiques, avec arrêts autorisés ou effort réduit au choix de l'enseignant à chaque échauffement ; même calcul aménagé au 4/5 tours pour aménagement et/ou asthme ; note de projet au 4/5 tours possible pour tous, 2 pts sur 10, option de l'onglet Évaluation ; coureur aménagé retiré de l'animation du 3000 m).
+- V29 (aménagements revus : échauffement même durée avec zone de marche ; 4/5 tours moitié performance, moitié projet, ½ point par 8 s d'écart ; 3000 m relais réduits de 20 % regagnés en marchant, dans l'animation et les positionnements ; plus de rôle coach/chrono).
+- V28 (croix de pharmacie verte à côté des élèves aménagés, partout dans l'application).
+- V27 (aménagements pour raison(s) médicale(s) : onglet Aménagements, durée d'échauffement réduite, marches tolérées, barème décalé, rôle au 3000 m, raison d'arrêt médicale ; prise en compte dans l'espace élèves).
+- V26 (passage au 5 tours dès 12/20 au 4 tours, pour tous, avec le temps du barème selon le niveau et le sexe ; modalités et PDF mis à jour).
+- V25 (échauffement : état de l'élève et note entre parenthèses ; distance exacte en décimal, en tours, km ou mètres ; refaire un échauffement dans la même leçon, avec une autre durée possible).
+- V24 (marge d'adaptation de 20 % sur la ponctualité ; « Préparer mon 3000 m » avec schéma animé des postes ; choix du calcul du 4/5 tours dans l'auto-évaluation ; impression de la page d'auto-évaluation ; cases alignées).
 - V23 (le bouton de synchronisation de l'espace enseignant propose de repasser dans l'espace élèves, avec ou sans verrouillage).
 - V22 (accueil commun ; espace enseignant verrouillé par le code de synchronisation, mémorisé sur l'appareil ; espace élèves par niveau : barèmes, PDF, préparation de l'allure, estimation de la note).
 - V21 (modalités d'évaluation par niveau depuis l'accueil, téléchargeables en PDF pour les élèves ; PDF prêts dans modalites/).
