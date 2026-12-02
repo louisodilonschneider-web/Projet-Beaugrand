@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 23 · 02/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 24 · 02/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -155,7 +155,11 @@ On les ajuste ensuite à la main :
   - lit ses **modalités d'évaluation** et les barèmes, et les **télécharge en PDF** ;
   - **prépare son 4 ou 5 tours** : il choisit une note visée et obtient le temps à faire, le temps au tour et aux 200 m, la vitesse ;
   - **estime sa note** en saisissant ses performances : échauffements (durée, minute du premier arrêt, coup de pouce), temps de l'équipe au 3000 m (3e), temps au 4 ou 5 tours (avec le palier suivant à viser), passages au fractionné. Le calcul suit les mêmes règles que le tableau de l'enseignant (moins bon échauffement retiré, moyenne des 2 meilleures courses, etc.). En 3e, la note est donnée sans et avec le bonus de ponctualité.
+  - **Calcul du 4 ou 5 tours au choix** (V24) : moyenne de toutes les courses, des 2 meilleures, ou la meilleure (par défaut, le calcul choisi par l'enseignant). Les 4 tours et 5 tours comptent ensemble : une note de 4 tours meilleure qu'une note de 5 tours est retenue.
+  - **Préparer mon 3000 m en équipe** (3e, V24) : nombre d'élèves (3 à 6) et objectif (palier du barème, record de France, ou temps libre) → temps de l'équipe, temps à tenir sur 100 m, 200 m et par tour, relais et distance de chaque coureur, temps de course et repos. À droite, un schéma de la piste (tablette, départ, postes) **animable** (lecture, pause, vitesse) : on voit le témoin passer de poste en poste et chaque coureur rester au poste où il arrive. Stratégie : N coureurs pour N−1 postes, le coureur 1 part avec le témoin 200 m avant la tablette (3 élèves : relais de 200 m ; 4 : 200/100/100 m ; 5 : 100 m ; 6 : 80 m).
+  - **🖨 Imprimer ma page** : une fiche A4 d'auto-évaluation (performances, note estimée, objectifs, lignes pour écrire son prochain objectif).
   - Ces saisies restent sur l'appareil de l'élève : rien n'est envoyé dans la base.
+- **Marge d'adaptation de la ponctualité** (V24, élèves et enseignant) : si l'élève n'a aucun passage à plus de 20 s et au plus 20 % de passages entre 10 et 20 s (ex. 8 à l'heure et 2 entre 10 et 20 s sur 10), il a tous les points de ponctualité ; sinon, calcul de base. Pourcentage réglable dans Réglages › « Fractionné : ponctualité ». Dans le tableau des notes, « ✓ marge » signale les élèves concernés ; le document des modalités l'explique.
 - Remarque : les données déjà enregistrées sur un appareil verrouillé restent dans sa mémoire locale, mais l'application ne les affiche plus.
 
 ## Modalités d'évaluation pour les élèves (V21)
@@ -320,7 +324,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 23 (le bouton de synchronisation de l'espace enseignant propose de repasser dans l'espace élèves, avec ou sans verrouillage).
+- Version actuelle : 24 (marge d'adaptation de 20 % sur la ponctualité ; « Préparer mon 3000 m » avec schéma animé des postes ; choix du calcul du 4/5 tours dans l'auto-évaluation ; impression de la page d'auto-évaluation ; cases alignées).
+- V23 (le bouton de synchronisation de l'espace enseignant propose de repasser dans l'espace élèves, avec ou sans verrouillage).
 - V22 (accueil commun ; espace enseignant verrouillé par le code de synchronisation, mémorisé sur l'appareil ; espace élèves par niveau : barèmes, PDF, préparation de l'allure, estimation de la note).
 - V21 (modalités d'évaluation par niveau depuis l'accueil, téléchargeables en PDF pour les élèves ; PDF prêts dans modalites/).
 - V20 (seuils de médailles de la leçon 1 séparés garçons, filles et mixtes).

@@ -403,6 +403,45 @@ input.tin.bad{border-color:var(--alert);background:var(--alert-soft)}
   .est-row .est-n{grid-row:1}
   .est-row > button{grid-column:-2;grid-row:1}
 }
+/* ---------- V24 : alignements, 3000 m, auto-évaluation ---------- */
+.est-prep{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end}
+.est-prep > .f{min-width:0}
+.est-prep > label.f{flex:0 1 200px}
+.est-prep .seg{min-height:44px}
+.est-prep .seg button{min-height:44px}
+.est-pc > label.f{flex:1 1 150px;max-width:220px}
+.est-pc input{text-align:left}
+.c3-wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,1fr);gap:16px;align-items:start}
+.c3-l{display:flex;flex-direction:column;gap:12px;min-width:0}
+.c3-r{display:flex;flex-direction:column;gap:8px;position:sticky;top:76px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:10px}
+.c3-svg{width:100%;height:auto;display:block}
+.c3-lab{font-size:8px;font-weight:600;fill:var(--muted)}
+.c3-num{font-size:8.5px;font-weight:800;fill:var(--ink)}
+.c3-t1{font-size:16px;font-weight:800;fill:var(--ink)}
+.c3-t2{font-size:8.5px;font-weight:600;fill:var(--muted)}
+.c3-info{min-height:3.2em}
+.c3-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.c3-k > div{background:var(--ink);color:#fff;border-radius:var(--r-md);padding:8px 12px;display:flex;flex-direction:column;gap:2px}
+.c3-k .label{color:var(--brand)}
+.c3-k b{font-size:22px;line-height:26px;font-variant-numeric:tabular-nums}
+.c3-k span:last-child{font-size:12px;color:#e3ddd0}
+.c3-dot{display:inline-flex;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--ink);align-items:center;justify-content:center;font-size:11px;font-weight:800;background:#fff}
+@media (max-width:760px){.c3-wrap{grid-template-columns:1fr}.c3-r{position:static}}
+.est-prep .f > .seg{align-self:flex-start}
+.est-prep > label.f{flex:0 1 240px}
+.sheet table.est-pt{width:100%;table-layout:auto}
+.sheet table.est-pt td.c{white-space:nowrap;width:1%}
+.sheet.mod table.est-pt td:not(.c){white-space:normal}
+.est-row{grid-template-columns:28px minmax(90px,140px) minmax(90px,140px) auto 1fr auto}
+.est-row .est-o.wide{grid-column:span 2}
+.f > .seg{align-self:flex-start}
+@media (max-width:620px){
+  .est-row{grid-template-columns:24px 1fr 1fr auto}
+  .est-row .est-cb,.est-row .est-o,.est-row .est-o.wide{grid-column:2 / -1}
+}
+.est-row .est-cb,.est-row .est-o,.est-row > button{align-self:end;min-height:44px;display:flex;align-items:center;flex-wrap:wrap}
+.est-row .est-o{display:block;padding-top:4px}
+.est-row .est-n{align-self:end;line-height:44px}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -524,7 +563,8 @@ const DEFAULT_SETTINGS = {
   medals: [65, 70, 75, 80], // Garçons : Or, Argent, Bronze, Chocolat, temps au tour (s)
   medalsF: [72, 78, 84, 90], // Filles
   medalsX: [69, 74, 80, 85], // Duos et équipes mixtes
-  rate80: 80,          // % des élèves retenus pour la vitesse moyenne de classe
+  rate80: 80,
+  ponctMargin: 20,     // % de passages à 10-20 s tolérés (aucun au-delà de 20 s) pour garder tous les points de ponctualité          // % des élèves retenus pour la vitesse moyenne de classe
 };
 const settings = () => Object.assign({}, DEFAULT_SETTINGS, DB.get('settings') || {});
 
@@ -946,7 +986,18 @@ function ponctOf(cid, sid) {
       for (const c of st.checks) if (c.sid === sid) { scores.push(PONCT[c.cat].score); byCat[c.cat] = (byCat[c.cat] || 0) + 1; }
     }
   }
-  return { n: scores.length, score: scores.length ? avg(scores) : null, byCat };
+  const h = byCat.heure || 0, m = (byCat.avance || 0) + (byCat.retard || 0), z = (byCat.tropAvance || 0) + (byCat.tresRetard || 0);
+  const ps = ponctScore(h, m, z);
+  return { n: scores.length, score: ps ? ps.score : null, raw: scores.length ? avg(scores) : null, margin: !!ps?.margin, byCat };
+}
+/** Ponctualité /1 : 1 point à l'heure, ½ entre 10 et 20 s, 0 au-delà.
+    Marge d'adaptation (Réglages, 20 % par défaut) : aucun passage au-delà de 20 s et au plus 20 % des passages entre 10 et 20 s
+    → tous les points (ex. 8 à l'heure + 2 entre 10 et 20 s sur 10 passages). */
+function ponctScore(h, m, z) {
+  const n = h + m + z; if (!n) return null;
+  const mg = +(settings().ponctMargin ?? 20);
+  if (z === 0 && m > 0 && m <= n * mg / 100 + 1e-9) return { score: 1, margin: true, n, raw: (h + m * 0.5) / n };
+  return { score: (h + m * 0.5) / n, margin: false, n, raw: (h + m * 0.5) / n };
 }
 
 /* ---------- Distances & temps cumulés (diplôme) ---------- */
@@ -2531,7 +2582,7 @@ function classEval(cid) {
     <td class="n gA">${e.warm20 != null ? fr2(e.warm20) : '–'} <span class="small muted">(${e.warmN})</span></td><td class="n gA">${e.warmPts != null ? fr2(e.warmPts) : '–'}</td>
     ${E.coll ? `<td class="n gB">${e.coll ? fmtT(e.coll.t) : '–'}</td><td class="n gB">${e.coll ? fr2(e.coll.pts) : '–'}</td>` : ''}
     <td class="n gC">${e.tours20 != null ? fr2(e.tours20) : '–'} <span class="small muted">(${e.toursN})</span></td><td class="n gC">${e.toursPts != null ? fr2(e.toursPts) : '–'}</td>
-    <td class="n gD">${e.ponctPts != null ? fr2(e.ponctPts) : '–'}${E.ponctBonus && !cfg.ponctBonus && e.ponctPts ? ' <span class="small muted">non compté</span>' : ''}</td>
+    <td class="n gD">${e.ponctPts != null ? fr2(e.ponctPts) : '–'}${e.ponct.margin ? ' <span class="small muted" title="Marge d\'adaptation appliquée">✓ marge</span>' : ''}${E.ponctBonus && !cfg.ponctBonus && e.ponctPts ? ' <span class="small muted">non compté</span>' : ''}</td>
     <td class="n gE"><b class="big-n" style="font-size:20px">${fr2(e.total)}</b></td></tr>`).join('')}</tbody></table></div>
   <p class="small muted">Notes exactes, au centième près (aucun arrondi). Entre parenthèses : nombre d'échauffements ou de courses pris en compte.</p>
   <div class="row"><button class="btn" data-a="evCsv">Copier le tableau (pour un tableur)</button><button class="btn" data-a="evPrint">Imprimer</button></div>`;
@@ -2878,6 +2929,7 @@ VIEWS.settings = () => {
       <label class="f"><span>Vitesse par défaut sans tours comptés (km/h)</span><input id="st-wk" type="number" step="0.5" value="${st.warmKmh}" data-c="setNum" data-k="warmKmh"></label>
       <label class="chk"><input type="checkbox" id="st-cw" ${st.countWarm ? 'checked' : ''} data-c="setBool" data-k="countWarm">Compter l'échauffement dans les distances</label></div></section>
     <section class="card"><h2>Leçon 1 : médailles (temps au tour)</h2><p class="small muted">Seuils séparés : garçons, filles, et mixtes pour les duos ou équipes qui mélangent filles et garçons.</p>${MEDAL_CATS.map(([k, l, key]) => `<h3 style="margin:10px 0 4px">${l}</h3><div class="fgrid">${['Or', 'Argent', 'Bronze', 'Chocolat'].map((m, i) => `<label class="f"><span>${m} jusqu'à</span><input id="st-m${k}${i}" value="${fmtT(st[key][i])}" data-c="setMedal" data-k="${key}" data-i="${i}"></label>`).join('')}</div>`).join('')}</section>
+    <section class="card"><h2>Fractionné : ponctualité</h2><p class="small muted">Marge d'adaptation : si un élève n'a aucun passage à plus de 20 s d'écart et que ses passages entre 10 et 20 s ne dépassent pas ce pourcentage, il garde tous les points de ponctualité (ex. à 20 % : 8 à l'heure et 2 entre 10 et 20 s sur 10 passages = tous les points). Sinon, calcul de base.</p><div class="fgrid"><label class="f"><span>Marge d'adaptation (%)</span><input id="st-pm" type="number" min="0" max="100" step="5" value="${st.ponctMargin}" data-c="setNum" data-k="ponctMargin"></label></div></section>
     <section class="card"><h2>Comparaison des classes</h2><div class="fgrid"><label class="f"><span>Élèves retenus (%)</span><input id="st-r80" type="number" min="50" max="100" value="${st.rate80}" data-c="setNum" data-k="rate80"></label></div></section>
     <section class="card"><h2>Barème du 3000 m collectif (3e)</h2><p class="small muted">Temps strictement inférieur à la limite → points. Au-delà de la dernière limite : 0 point. Référence : ${RECORD_LABEL}.</p>
       <div class="tw"><table><thead><tr><th>Moins de</th><th class="n">Points /4</th></tr></thead><tbody>${cs.map(([t, p], i) => `<tr><td><input id="cs-t${i}" value="${fmtT(t)}" data-c="setColl" data-i="${i}" data-f="0" style="max-width:110px"></td><td class="n"><input id="cs-p${i}" type="number" step="0.5" value="${p}" data-c="setColl" data-i="${i}" data-f="1" style="max-width:90px"></td></tr>`).join('')}</tbody></table></div>
@@ -3183,6 +3235,7 @@ function modalitesSheets(level) {
     <h2>${E.coll ? 4 : 3}. Ponctualité au fractionné · /${E.ponct}${E.ponctBonus ? ' bonus' : ''}</h2>
     <p>Au fractionné, tu dois arriver à l'heure prévue à chaque répétition :</p>
     <table class="mod-p"><tbody><tr><td>À l'heure (10 s près)</td><td class="c"><b>1 point</b></td></tr><tr><td>En avance ou en retard de 10 à 20 s</td><td class="c"><b>½ point</b></td></tr><tr><td>Plus de 20 s d'avance ou de retard</td><td class="c"><b>0</b></td></tr></tbody></table>
+    <p><b>Marge d'adaptation :</b> si tu n'as <b>aucun passage à plus de 20 s</b> d'écart et que tes passages entre 10 et 20 s ne dépassent pas <b>${st.ponctMargin} %</b> (par exemple 8 fois à l'heure et 2 fois entre 10 et 20 s sur 10 passages), tu as <b>tous les points</b>. Sinon :</p>
     <p>Ta note est la moyenne de tous tes passages, ramenée sur ${E.ponct}.${E.ponctBonus ? (cfg.ponctBonus ? ' Ce bonus est ajouté à ta note (plafonnée à 20).' : ' C\'est un bonus : ton professeur décide de l\'ajouter ou non.') : ''}</p>
   </div></div>`;
   const p2 = `<div class="sheet mod"><div class="page">${band(2, nPages)}
@@ -3303,7 +3356,7 @@ const EL_KEY = 'chronoDF.eleve';
 function elStore() { try { return JSON.parse(localStorage.getItem(EL_KEY)) || {}; } catch (e) { return {}; } }
 function elSave(o) { try { localStorage.setItem(EL_KEY, JSON.stringify(o)); } catch (e) { } }
 const elLevel = () => { const l = S.elLvl || elStore().lvl; return LEVELS.includes(l) ? l : '3e'; };
-const EST_DEF = () => ({ sex: '', warm: [{ d: '', s: '', p: false }, { d: '', s: '', p: false }, { d: '', s: '', p: false }], tours: [{ l: 5, t: '' }, { l: 5, t: '' }], coll: '', pc: { h: '', m: '', z: '' }, goalL: 5, goalN: '' });
+const EST_DEF = () => ({ sex: '', warm: [{ d: '', s: '', p: false }, { d: '', s: '', p: false }, { d: '', s: '', p: false }], tours: [{ l: 5, t: '' }, { l: 5, t: '' }], coll: '', c3: { n: 4, goal: '', t: '' }, pc: { h: '', m: '', z: '' }, goalL: 5, goalN: '' });
 function estState(lvl) { const st = elStore(); return Object.assign(EST_DEF(), st.est?.[lvl] || {}); }
 function estPut(lvl, est) { const st = elStore(); st.est = { ...(st.est || {}), [lvl]: est }; elSave(st); }
 const num = (v) => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(x) ? x : null; };
@@ -3325,17 +3378,17 @@ function estCompute(lvl, est) {
     return { t, g: gradeTours(lvl, est.sex, +r.l, t), nx: nextStep(lvl, est.sex, +r.l, t), l: +r.l };
   });
   const tg = tours.filter(x => x?.g).map(x => x.g.note);
-  let tours20 = null;
-  if (tg.length) { const sorted = tg.slice().sort((a, b) => b - a); tours20 = cfg.toursMode === 'best' ? sorted[0] : cfg.toursMode === 'last' ? tg[tg.length - 1] : cfg.toursMode === 'all' ? avg(tg) : avg(sorted.slice(0, 2)); }
+  let tours20 = null; const tm = estToursMode(lvl, est);
+  if (tg.length) { const sorted = tg.slice().sort((a, b) => b - a); tours20 = tm === 'best' ? sorted[0] : tm === 'all' ? avg(tg) : avg(sorted.slice(0, 2)); }
   let coll = null; if (E.coll) { const t = parseT(est.coll); if (t != null) coll = { t, pts: gradeCollectif(t) }; }
   const h = num(est.pc.h) || 0, m = num(est.pc.m) || 0, z = num(est.pc.z) || 0; const n = h + m + z;
-  const ponct = n > 0 ? (h + m * 0.5) / n : null;
+  const ps = ponctScore(h, m, z); const ponct = ps ? ps.score : null;
   const warmPts = warm20 != null ? warm20 / 20 * E.warm : null;
   const toursPts = tours20 != null ? tours20 / 20 * E.tours : null;
   const ponctPts = ponct != null ? ponct * E.ponct : null;
   const base = (warmPts || 0) + (toursPts || 0) + (coll?.pts || 0);
   const totalNo = Math.min(20, base); const totalWith = Math.min(20, base + (ponctPts || 0));
-  return { E, cfg, warm, warm20, warmN, warmPts, tours, tours20, toursN: tg.length, toursPts, coll, ponct, ponctPts, n, totalNo, totalWith, total: (!E.ponctBonus || cfg.ponctBonus) ? totalWith : totalNo };
+  return { E, cfg, warm, warm20, warmN, warmPts, tours, tours20, toursN: tg.length, toursPts, tm, coll, ponct, ps, ponctPts, n, totalNo, totalWith, total: (!E.ponctBonus || cfg.ponctBonus) ? totalWith : totalNo };
 }
 
 const warmRowOut = (w) => w ? `${fr2(w.note)}/20${w.stop ? '' : ' <span class="pill ok">sans arrêt</span>'}` : '–';
@@ -3353,13 +3406,16 @@ function estResult(lvl, r) {
   return `<div class="tw"><table class="est-t"><tbody>
     ${line('Échauffement', r.warmPts, E.warm, r.warm20 != null ? `moyenne ${fr2(r.warm20)}/20${r.cfg.warmMode === 'dropWorst' && r.warmN >= 2 ? ', sans le moins bon' : ''}` : 'à compléter', 'gA')}
     ${E.coll ? line('3000 m collectif', r.coll?.pts ?? null, E.coll, r.coll ? `temps de l'équipe ${fmtT(r.coll.t)}` : 'à compléter', 'gB') : ''}
-    ${line('4 ou 5 tours', r.toursPts, E.tours, r.tours20 != null ? `${fr2(r.tours20)}/20 (${MOD_TXT.tours[r.cfg.toursMode].replace(/<\/?b>/g, '')})` : 'à compléter', 'gC')}
-    ${line('Ponctualité au fractionné' + (bonus3 ? ' (bonus)' : ''), r.ponctPts, E.ponct, r.ponct != null ? `${fr(r.ponct * 100, 0)} % des points sur ${r.n} passage${r.n > 1 ? 's' : ''}` : 'à compléter', 'gD')}
+    ${line('4 ou 5 tours', r.toursPts, E.tours, r.tours20 != null ? `${fr2(r.tours20)}/20 (${MOD_TXT.tours[r.tm].replace(/<\/?b>/g, '')})` : 'à compléter', 'gC')}
+    ${line('Ponctualité au fractionné' + (bonus3 ? ' (bonus)' : ''), r.ponctPts, E.ponct, r.ponct != null ? (r.ps.margin ? `tous les points grâce à la marge d'adaptation (${settings().ponctMargin} %), sur ${r.n} passages` : `${fr(r.ponct * 100, 0)} % des points sur ${r.n} passage${r.n > 1 ? 's' : ''}`) : 'à compléter', 'gD')}
     </tbody></table></div>
     <div class="est-tot">${bonus3 ? `<div><span class="label">Sans le bonus</span><b class="big-n">${fr2(r.totalNo)}</b><span>/20</span></div><div><span class="label">Avec le bonus</span><b class="big-n">${fr2(r.totalWith)}</b><span>/20</span></div>`
       : `<div><span class="label">Note estimée</span><b class="big-n">${fr2(r.total)}</b><span>/20</span></div>`}</div>
     <p class="small muted">Estimation seulement : ta note officielle est calculée par ton professeur à partir des chronos de l'application. Une partie vide compte 0.${bonus3 ? ' En 3e, le bonus de ponctualité est ajouté si ton professeur le décide (note plafonnée à 20).' : ''}</p>`;
 }
+/** Calcul du 4/5 tours choisi par l'élève (sinon celui de son professeur, sinon les 2 meilleures) */
+const TOURS_MODES = [['all', 'Moyenne de toutes'], ['best2', 'Moyenne des 2 meilleures'], ['best', 'Meilleure']];
+function estToursMode(lvl, est) { const m = est.toursMode || levelEvalCfg(lvl).toursMode; return ['all', 'best2', 'best'].includes(m) ? m : 'best2'; }
 function goalOut(lvl, est) {
   const n = num(est.goalN); const l = +est.goalL || 5;
   if (!est.sex) return '<span class="muted">Choisis d\'abord fille ou garçon (en haut).</span>';
@@ -3384,9 +3440,12 @@ VIEWS.eleves = () => {
       <div class="row"><button class="btn dark" data-a="go" data-v="modalites" data-mod-lvl="${lvl}" data-from="eleves">Lire le document et les barèmes</button><button class="btn pri" data-a="elPdf">⬇ Télécharger en PDF</button></div></section>
 
     <section class="card"><h2>Préparer mon 4 ou 5 tours</h2>
-      <div class="row"><span class="label">Distance</span>${seg(+est.goalL || 5, [[4, '4 tours · 1600 m'], [5, '5 tours · 2000 m']], 'estGoalL')}
-        <label class="f" style="min-width:150px"><span>Note visée /20</span><select id="est-goalN" data-est="goalN"><option value="">Choisir…</option>${goalNotes.map(g => `<option value="${g}" ${num(est.goalN) === g ? 'selected' : ''}>${frN(g)}</option>`).join('')}</select></label></div>
+      <div class="est-prep">
+        <div class="f"><span>Distance</span>${seg(+est.goalL || 5, [[4, '4 tours · 1600 m'], [5, '5 tours · 2000 m']], 'estGoalL')}</div>
+        <label class="f"><span>Note visée /20</span><select id="est-goalN" data-est="goalN"><option value="">Choisir…</option>${goalNotes.map(g => `<option value="${g}" ${num(est.goalN) === g ? 'selected' : ''}>${frN(g)}</option>`).join('')}</select></label>
+      </div>
       <p id="est-goal-out">${goalOut(lvl, est)}</p></section>
+${E.coll ? c3Section(est) : ''}
 
     <section class="card"><h2>Estimer ma note</h2>
       <p class="small muted">Entre tes performances : la note se calcule au fur et à mesure. Tes données restent sur cet appareil, elles ne sont envoyées à personne.</p>
@@ -3406,7 +3465,8 @@ VIEWS.eleves = () => {
       <div class="est-row one"><label class="f"><span>Temps de mon équipe</span>${inp('coll', est.coll, '10\'45')}</label><span class="est-o" id="est-co">${r.coll ? `<b>${frN(r.coll.pts)}/${E.coll}</b> · ${fr(kmh(3000, r.coll.t))} km/h` : '–'}</span></div>` : ''}
 
       <h3 class="est-h gC">4 ou 5 tours · /${E.tours}</h3>
-      <p class="small muted">Écris ton temps comme 8'30 ou 8:30.</p>
+      <div class="f"><span>Ma note de 4 ou 5 tours, c'est…</span>${seg(estToursMode(lvl, est), TOURS_MODES, 'estToursMode')}</div>
+      <p class="small muted">Les 4 tours et les 5 tours comptent ensemble : si ta note au 4 tours (maximum 13) est meilleure, elle est prise en compte. Écris ton temps comme 8'30 ou 8:30.${est.toursMode ? '' : ' Calcul choisi par défaut : celui indiqué par ton professeur.'}</p>
       <div class="est-rows">${est.tours.map((t, i) => `<div class="est-row">
         <span class="est-n">${i + 1}</span>
         <label class="f"><span>Distance</span><select id="est-tours-${i}-l" data-est="tours.${i}.l"><option value="4" ${+t.l === 4 ? 'selected' : ''}>4 tours</option><option value="5" ${+t.l !== 4 ? 'selected' : ''}>5 tours</option></select></label>
@@ -3416,8 +3476,8 @@ VIEWS.eleves = () => {
       <div class="row"><button class="btn sm" data-a="estAdd" data-k="tours">+ Ajouter une course</button></div>
 
       <h3 class="est-h gD">Ponctualité au fractionné · /${E.ponct}${E.ponctBonus ? ' bonus' : ''}</h3>
-      <p class="small muted">Compte tes passages sur l'ensemble de tes fractionnés.</p>
-      <div class="fgrid">
+      <p class="small muted">Compte tes passages sur l'ensemble de tes fractionnés. Marge d'adaptation : aucun passage à plus de 20 s et au plus ${settings().ponctMargin} % de passages entre 10 et 20 s (ex. 8 à l'heure et 2 entre 10 et 20 s sur 10) = tous les points.</p>
+      <div class="est-prep est-pc">
         <label class="f"><span>À l'heure (±10 s)</span>${inp('pc.h', est.pc.h, '0', 'number', 'step="1"')}</label>
         <label class="f"><span>10 à 20 s d'écart</span>${inp('pc.m', est.pc.m, '0', 'number', 'step="1"')}</label>
         <label class="f"><span>Plus de 20 s</span>${inp('pc.z', est.pc.z, '0', 'number', 'step="1"')}</label>
@@ -3425,7 +3485,7 @@ VIEWS.eleves = () => {
 
       <h3 class="est-h">Ma note estimée</h3>
       <div id="est-res">${estResult(lvl, r)}</div>
-      <div class="row end"><button class="btn sm" data-a="estReset">Tout effacer</button></div>
+      <div class="row end"><button class="btn sm" data-a="estReset">Tout effacer</button><button class="btn pri" data-a="estPrint">🖨 Imprimer ma page</button></div>
     </section>`
   };
 };
@@ -3436,6 +3496,7 @@ function estRefresh() {
   r.tours.forEach((x, i) => { const el = document.getElementById('est-to-' + i); if (el) el.innerHTML = toursRowOut(x, lvl); });
   const co = document.getElementById('est-co'); if (co) co.innerHTML = r.coll ? `<b>${frN(r.coll.pts)}/${r.E.coll}</b> · ${fr(kmh(3000, r.coll.t))} km/h` : '–';
   const g = document.getElementById('est-goal-out'); if (g) g.innerHTML = goalOut(lvl, est);
+  const c3 = document.getElementById('est-c3-out'); if (c3) { c3.innerHTML = c3Out(est); if (!C3.run) c3Draw(C3.m); }
   const res = document.getElementById('est-res'); if (res) res.innerHTML = estResult(lvl, r);
 }
 function estSet(path, val) {
@@ -3448,6 +3509,7 @@ document.addEventListener('input', (e) => {
   estSet(el.dataset.est, el.type === 'checkbox' ? el.checked : el.value); estRefresh();
 });
 A.elLvl = (d) => { const st = elStore(); st.lvl = d.val; elSave(st); go('eleves', { elLvl: d.val }); };
+A.estToursMode = (d) => { estSet('toursMode', d.val); render(); };
 A.estSex = (d) => { estSet('sex', d.val); render(); };
 A.estGoalL = (d) => { const lvl = elLevel(); const est = estState(lvl); est.goalL = +d.val; if (+d.val === 4 && num(est.goalN) > 13) est.goalN = ''; estPut(lvl, est); render(); };
 A.estAdd = (d) => { const lvl = elLevel(); const est = estState(lvl); if (est[d.k].length >= 12) return; est[d.k].push(d.k === 'warm' ? { d: '', s: '', p: false } : { l: est.tours[est.tours.length - 1]?.l || 5, t: '' }); estPut(lvl, est); render(); };
@@ -3472,6 +3534,153 @@ A.syncMenu = () => {
     box.querySelector('#sm-view').onclick = () => { close(); go('eleves'); };
     box.querySelector('#sm-set').onclick = () => { close(); go('settings'); };
   });
+};
+
+/* =====================================================================
+   PRÉPARER MON 3000 M COLLECTIF (3e) : allure de l'équipe et schéma animé des postes
+   Stratégie (vidéo du projet) : N coureurs, N-1 postes. Le coureur 1 part avec le témoin
+   200 m avant la tablette ; chaque coureur court jusqu'au poste suivant, y donne le témoin et y reste.
+   ===================================================================== */
+/** Postes en mètres après la tablette (sens de course), le premier = départ (200 m avant la tablette) */
+const C3_POSTS = { 3: [200, 0], 4: [200, 0, 100], 5: [200, 300, 0, 100], 6: [200, 280, 360, 40, 120] };
+const c3Posts = (n) => C3_POSTS[Math.min(6, Math.max(3, n))];
+/** Relais du 3000 m : liste des relais { r: coureur 1..N, from, to, d (m), at (m cumulés au départ) } */
+function c3Legs(n) {
+  const P = c3Posts(n); const legs = []; let done = 0; let i = 0;
+  while (done < 3000 - 1e-6 && i < 200) {
+    const from = P[i % P.length], to = P[(i + 1) % P.length]; let d = ((to - from) % 400 + 400) % 400 || 400;
+    d = Math.min(d, 3000 - done); legs.push({ r: (i % n) + 1, from, to: (from + d) % 400, d, at: done }); done += d; i++;
+  }
+  return legs;
+}
+function c3Plan(n, T) {
+  const legs = c3Legs(n); const per = Array.from({ length: n }, (_, k) => ({ r: k + 1, nb: 0, dist: 0, legs: [] }));
+  for (const l of legs) { const p = per[l.r - 1]; p.nb++; p.dist += l.d; p.legs.push(l.d); }
+  const v = T ? 3000 / T : null; // m/s
+  for (const p of per) { p.restAvg = v ? (400 - p.dist / p.nb) / v : null; }
+  return { legs, per, v };
+}
+function c3Target(est) { const c = est.c3 || {}; const t = parseT(c.t); return t != null ? t : num(c.goal); }
+function c3Out(est) {
+  const c = est.c3 || {}; const n = +c.n || 4; const T = c3Target(est); const pl = c3Plan(n, T);
+  const posts = c3Posts(n); const segs = [...new Set(pl.legs.slice(0, posts.length).map(l => l.d))];
+  const tab = `<div class="tw"><table class="est-t"><thead><tr><th>Coureur</th><th class="n">Relais</th><th class="n">Distance</th>${T ? '<th class="n">Temps de course</th><th class="n">Repos entre 2 relais</th>' : ''}</tr></thead><tbody>
+    ${pl.per.map(p => `<tr><td><span class="c3-dot">${p.r}</span> ${p.r === 1 ? 'au départ, avec le témoin' : p.r === n ? 'au départ, prend le témoin' : `au poste ${p.r}`}</td><td class="n">${p.nb}</td><td class="n">${p.dist} m</td>${T ? `<td class="n">${fmtT(p.dist / pl.v)}</td><td class="n">≈ ${fmtT(p.restAvg)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+  const pace = T ? `<div class="c3-k">
+      <div><span class="label">Temps de l'équipe</span><b>${fmtT(T)}</b><span>${frN(gradeCollectif(T))}/4 pts · ${fr(kmh(3000, T))} km/h</span></div>
+      <div><span class="label">Sur 100 m</span><b>${fmtT(T / 30, true)}</b><span>à tenir à chaque relais de 100 m</span></div>
+      <div><span class="label">Sur 200 m</span><b>${fmtT(T / 15, true)}</b><span>à tenir à chaque relais de 200 m</span></div>
+      <div><span class="label">Par tour (400 m)</span><b>${fmtT(T / 7.5, true)}</b><span>entre 2 passages du témoin à la tablette</span></div>
+    </div>` : '<p class="muted">Choisis un objectif ou écris un temps visé pour l\'équipe.</p>';
+  return `${pace}
+    <p class="small">Avec <b>${n} coureurs</b> : ${posts.length} postes, relais de ${segs.map(d => d + ' m').join(' / ')}. Chacun court environ ${Math.round(3000 / n / 50) * 50} m en ${Math.floor(pl.legs.length / n)} à ${Math.ceil(pl.legs.length / n)} relais (${pl.legs.length} relais en tout).</p>${tab}`;
+}
+function c3Section(est) {
+  const c = est.c3 || {}; const n = +c.n || 4; const steps = collSteps();
+  return `<section class="card"><h2>Préparer mon 3000 m en équipe</h2>
+    <div class="c3-wrap"><div class="c3-l">
+      <div class="est-prep">
+        <div class="f"><span>Élèves dans mon équipe</span>${seg(n, [3, 4, 5, 6].map(k => [k, k]), 'c3N')}</div>
+        <label class="f"><span>Objectif</span><select id="est-c3-goal" data-est="c3.goal"><option value="">Choisir…</option>
+          <option value="${RECORD}" ${num(c.goal) === RECORD ? 'selected' : ''}>Record de France · ${fmtT(RECORD, true)}</option>
+          ${steps.map(([t, p], i) => `<option value="${t}" ${num(c.goal) === t ? 'selected' : ''}>${frN(i === 0 ? p : steps[i - 1][1])} pts · moins de ${fmtT(t)}</option>`).join('')}</select></label>
+        <label class="f"><span>ou temps visé</span><input id="est-c3-t" data-est="c3.t" inputmode="text" autocomplete="off" value="${esc(c.t || '')}" placeholder="10'30"></label>
+      </div>
+      <div id="est-c3-out">${c3Out(est)}</div>
+    </div>
+    <div class="c3-r">${c3Svg(n)}
+      <div class="row c3-ctl"><button class="btn sm pri" data-a="c3Play" id="c3-play">▶ Animer</button><button class="btn sm" data-a="c3Reset">↺ Recommencer</button><button class="btn sm" data-a="c3Speed" id="c3-speed">Vitesse ×1</button></div>
+      <p class="small c3-info" id="c3-info">Le témoin part du <b>départ</b>, 200 m avant la tablette. Chaque coureur court jusqu'au poste suivant, donne le témoin et <b>reste à ce poste</b>.</p>
+    </div></div></section>`;
+}
+/* Piste : ligne droite + virages, sens inverse des aiguilles d'une montre ; 0 m = tablette */
+const C3_PATH = 'M200 145 L219 145 A60 60 0 0 0 219 25 L82 25 A60 60 0 0 0 82 145 L200 145';
+function c3Svg(n) {
+  const posts = c3Posts(n);
+  return `<svg class="c3-svg" viewBox="0 0 300 170" role="img" aria-label="Schéma des postes du 3000 m">
+    <path id="c3-track" d="${C3_PATH}" fill="none" stroke="var(--line)" stroke-width="14"/>
+    <path d="${C3_PATH}" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="3 4"/>
+    <g id="c3-marks"></g><g id="c3-runners"></g>
+    <text x="150" y="80" text-anchor="middle" class="c3-t1" id="c3-dist">0 m</text>
+    <text x="150" y="98" text-anchor="middle" class="c3-t2" id="c3-pass">${posts.length} postes · ${n} coureurs</text>
+  </svg>`;
+}
+const C3 = { raf: 0, run: false, m: 0, speed: 1, last: 0, n: 4 };
+function c3Pt(path, m) { const L = path.getTotalLength(); const p = path.getPointAtLength(((m % 400 + 400) % 400) / 400 * L); return p; }
+/** Dessine l'état à la distance m (mètres parcourus par le témoin depuis le départ) */
+function c3Draw(m) {
+  const path = document.getElementById('c3-track'); if (!path) return false;
+  const n = C3.n; const posts = c3Posts(n); const legs = c3Legs(n);
+  const marks = document.getElementById('c3-marks');
+  if (!marks.dataset.n || +marks.dataset.n !== n) {
+    marks.dataset.n = n; const tb = c3Pt(path, 0);
+    marks.innerHTML = `<rect x="${tb.x - 3}" y="${tb.y - 13}" width="6" height="26" fill="var(--ink)"/>${posts.includes(0) ? '' : `<text x="${tb.x}" y="${tb.y + 24}" text-anchor="middle" class="c3-lab">Tablette</text>`}`
+      + posts.map((p, i) => { const q = c3Pt(path, p); const out = q.y > 85 ? 24 : -16; return `<circle cx="${q.x}" cy="${q.y}" r="3" fill="var(--ink)"/><text x="${q.x}" y="${q.y + out}" text-anchor="middle" class="c3-lab">${i === 0 ? 'Départ' : 'Poste ' + (i + 1)}${p === 0 ? ' · tablette' : ''}</text>`; }).join('');
+  }
+  // position de chaque coureur
+  const k = legs.findIndex(l => m < l.at + l.d - 1e-6); const cur = k < 0 ? legs.length - 1 : k; const fin = k < 0;
+  const pos = {}; // coureur -> mètres sur la piste
+  pos[1] = posts[0]; for (let r = 2; r < n; r++) pos[r] = posts[r - 1]; pos[n] = posts[0];
+  for (let i = 0; i < cur; i++) pos[legs[i].r] = legs[i].to;
+  const L = legs[cur]; pos[L.r] = fin ? L.to : (L.from + (m - L.at)) % 400;
+  // décalage des coureurs qui attendent au même poste
+  const seen = {}; let html = '';
+  for (let r = 1; r <= n; r++) {
+    const run = r === L.r && !fin; const key = Math.round(pos[r]); const off = run ? 0 : (seen[key] = (seen[key] || 0) + 1) - 1;
+    const q = c3Pt(path, pos[r]); const dy = q.y > 85 ? -1 : 1; const y = q.y + (run ? 0 : dy * (12 + off * 13));
+    html += `<g class="${run ? 'c3-run' : ''}"><circle cx="${q.x}" cy="${y}" r="${run ? 8 : 7}" fill="${run ? 'var(--brand)' : '#fff'}" stroke="var(--ink)" stroke-width="1.5"/><text x="${q.x}" y="${y + 3.5}" text-anchor="middle" class="c3-num">${r}</text></g>`;
+  }
+  document.getElementById('c3-runners').innerHTML = html;
+  const passes = m < 200 ? 0 : Math.min(8, 1 + Math.floor((m - 200 + 1e-6) / 400));
+  document.getElementById('c3-dist').textContent = `${Math.round(m)} m`;
+  document.getElementById('c3-pass').textContent = fin ? 'Arrivée : 8e passage, 3000 m !' : `Passages à la tablette : ${passes}/8`;
+  const info = document.getElementById('c3-info'); const T = c3Target(estState(elLevel()));
+  if (info && (C3.run || m > 0)) info.innerHTML = fin ? `Arrivée ! ${legs.length} relais en tout.` : `Relais ${cur + 1}/${legs.length} : le coureur <b>${L.r}</b> court <b>${L.d} m</b>${T ? ` en <b>${fmtT(L.d * T / 3000, true)}</b>` : ''} ${L.to === posts[0] ? 'jusqu\'au départ' : posts.includes(L.to) ? 'jusqu\'au poste ' + (posts.indexOf(L.to) + 1) + (L.to === 0 ? ' (tablette)' : '') : 'jusqu\'à la tablette'}${L.at + L.d >= 3000 ? ' : c\'est l\'arrivée !' : ', puis y reste.'}`;
+  return !fin;
+}
+function c3Loop(ts) {
+  if (!C3.run) return; const dt = C3.last ? Math.min(0.1, (ts - C3.last) / 1000) : 0; C3.last = ts;
+  C3.m = Math.min(3000, C3.m + dt * 80 * C3.speed); // 80 m par seconde d'animation : 1 tour en 5 s
+  const more = c3Draw(C3.m); if (!more || C3.m >= 3000) { C3.run = false; c3Btn(); return; }
+  C3.raf = requestAnimationFrame(c3Loop);
+}
+function c3Btn() { const b = document.getElementById('c3-play'); if (b) b.textContent = C3.run ? '⏸ Pause' : C3.m >= 3000 ? '▶ Rejouer' : C3.m > 0 ? '▶ Reprendre' : '▶ Animer'; }
+A.c3Play = () => { if (C3.run) { C3.run = false; cancelAnimationFrame(C3.raf); c3Btn(); return; } if (C3.m >= 3000) C3.m = 0; C3.run = true; C3.last = 0; c3Btn(); C3.raf = requestAnimationFrame(c3Loop); };
+A.c3Reset = () => { C3.run = false; cancelAnimationFrame(C3.raf); C3.m = 0; c3Draw(0); c3Btn(); };
+A.c3Speed = (d, el) => { C3.speed = C3.speed === 1 ? 2 : C3.speed === 2 ? 4 : C3.speed === 4 ? 0.5 : 1; el.textContent = 'Vitesse ×' + String(C3.speed).replace('.', ','); };
+A.c3N = (d) => { const lvl = elLevel(); const est = estState(lvl); est.c3 = { ...(est.c3 || {}), n: +d.val }; estPut(lvl, est); C3.run = false; cancelAnimationFrame(C3.raf); C3.m = 0; render(); };
+/* Après chaque rendu de l'espace élèves : redessiner le schéma (l'animation continue) */
+const _render0 = render;
+render = function () { _render0(); if (S.v === 'eleves' && document.getElementById('c3-track')) { C3.n = +(estState(elLevel()).c3?.n || 4); c3Draw(C3.m); c3Btn(); } };
+
+/* ---------- Impression de la page d'auto-évaluation ---------- */
+A.estPrint = () => {
+  const lvl = elLevel(); const E = EVAL(lvl); const est = estState(lvl); const r = estCompute(lvl, est);
+  const row = (a, b) => `<tr><td>${a}</td><td class="c">${b}</td></tr>`;
+  const warm = est.warm.map((w, i) => r.warm[i] ? row(`Échauffement ${i + 1} : ${num(w.d)} min${num(w.s) != null && num(w.s) < num(w.d) ? `, arrêt à ${frN(num(w.s))} min${w.p ? ' (coup de pouce)' : ''}` : ', sans arrêt'}`, `${fr2(r.warm[i].note)}/20`) : '').join('');
+  const tours = est.tours.map((t, i) => r.tours[i]?.g ? row(`${+t.l === 4 ? '4 tours · 1600 m' : '5 tours · 2000 m'} en ${fmtT(r.tours[i].t)}`, `${frN(r.tours[i].g.note)}/20`) : '').join('');
+  const goal = num(est.goalN) != null && est.sex ? (() => { const t = timeForGrade(lvl, est.sex, +est.goalL || 5, num(est.goalN)); return t ? `<p><b>Mon objectif au ${+est.goalL === 4 ? '4' : '5'} tours :</b> ${frN(num(est.goalN))}/20, soit moins de <b>${fmtT(t)}</b> (${fmtT(t / (+est.goalL || 5))} par tour).</p>` : ''; })() : '';
+  const T3 = E.coll ? c3Target(est) : null;
+  const c3 = E.coll && T3 ? `<p><b>Projet 3000 m :</b> équipe de ${+(est.c3?.n || 4)}, objectif ${fmtT(T3)} (${frN(gradeCollectif(T3))}/4), soit ${fmtT(T3 / 30, true)} aux 100 m et ${fmtT(T3 / 15, true)} aux 200 m.</p>` : '';
+  const h = num(est.pc.h) || 0, m = num(est.pc.m) || 0, z = num(est.pc.z) || 0;
+  const html = `<div class="sheet mod"><div class="page">
+    <div class="band"><b>Demi-fond · ${esc(lvl)} · Mon auto-évaluation</b><span>${new Date().toLocaleDateString('fr-FR')}</span></div>
+    <p>Prénom : ........................................ Classe : ............ ${est.sex ? (est.sex === 'F' ? '· Fille' : '· Garçon') : ''}</p>
+    ${goal}${c3}
+    <div class="cols"><div><h2>Mes performances</h2>
+      <table class="mod-b est-pt"><tbody>${warm || row('Échauffements', '–')}${E.coll ? row('3000 m de mon équipe', r.coll ? `${fmtT(r.coll.t)} · ${frN(r.coll.pts)}/4` : '–') : ''}${tours || row('4 ou 5 tours', '–')}${r.n ? row(`Fractionné : ${h} à l'heure, ${m} entre 10 et 20 s, ${z} à plus de 20 s`, r.ps.margin ? 'tous les points (marge)' : `${fr(r.ponct * 100, 0)} %`) : row('Fractionné', '–')}</tbody></table></div>
+    <div><h2>Ma note estimée</h2>
+      <table class="mod-b est-pt"><tbody>
+        ${row('Échauffement', `${r.warmPts != null ? fr2(r.warmPts) : '–'} / ${E.warm}`)}
+        ${E.coll ? row('3000 m collectif', `${r.coll ? fr2(r.coll.pts) : '–'} / ${E.coll}`) : ''}
+        ${row(`4 ou 5 tours (${TOURS_MODES.find(x => x[0] === r.tm)[1].toLowerCase()})`, `${r.toursPts != null ? fr2(r.toursPts) : '–'} / ${E.tours}`)}
+        ${row('Ponctualité' + (E.ponctBonus ? ' (bonus)' : ''), `${r.ponctPts != null ? fr2(r.ponctPts) : '–'} / ${E.ponct}`)}
+        ${E.ponctBonus ? row('<b>Total sans le bonus</b>', `<b>${fr2(r.totalNo)}/20</b>`) + row('<b>Total avec le bonus</b>', `<b>${fr2(r.totalWith)}/20</b>`) : row('<b>Total</b>', `<b>${fr2(r.total)}/20</b>`)}
+      </tbody></table>
+      <p class="small">Estimation : la note officielle est calculée par le professeur à partir des chronos.</p>
+      <h2>Ce que je retiens / mon prochain objectif</h2><p>..............................................................................<br><br>..............................................................................<br><br>..............................................................................</p></div></div>
+  </div></div>`;
+  printPreview(html, `Mon auto-évaluation · ${lvl}`, `Demi-fond ${lvl} - Mon auto-evaluation`);
 };
 
 /* Premier affichage : stats.js a déjà dessiné l'écran avant le chargement de ce fichier, on redessine avec le verrou */
