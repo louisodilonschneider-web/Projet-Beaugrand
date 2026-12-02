@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 22 · 01/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 23 · 02/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -148,7 +148,8 @@ On les ajuste ensuite à la main :
 - **Accueil commun** : deux cartes, *Espace élèves* et *Espace enseignant*. On peut donc donner la même adresse aux élèves et aux enseignants.
 - **Espace enseignant verrouillé** : sans code de synchronisation mémorisé sur l'appareil, aucun écran de classe n'est accessible (accueil des classes, leçons, chronos, notes, réglages). Le code est **vérifié dans la base** : il doit déjà contenir des données, sinon il est refusé. Une fois accepté, il est mémorisé : sur cet appareil, l'enseignant arrive ensuite directement sur ses classes. La première ouverture demande une connexion internet.
 - Le bouton « 🔒 Enseignant » en haut à droite et les 5 touches sur le titre ouvrent aussi la saisie du code.
-- **Reverrouiller un appareil** (par exemple une tablette prêtée aux élèves) : Réglages › *Arrêter la synchro et verrouiller cet appareil*.
+- **Repasser dans l'espace élèves** (V23) : dans l'espace enseignant, toucher le bouton de synchronisation en haut à droite. Trois choix : *Verrouiller et passer à l'espace élèves* (appareil prêté aux élèves : il faudra ressaisir le code pour revenir), *Voir l'espace élèves sans verrouiller* (pour le montrer en classe, Retour ramène aux classes), ou *Réglages de la synchronisation*.
+- **Reverrouiller un appareil** : aussi possible dans Réglages › *Arrêter la synchro et verrouiller cet appareil*.
 - Un nouveau code se crée seulement depuis les Réglages d'un appareil déjà ouvert. Pour un collègue, lui donner le code existant.
 - **Espace élèves**, sans code : l'élève choisit son niveau (6e, 5e, 4e, 3e) et fille ou garçon, puis :
   - lit ses **modalités d'évaluation** et les barèmes, et les **télécharge en PDF** ;
@@ -278,7 +279,7 @@ Ces valeurs identifient le projet. Elles ne sont pas secrètes et peuvent figure
    - **Accès rapide** : toucher **5 fois de suite** le titre en haut de l'écran (« Chrono Demi-fond »), saisir le code, puis **Valider**.
    - ou **Réglages**, puis **Synchronisation entre appareils** : saisir le code, ou **Créer un code** pour en générer un long.
    La même fenêtre permet d'arrêter la synchronisation sur l'appareil.
-4. Le bandeau en haut à droite indique *Synchronisé*, *Hors ligne (en attente)*, *Accès refusé* ou *Erreur de synchro*. Un clic sur le bandeau ouvre les réglages.
+4. Le bandeau en haut à droite indique *Synchronisé*, *Hors ligne (en attente)*, *Accès refusé* ou *Erreur de synchro*. Un clic sur le bandeau propose de repasser dans l'espace élèves (avec ou sans verrouillage) ou d'ouvrir les réglages.
 
 ### Tester
 1. Saisir le même code sur deux appareils.
@@ -319,7 +320,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 22 (accueil commun ; espace enseignant verrouillé par le code de synchronisation, mémorisé sur l'appareil ; espace élèves par niveau : barèmes, PDF, préparation de l'allure, estimation de la note).
+- Version actuelle : 23 (le bouton de synchronisation de l'espace enseignant propose de repasser dans l'espace élèves, avec ou sans verrouillage).
+- V22 (accueil commun ; espace enseignant verrouillé par le code de synchronisation, mémorisé sur l'appareil ; espace élèves par niveau : barèmes, PDF, préparation de l'allure, estimation de la note).
 - V21 (modalités d'évaluation par niveau depuis l'accueil, téléchargeables en PDF pour les élèves ; PDF prêts dans modalites/).
 - V20 (seuils de médailles de la leçon 1 séparés garçons, filles et mixtes).
 - V19 (bouton « Modifier les temps » dans le bilan d'une course ; records de la promo filles / garçons : N°1 de l'année, record toutes années, record perso ; tableau des records dans « Comparer les classes » ; saisie des temps avec dixièmes 1'11"4).

@@ -1090,7 +1090,7 @@ function render() {
   app.innerHTML = `<header class="top"><div class="top-in">
       ${view !== 'home' ? '<button class="back" data-a="back" aria-label="Retour">‹</button>' : ''}
       <div class="ttl"><b>${out.title || 'Chrono Demi-fond'}</b>${out.sub ? `<span>${out.sub}</span>` : ''}</div>
-      ${!teacherOK() ? '<button class="sync lockb" data-a="profUnlock" title="Espace enseignant : code de synchronisation">🔒 Enseignant</button>' : `<button class="sync ${typeof Sync !== 'undefined' ? 'st-' + Sync.state + (Sync.online ? '' : ' st-offline') : ''}" data-a="go" data-v="settings" title="Synchronisation entre appareils : voir Réglages">${typeof syncLabel === 'function' ? syncLabel() : 'Sur cet appareil'}</button>`}
+      ${!teacherOK() ? '<button class="sync lockb" data-a="profUnlock" title="Espace enseignant : code de synchronisation">🔒 Enseignant</button>' : `<button class="sync ${typeof Sync !== 'undefined' ? 'st-' + Sync.state + (Sync.online ? '' : ' st-offline') : ''}" data-a="syncMenu" title="Espace enseignant : synchronisation, passer à l'espace élèves">${typeof syncLabel === 'function' ? syncLabel() : 'Sur cet appareil'}</button>`}
     </div><div class="chev"></div></header><main>${out.body}</main>`;
   if (focusId) { const el = document.getElementById(focusId); if (el) { el.focus(); try { if (selS != null) el.setSelectionRange(selS, selE); } catch (e) { } } }
   tick();
@@ -3454,6 +3454,28 @@ A.estAdd = (d) => { const lvl = elLevel(); const est = estState(lvl); if (est[d.
 A.estDel = (d) => { const lvl = elLevel(); const est = estState(lvl); est[d.k].splice(+d.i, 1); if (!est[d.k].length) est[d.k] = EST_DEF()[d.k].slice(0, 1); estPut(lvl, est); render(); };
 A.estReset = async () => { if (!await ask('Tout effacer ?', 'Les performances saisies pour ce niveau seront effacées de cet appareil.', 'Effacer', true)) return; const lvl = elLevel(); const sex = estState(lvl).sex; estPut(lvl, { ...EST_DEF(), sex }); render(); };
 A.elPdf = () => { S.modLvl = elLevel(); A.modPdf(); };
+
+/* ---------- Bouton de synchronisation (espace enseignant) : repasser dans l'espace élèves (V23) ---------- */
+A.syncMenu = () => {
+  modal(`<h2>Espace enseignant</h2>
+    <p class="muted small">Synchronisation : <b>${typeof syncLabel === 'function' ? syncLabel() : ''}</b>.</p>
+    <div class="stack">
+      <button class="btn pri" id="sm-lock">🔒 Verrouiller et passer à l'espace élèves</button>
+      <p class="small muted" style="margin:-2px 0 6px">Pour un appareil prêté aux élèves : l'espace enseignant se referme sur cet appareil. Pour le rouvrir, il faudra ressaisir le code (connexion internet nécessaire). Les classes restent dans la base.</p>
+      <button class="btn" id="sm-view">🏃 Voir l'espace élèves sans verrouiller</button>
+      <p class="small muted" style="margin:-2px 0 6px">Pour montrer l'espace élèves (vidéoprojecteur, explication en classe). Le bouton Retour ramène à tes classes.</p>
+      <button class="btn" id="sm-set">⚙️ Réglages de la synchronisation</button>
+    </div>
+    <div class="row end"><button class="btn" data-close>Fermer</button></div>`,
+  (box, close) => {
+    box.querySelector('#sm-lock').onclick = () => { close(); if (typeof stopSync === 'function' && Sync.ref) stopSync(); setSyncCode(''); go('eleves'); toast('Espace enseignant verrouillé sur cet appareil. Bienvenue dans l\'espace élèves.'); };
+    box.querySelector('#sm-view').onclick = () => { close(); go('eleves'); };
+    box.querySelector('#sm-set').onclick = () => { close(); go('settings'); };
+  });
+};
+
+/* Premier affichage : stats.js a déjà dessiné l'écran avant le chargement de ce fichier, on redessine avec le verrou */
+render();
 /* =====================================================================
    SYNCHRONISATION FIREBASE (Realtime Database)
    - Aucun compte : connexion anonyme automatique de Firebase.
