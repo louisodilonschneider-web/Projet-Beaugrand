@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 26 · 02/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 27 · 02/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -145,6 +145,18 @@ On les ajuste ensuite à la main :
 - On peut comparer une même activité d'une leçon à l'autre.
 - Les classes se comparent sur la vitesse de 80 % des élèves.
 - La page d'évaluation donne les notes par élève, avec les colonnes groupées par couleur. Les notes sont **exactes, au centième** (ex. 14,69), sans arrondi au quart de point.
+
+## Aménagements pour raison(s) médicale(s) (V27)
+Pour un élève asthmatique à l'effort, en reprise après une blessure ou suivi médicalement, l'évaluation peut être adaptée sans changer l'objectif.
+- **Côté enseignant** : onglet **🩺 Aménagements** de la classe (à côté d'« Évaluation »). Il rappelle les aménagements possibles et liste les élèves ; on règle un élève en le touchant. On peut aussi le faire depuis la fiche de l'élève. Les élèves concernés portent le badge « 🩺 Aménagé » dans l'évaluation et dans le bilan de l'échauffement.
+  - **Échauffement évalué sur une durée réduite** (ex. 12 min au lieu de 20) : l'élève court avec la classe, et sa note est calculée sur sa durée.
+  - **Marches de 30 s tolérées** (0 à 3) : ses premiers arrêts touchés ne comptent pas.
+  - **Barème du 4/5 tours décalé** de 1 à 3 crans en sa faveur.
+  - **3000 m (3e)** : relais plus court (il reçoit les points de l'équipe), ou rôle de coach ou de chrono avec des points /4 fixés par l'enseignant.
+  - **Jour de crise** : à l'échauffement, « État » puis note entre parenthèses ; au 4/5 tours, nouvelle raison d'arrêt « 🩺 Raison médicale » (non noté, pas 0).
+  - Les notes sont recalculées partout : bilans, fiche élève, évaluation et export (avec une colonne « Aménagement »).
+- **Côté élève** : dans l'espace élèves, la case « J'ai un aménagement pour raison(s) médicale(s) » permet de saisir la durée évaluée, le barème décalé et le rôle au 3000 m. L'estimation de la note en tient compte et affiche la mention « Aménagement pour raison(s) médicale(s) », y compris sur la page imprimée. Les modalités d'évaluation (et les PDF) l'expliquent.
+- Données : `classes/<id>/amenag/<élève>` = { on, why, warmMin, walks, shift, coll, collPts, note }.
 
 ## Accueil, espace élèves et espace enseignant (V22)
 - **Accueil commun** : deux cartes, *Espace élèves* et *Espace enseignant*. On peut donc donner la même adresse aux élèves et aux enseignants.
@@ -326,7 +338,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 26 (passage au 5 tours dès 12/20 au 4 tours, pour tous, avec le temps du barème selon le niveau et le sexe ; modalités et PDF mis à jour).
+- Version actuelle : 27 (aménagements pour raison(s) médicale(s) : onglet Aménagements, durée d'échauffement réduite, marches tolérées, barème décalé, rôle au 3000 m, raison d'arrêt médicale ; prise en compte dans l'espace élèves).
+- V26 (passage au 5 tours dès 12/20 au 4 tours, pour tous, avec le temps du barème selon le niveau et le sexe ; modalités et PDF mis à jour).
 - V25 (échauffement : état de l'élève et note entre parenthèses ; distance exacte en décimal, en tours, km ou mètres ; refaire un échauffement dans la même leçon, avec une autre durée possible).
 - V24 (marge d'adaptation de 20 % sur la ponctualité ; « Préparer mon 3000 m » avec schéma animé des postes ; choix du calcul du 4/5 tours dans l'auto-évaluation ; impression de la page d'auto-évaluation ; cases alignées).
 - V23 (le bouton de synchronisation de l'espace enseignant propose de repasser dans l'espace élèves, avec ou sans verrouillage).
