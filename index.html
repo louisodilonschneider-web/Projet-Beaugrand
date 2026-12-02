@@ -449,6 +449,12 @@ input.tin.bad{border-color:var(--alert);background:var(--alert-soft)}
 .hx{display:inline-flex;vertical-align:-0.18em;margin-left:4px;width:1.15em;height:1.15em;flex:none}
 .hx svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 1px rgba(0,0,0,.35))}
 .pill .hx{margin-left:0}
+.am-opt{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+.am-opt>div:first-child{display:flex;flex-direction:column;gap:2px}
+.c3-dot.am{box-shadow:0 0 0 2.5px #0FA34B}
+.am-coll{border-left:4px solid #0FA34B;padding:4px 0 4px 8px;margin:6px 0}
+.am-list{margin:6px 0 4px;padding-left:18px}
+.am-opt .seg{flex:none}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -815,7 +821,7 @@ function toursOf(cid, sid) {
   const lvl = CL(cid).info?.level; const s = CL(cid).students?.[sid];
   return perfsOf(cid, sid).filter(p => p.race.type === 'tours' && p.solo).map(p => {
     const laps = p.res.segs.length;
-    const g = p.res.finished && !p.res.abandon ? gradeTours(lvl, s?.sex, laps, p.res.time, amShift(cid, sid)) : isZeroStop(p.res.abandon) ? { note: 0, proj: null, zero: true } : null;
+    const g = p.res.finished && !p.res.abandon ? toursGradeFor(cid, sid, laps, p.res.time, p.unit) : isZeroStop(p.res.abandon) ? { note: 0, proj: null, zero: true } : null;
     return { ...p, laps, grade: g };
   }).sort((a, b) => (a.race.startedAt || 0) - (b.race.startedAt || 0));
 }
@@ -900,22 +906,50 @@ function recBadges(cid, rid, u) {
   return out.join(' ');
 }
 
-/* ---------- Aménagements pour raison(s) médicale(s) ----------
-   Par élève : classes/<cid>/amenag/<sid> = { on, why, warmMin, walks, shift, coll ('' | 'court' | 'role'), collPts, note } */
-const AM_DEF = { on: false, why: '', warmMin: null, walks: 0, shift: 0, coll: '', collPts: null, note: '' };
+/* ---------- Aménagements pour raison(s) médicale(s) (règles de Louis, V29) ----------
+   Par élève : classes/<cid>/amenag/<sid> = { on, why, walkZone, toursAm, collRed, note }
+   - échauffement : même durée que la classe, une zone de marche est autorisée (l'enseignant ne touche pas l'élève quand il y marche) ;
+   - 4/5 tours : note = moitié performance (barème /20 ÷ 2) + moitié projet (/10, ½ point de moins toutes les 8 s d'écart au temps prévu) ;
+   - 3000 m : chaque relais réduit de 20 % en course, les 20 % restants sont faits en marchant. */
+const AM_DEF = { on: false, why: '', walkZone: true, toursAm: true, collRed: true, note: '' };
+const AM_RED = 0.2;     // part du relais faite en marchant au 3000 m
+const AM_GAP = 8;       // secondes d'écart au projet pour ½ point
 const amOf = (cid, sid) => { const a = CL(cid).amenag?.[sid]; return a && a.on ? { ...AM_DEF, ...a } : null; };
-const amShift = (cid, sid) => +(amOf(cid, sid)?.shift || 0);
-/** Note du 4/5 tours d'un élève, avec son éventuel barème décalé */
-const gradeToursS = (cid, sid, laps, sec) => gradeTours(CL(cid).info.level, CL(cid).students?.[sid]?.sex, laps, sec, amShift(cid, sid));
-/** Résumé lisible d'un aménagement : ['Échauffement évalué sur 12 min', …] */
-function amSummary(a) {
+/** Points du projet /10 : 10, puis ½ point de moins toutes les 8 s d'écart */
+const amProjPts = (gap) => Math.max(0, 10 - 0.5 * Math.floor(Math.abs(gap) / AM_GAP + 1e-9));
+/** Note aménagée d'un 4/5 tours à partir de la note du barème g, du temps et du projet */
+function amToursGrade(g, sec, proj) {
+  if (!g) return g;
+  if (!proj) return { ...g, am: true, noProj: true };
+  const gap = sec - proj; const pp = amProjPts(gap);
+  return { note: g.note / 2 + pp, proj: null, am: true, perf: g.note, projPts: pp, gap, projT: proj };
+}
+/** Projet d'un élève pour une course : temps prévu de la course, sinon son estimation, sinon son projet enregistré */
+const amProjOf = (cid, sid, un) => +(un?.target || un?.est || CL(cid).projects?.[sid]?.target || 0) || null;
+/** Note du 4/5 tours d'un élève, aménagée si besoin */
+function toursGradeFor(cid, sid, laps, sec, un) {
+  const g = gradeTours(CL(cid).info.level, CL(cid).students?.[sid]?.sex, laps, sec);
+  const a = amOf(cid, sid); return a && a.toursAm ? amToursGrade(g, sec, amProjOf(cid, sid, un)) : g;
+}
+/** Détail lisible d'une note aménagée */
+const amGradeTxt = (g) => !g?.am ? '' : g.noProj ? 'aménagé : pas de temps prévu, note du barème seule' : `aménagé : performance ${frN(g.perf)}/20 ÷ 2 + projet ${frN(g.projPts)}/10 (écart ${g.gap >= 0 ? '+' : '−'}${Math.round(Math.abs(g.gap))} s)`;
+/** Relais du 3000 m d'un élève aménagé : « 100 m → 80 m en courant + 20 m en marchant » */
+const amLegTxt = (d) => `${Math.round(d)} m → ${Math.round(d * (1 - AM_RED))} m en courant + ${Math.round(d * AM_RED)} m en marchant`;
+/** Lignes « 3000 m » des élèves aménagés d'une équipe (relais de 400/N m chacun) */
+function amCollLines(cid, sids, html = true) {
+  const n = sids.length; if (!n) return ''; const d = 400 / n;
+  const L = sids.map((sid, i) => ({ sid, i, a: amOf(cid, sid) })).filter(x => x.a?.collRed);
+  if (!L.length) return '';
+  const txt = L.map(x => `${html ? '🚶 ' : ''}${sname(CL(cid).students[x.sid])} (poste ${x.i + 1}, aménagé) : relais ${amLegTxt(d)}`);
+  return html ? `<p class="small am-coll">${HX_SVG.replace('<svg', '<svg style="width:1em;height:1em;vertical-align:-.12em"')} ${txt.map(esc).join('<br>')}</p>` : txt.join(' ; ');
+}
+/** Résumé lisible d'un aménagement */
+function amSummary(a, level) {
   if (!a) return [];
   const out = [];
-  if (a.warmMin) out.push(`échauffement évalué sur ${fr(+a.warmMin, 0)} min`);
-  if (+a.walks) out.push(`${a.walks} marche${a.walks > 1 ? 's' : ''} de 30 s sans compter comme arrêt`);
-  if (+a.shift) out.push(`barème du 4/5 tours décalé de ${a.shift} cran${a.shift > 1 ? 's' : ''}`);
-  if (a.coll === 'court') out.push('relais plus court au 3000 m');
-  if (a.coll === 'role') out.push(`rôle de coach ou de chrono au 3000 m${a.collPts != null && a.collPts !== '' ? ` (${frN(+a.collPts)}/4)` : ''}`);
+  if (a.walkZone) out.push('échauffement : même durée, zone de marche autorisée');
+  if (a.toursAm) out.push(`4/5 tours : moitié performance, moitié projet (½ point par ${AM_GAP} s d'écart)`);
+  if (a.collRed && (!level || EVAL(level).coll)) out.push(`3000 m : relais réduits de ${AM_RED * 100} %, regagnés en marchant`);
   return out;
 }
 /** Repère santé : croix de pharmacie verte (contour blanc), lisible en plein soleil sur fond clair ou foncé (V28) */
@@ -940,9 +974,8 @@ function warmEnded(w) { return !!(w && w.startedAt && (w.endedAt || Date.now() -
 function warmRes(cid, lid, sid) {
   const w = warmOf(cid, lid); if (!w || !w.startedAt) return null;
   if (attOf(cid, warmBase(lid), sid) !== 'P') return null;
-  const am = amOf(cid, sid); const dur = am?.warmMin ? Math.min(w.dur, +am.warmMin * 60) : w.dur;  // aménagement : durée évaluée réduite
-  const all = warmStops(cid, lid, sid); const tol = Math.min(+(am?.walks || 0), all.length);           // marches tolérées
-  const stops = all.slice(tol).filter(x => x.t < dur);
+  const am = amOf(cid, sid); const dur = w.dur; const tol = 0; // aménagement : même durée, zone de marche (les marches dans la zone ne sont pas touchées)
+  const stops = warmStops(cid, lid, sid).filter(x => x.t < dur);
   const first = stops.length ? Math.min(stops[0].t, dur) : dur;
   const raw = first / dur * 20;
   const adj = !!CL(cid).warmAdj?.[lid]?.[sid];
@@ -1783,7 +1816,7 @@ VIEWS.warm = () => {
         const r = started ? warmRes(cid, lid, s.id) || { stops: 0 } : { stops: 0 };
         return `<button class="tile ${r.stops ? 'warn-stop' : ''}" data-a="warmStop" data-sid="${s.id}">
           <span class="no">${s.num}</span><span class="nm">${esc(sname(s))}${hx(cid, s.id)}</span>
-          <span class="meta">${r.stops ? `1er arrêt ${fmtT(r.first)} · ${frN(r.raw)}/20` : 'Aucun arrêt'}</span>
+          <span class="meta">${r.stops ? `1er arrêt ${fmtT(r.first)} · ${frN(r.raw)}/20` : 'Aucun arrêt'}${amOf(cid, s.id)?.walkZone ? ' · 🚶 zone de marche' : ''}</span>
           ${r.stops ? `<span class="badge stopcount">${r.stops}</span>` : ''}</button>`;
       }).join('')}</div>` };
   }
@@ -2019,7 +2052,7 @@ function raceSetup(cid, r) {
       : `<div class="note">Le départ est commun. Chaque ${L1_STEPS[r.step].mode === 'sub' ? 'duo ou trio' : 'équipe'} se répartit sur la piste comme sur le schéma ; le témoin passe de main en main. Quand l'équipe arrive, touche son numéro.</div>`;
     body += teamEditor(cid, r.lid);
     const units = rebuildUnits(cid, r);
-    body += `<details><summary>Positionnement sur la piste</summary><div class="grid">${Object.values(units).map(un => `<div class="card" style="border-top:8px solid ${colorHex(un.color)}"><h3>${esc(un.label)}</h3>${trackBlock(un.posts.map(sid => sname(sm[sid])), `Relais tous les ${Math.round(400 / Math.max(1, un.posts.length))} m`, { legs: true, start3000: isColl })}</div>`).join('')}</div></details>`;
+    body += `<details><summary>Positionnement sur la piste</summary><div class="grid">${Object.values(units).map(un => `<div class="card" style="border-top:8px solid ${colorHex(un.color)}"><h3>${esc(un.label)}</h3>${trackBlock(un.posts.map(sid => sname(sm[sid])), `Relais tous les ${Math.round(400 / Math.max(1, un.posts.length))} m`, { legs: true, start3000: isColl })}${isColl ? amCollLines(cid, un.posts) : ''}</div>`).join('')}</div></details>`;
   } else {
     body += `<div class="tw"><table><thead><tr><th>Court</th><th class="n">N°</th><th>Élève</th></tr></thead><tbody>${ids.map(u => { const s = sm[unitMembers(r.units[u])[0]]; return s ? `<tr><td><input type="checkbox" id="inc-${u}" data-c="unitInc" data-u="${u}" ${r.units[u].inc !== false ? 'checked' : ''}></td><td class="n">${nums[u]}</td><td>${esc(sfull(s))}</td></tr>` : ''; }).join('')}</tbody></table></div>`;
   }
@@ -2088,7 +2121,7 @@ function raceLive(cid, r) {
       let meta = '';
       if (x.abandon) meta = `${reason(x.abandon.reason)[1]} ${reason(x.abandon.reason)[2]}`;
       else if (x.finished) {
-        const g = r.type === 'tours' ? gradeTours(lvl, sm[mem[0]]?.sex, x.segs.length, x.time, amShift(cid, mem[0])) : null;
+        const g = r.type === 'tours' ? toursGradeFor(cid, mem[0], x.segs.length, x.time, un) : null;
         meta = `${fmtT(x.time, true)} · ${fr(x.speed)} km/h${g ? ` · ${frN(g.note)}/20` : ''}${r.type === 'l1' ? ' ' + (medalOf(x.time / x.segs.length, medalCat(cid, un)) || '') : ''}`;
       } else if (x.n) {
         const ref = un.target || un.est; const exp = ref ? ref / x.segs.length * x.n : null;
@@ -2220,11 +2253,11 @@ function raceResults(cid, r) {
   } else {
     tbl = `<div class="tw"><table><thead><tr><th class="n">Rang</th><th class="n">N°</th><th>${r.type === 'l1' && L1_STEPS[r.step].mode !== 'solo' ? 'Équipe' : 'Élève'}</th><th class="n gB">Tours</th><th class="n gB">Temps</th><th class="n gB">km/h</th>${r.type === 'tours' ? '<th class="n gC">Note</th><th class="n gA">Estimation</th><th class="n gA">Objectif</th>' : ''}${r.type === 'l1' ? '<th>Médaille</th>' : ''}</tr></thead><tbody>
       ${rows.map(({ u, un, x }, i) => {
-        const s = sm[unitMembers(un)[0]]; const g = r.type === 'tours' ? tourGrade(lvl, s, x) : null;
+        const s = sm[unitMembers(un)[0]]; const g = r.type === 'tours' ? tourGrade(lvl, s, x, un) : null;
         const nm = un.kind === 'solo' ? `<a href="#" data-a="go" data-v="student" data-sid="${s?.id}" data-from="race">${esc(sfull(s))}</a>${hx(cid, s?.id)}` : `${colorDot(un.color)} ${esc(un.label)} <span class="muted small">${unitMembers(un).map(m => esc(sname(sm[m]))).join(', ')}</span>`;
         return `<tr class="click" data-a="selUnit" data-u="${u}"><td class="n">${x.finished ? i + 1 : ''}</td><td class="n">${nums[u] ?? ''}</td><td>${nm} ${recBadges(cid, r.id, u)}${x.abandon ? ` <span class="pill bad">${reason(x.abandon.reason)[1]} ${reason(x.abandon.reason)[2]}</span>` : ''} <button class="btn sm ghost" data-a="fixUnit" data-u="${u}" title="Corriger les passages">Corriger</button></td>
           <td class="n gB">${x.n}/${x.segs.length}</td><td class="n gB">${tCell(u, x, `<b>${x.finished ? fmtT(x.time, true) : '–'}</b>`)}</td><td class="n gB">${fr(x.speed)}</td>
-          ${r.type === 'tours' ? `<td class="n gC">${g ? `<b>${frN(g.note)}</b>/20${g.zero ? '<br><span class="small muted">arrêté</span>' : ''}${g.proj ? `<br><span class="small muted">≈ ${frN(g.proj)} sur 5 tours</span>` : ''}` : '–'}</td><td class="n gA">${un.est ? fmtT(un.est) + (x.finished ? ` <span class="small muted">(${x.time - un.est > 0 ? '+' : ''}${fmtT(x.time - un.est)})</span>` : '') : '–'}</td><td class="n gA">${un.target ? fmtT(un.target) + (x.finished ? ` <span class="small ${x.time <= un.target ? 'sexG' : 'muted'}">(${x.time - un.target > 0 ? '+' : ''}${fmtT(x.time - un.target)})</span>` : '') : '–'}</td>` : ''}
+          ${r.type === 'tours' ? `<td class="n gC">${g ? `<b>${frN(g.note)}</b>/20${g.zero ? '<br><span class="small muted">arrêté</span>' : ''}${g.proj ? `<br><span class="small muted">≈ ${frN(g.proj)} sur 5 tours</span>` : ''}${g.am ? `<br><span class="small muted">${amGradeTxt(g)}</span>` : ''}` : '–'}</td><td class="n gA">${un.est ? fmtT(un.est) + (x.finished ? ` <span class="small muted">(${x.time - un.est > 0 ? '+' : ''}${fmtT(x.time - un.est)})</span>` : '') : '–'}</td><td class="n gA">${un.target ? fmtT(un.target) + (x.finished ? ` <span class="small ${x.time <= un.target ? 'sexG' : 'muted'}">(${x.time - un.target > 0 ? '+' : ''}${fmtT(x.time - un.target)})</span>` : '') : '–'}</td>` : ''}
           ${r.type === 'l1' ? `<td>${medalPill(x.finished ? medalOf(x.time / x.segs.length, medalCat(cid, un)) : null)}</td>` : ''}</tr>`;
       }).join('')}</tbody></table></div>`;
   }
@@ -2241,7 +2274,7 @@ function raceResults(cid, r) {
   const finished = rows.filter(o => o.x.finished);
   let avgKpi = '', why = '';
   if (r.type === 'tours') {
-    const notes = rows.map(o => tourGrade(lvl, sm[unitMembers(o.un)[0]], o.x)).filter(Boolean).map(g => g.note);
+    const notes = rows.map(o => tourGrade(lvl, sm[unitMembers(o.un)[0]], o.x, o.un)).filter(Boolean).map(g => g.note);
     avgKpi = kpi(notes.length ? fr2(avg(notes)) + '/20' : '–', `moyenne de la classe (${notes.length} noté${notes.length > 1 ? 's' : ''})`);
     const unf = rows.filter(o => !o.x.finished);
     if (unf.length) why = `<section class="card soft"><h3>Non terminés : pourquoi ?</h3>
@@ -2282,8 +2315,8 @@ A.endReason = (d) => {
   DB.set(P(S.cid, `abandons/${S.rid}/${d.u}`), cur === d.val ? null : { reason: d.val, at: x.abandon?.at || r.endedAt || Date.now(), lap: x.n });
 };
 /** Note d'une course de 4/5 tours : barème si arrivé, 0 si « s'est arrêté », sinon non noté */
-function tourGrade(lvl, s, x) {
-  if (x.finished && !x.abandon) return gradeTours(lvl, s?.sex, x.segs.length, x.time, s?.id ? amShift(S.cid, s.id) : 0);
+function tourGrade(lvl, s, x, un) {
+  if (x.finished && !x.abandon) return s?.id ? toursGradeFor(S.cid, s.id, x.segs.length, x.time, un) : gradeTours(lvl, s?.sex, x.segs.length, x.time);
   return isZeroStop(x.abandon) ? { note: 0, proj: null, zero: true } : null;
 }
 A.raceReopen = () => updRace('endedAt', null);
@@ -2687,9 +2720,8 @@ function evalOf(cid, sid) {
     tours20 = cfg.toursMode === 'best' ? sorted[0] : cfg.toursMode === 'last' ? tg[tg.length - 1] : cfg.toursMode === 'all' ? avg(tg) : avg(sorted.slice(0, 2));
   }
   // 3000 m collectif
-  let coll = null; const am = amOf(cid, sid);
-  if (E.coll && am?.coll === 'role' && am.collPts != null && am.collPts !== '') coll = { t: null, pts: +am.collPts, role: true }; // aménagement : rôle de coach ou de chrono, points fixés par l'enseignant
-  else if (E.coll) {
+  let coll = null;
+  if (E.coll) {
     const res = racesOf(cid, null, 'collectif').filter(r => r.startedAt).map(r => { const u = Object.keys(r.units).find(k => r.units[k].members?.[sid]); if (!u) return null; const x = unitRes(cid, r, u); return x.finished ? x.time : null; }).filter(v => v != null);
     if (res.length) { const t = cfg.collMode === 'last' ? res[res.length - 1] : Math.min(...res); coll = { t, pts: gradeCollectif(t) }; }
   }
@@ -2729,7 +2761,7 @@ A.evCfg = (d, el) => { const k = el.closest('[data-k]')?.dataset.k || d.k; let v
 function evalTable(cid) {
   const E = EVAL(CL(cid).info.level); const head = ['N°', 'Nom', 'Prénom', 'Sexe', 'Échauffement /20', `Échauffement /${E.warm}`, ...(E.coll ? ['3000 m', `Collectif /${E.coll}`] : []), '4/5 tours /20', `Tours /${E.tours}`, `Ponctualité /${E.ponct}`, 'Note /20', 'Aménagement (raison médicale)'];
   const n = (v) => v == null ? '' : String(Math.round(v * 100) / 100).replace('.', ',');
-  const rows = studentsOf(cid).map(s => { const e = evalOf(cid, s.id); return [s.num, s.last, s.first, s.sex, n(e.warm20), n(e.warmPts), ...(E.coll ? [e.coll ? (e.coll.role ? 'rôle' : fmtT(e.coll.t)) : '', n(e.coll?.pts)] : []), n(e.tours20), n(e.toursPts), n(e.ponctPts), n(e.total), amOf(cid, s.id) ? amSummary(amOf(cid, s.id)).join(' ; ') || 'oui' : '']; });
+  const rows = studentsOf(cid).map(s => { const e = evalOf(cid, s.id); return [s.num, s.last, s.first, s.sex, n(e.warm20), n(e.warmPts), ...(E.coll ? [e.coll ? (e.coll.role ? 'rôle' : fmtT(e.coll.t)) : '', n(e.coll?.pts)] : []), n(e.tours20), n(e.toursPts), n(e.ponctPts), n(e.total), amOf(cid, s.id) ? amSummary(amOf(cid, s.id), CL(cid).info.level).join(' ; ') || 'oui' : '']; });
   return { head, rows };
 }
 A.evCsv = () => { const { head, rows } = evalTable(S.cid); copyText([head, ...rows].map(r => r.join('\t')).join('\n'), 'Tableau copié : colle-le dans ton tableur.'); };
@@ -2937,7 +2969,7 @@ function ficheHalf(cid, s) {
       <b>Mes échauffements</b>
       <p>${warm.length ? warm.map(x => `${warmTag(x.l.num, x.k)} : ${x.r.stops ? `${x.r.stops} arrêt${x.r.stops > 1 ? 's' : ''}` : 'sans arrêt ✓'} (${x.r.paren ? 'note entre parenthèses : ' + fr2(x.r.note) + '/20, ' + esc(warmStateLabel(x.r.state)) : fr2(x.r.note) + '/20'})`).join(' · ') : '–'}</p>
       ${e.coll ? `<p><b>3000 m en équipe :</b> ${e.coll.role ? 'rôle de coach ou de chrono' : fmtT(e.coll.t)} · ${frN(e.coll.pts)}/4</p>` : ''}
-      ${amOf(cid, s.id) ? `<p><b>Aménagement pour raison(s) médicale(s) :</b> ${esc(amSummary(amOf(cid, s.id)).join(' ; ') || 'oui')}.</p>` : ''}
+      ${amOf(cid, s.id) ? `<p><b>Aménagement pour raison(s) médicale(s) :</b> ${esc(amSummary(amOf(cid, s.id), CL(cid).info.level).join(' ; ') || 'oui')}.</p>` : ''}
       <p><b>Distance parcourue :</b> ${km(d.total)}${c.reached ? ` · jusqu'à ${esc(c.reached.n)}` : ''}</p>
       <p><b>Note actuelle :</b> ${fr2(e.total)}/20</p>
     </div><div>
@@ -3182,23 +3214,21 @@ render();
    AMÉNAGEMENTS POUR RAISON(S) MÉDICALE(S) (V27)
    ===================================================================== */
 const AM_HELP = [
-  ['⏱️', 'Échauffement évalué sur une durée réduite', 'L\'élève court avec la classe ; sa note est calculée sur sa durée (ex. 12 min au lieu de 20). Le critère « ne pas s\'arrêter » reste le même.'],
-  ['🚶', 'Marches de 30 s tolérées', 'Ses premières marches (1, 2 ou 3) ne comptent pas comme un arrêt à l\'échauffement. Touche-le quand même : l\'app les écarte.'],
-  ['📉', 'Barème du 4/5 tours décalé', 'Sa note est lue 1, 2 ou 3 crans plus haut dans le barème. La gestion de l\'allure (temps prévu à chaque tour) reste exigeante.'],
-  ['🏃', '3000 m : relais plus court', 'À prévoir dans la composition de l\'équipe : il prend un poste plus court. Il reçoit les points de son équipe.'],
-  ['📋', '3000 m : rôle de coach ou de chrono', 'Il ne court pas : tu fixes ses points /4 selon la qualité de son rôle (chrono, annonces, encouragements).'],
+  ['🚶', 'Échauffement : zone de marche', 'Même durée que la classe. Une zone de la piste où il peut marcher est fixée avec lui : quand il y marche, ne le touche pas. Hors de la zone, un arrêt compte comme pour les autres.'],
+  ['⏱️', '4/5 tours : moitié performance, moitié projet', 'Note = note du barème ÷ 2 (sur 10) + projet sur 10 : 10 points, moins ½ point toutes les 8 s d\'écart entre son temps et son temps prévu (en avance ou en retard).'],
+  ['🏃', '3000 m : relais réduits de 20 %', 'À chaque relais, il court 80 % de la distance puis marche les 20 % restants jusqu\'au poste suivant (ex. 100 m → 80 m en courant + 20 m en marchant). Indiqué sur le positionnement des équipes et les fiches.'],
   ['🩺', 'Jour de crise', 'Course non notée : à l\'échauffement, bouton « État » et note entre parenthèses ; au 4/5 tours, arrêt « Raison médicale » (non noté, pas 0).'],
 ];
 function classAmenag(cid) {
   const st = studentsOf(cid); const E = EVAL(CL(cid).info.level);
   const on = st.filter(s => amOf(cid, s.id));
   return `<section class="card soft"><h2>Aménagements pour raison(s) médicale(s)</h2>
-    <p class="small">Asthme d'effort, reprise après blessure, suivi médical, PAI : règle ici, élève par élève, ce qui est adapté. Les notes sont recalculées partout (bilans, fiche élève, évaluation, export). Prévois-le avant la séquence avec l'infirmière et la famille, et explique-le à la classe.</p>
+    <p class="small">Asthme d'effort, reprise après blessure, suivi médical, PAI : règle ici, élève par élève, ce qui est adapté. Pas de rôle méthodologique ou social particulier : l'élève court avec sa classe et son équipe. Les notes sont recalculées partout (bilans, fiche élève, évaluation, export). Prévois-le avant la séquence avec l'infirmière et la famille, et explique-le à la classe.</p>
     <div class="am-help">${AM_HELP.filter(h => E.coll || !/3000/.test(h[1])).map(([e, t, d]) => `<div><b>${e} ${t}</b><span class="small muted">${d}</span></div>`).join('')}</div></section>
   <section class="sec"><div class="sec-h"><h2>Élèves</h2><span class="muted small">${on.length} élève${on.length > 1 ? 's' : ''} avec aménagement · touche un élève pour régler</span></div>
   <div class="tw"><table><thead><tr><th class="n">N°</th><th>Élève</th><th>Aménagement</th><th></th></tr></thead><tbody>
   ${st.map(s => { const a = amOf(cid, s.id); return `<tr class="click" data-a="amEdit" data-sid="${s.id}"><td class="n">${s.num}</td><td style="white-space:nowrap">${esc(sfull(s))}${hx(cid, s.id)} ${sexTag(s.sex)}</td>
-    <td>${a ? `<span class="pill info">🩺 ${esc(a.why || 'Raison médicale')}</span><br><span class="small">${esc(amSummary(a).join(' · ') || 'aucun réglage')}</span>` : '<span class="muted small">–</span>'}</td>
+    <td>${a ? `<span class="pill info"><span class="hx">${HX_SVG}</span> ${esc(a.why || 'Raison médicale')}</span><br><span class="small">${esc(amSummary(a, CL(cid).info.level).join(' · ') || 'aucun réglage')}</span>` : '<span class="muted small">–</span>'}</td>
     <td class="n"><button class="btn sm ${a ? '' : 'ghost'}" data-a="amEdit" data-sid="${s.id}">${a ? 'Modifier' : 'Ajouter'}</button></td></tr>`; }).join('')}
   </tbody></table></div></section>`;
 }
@@ -3207,33 +3237,26 @@ function studentAmCard(cid, s) {
   const a = amOf(cid, s.id);
   if (!a) return `<div class="row" style="margin:4px 0 12px"><button class="btn sm ghost" data-a="amEdit" data-sid="${s.id}">🩺 Ajouter un aménagement (raison médicale)</button></div>`;
   return `<section class="card soft"><div class="row"><h2 class="grow">🩺 Aménagement pour raison(s) médicale(s)</h2><button class="btn sm" data-a="amEdit" data-sid="${s.id}">Modifier</button></div>
-    ${a.why ? `<p><b>${esc(a.why)}</b></p>` : ''}<ul>${(amSummary(a).length ? amSummary(a) : ['aucun réglage de note']).map(x => `<li>${esc(x)}</li>`).join('')}</ul>${a.note ? `<p class="small muted">${esc(a.note)}</p>` : ''}</section>`;
+    ${a.why ? `<p><b>${esc(a.why)}</b></p>` : ''}<ul>${(amSummary(a, CL(cid).info.level).length ? amSummary(a, CL(cid).info.level) : ['aucun réglage de note']).map(x => `<li>${esc(x)}</li>`).join('')}</ul>${a.note ? `<p class="small muted">${esc(a.note)}</p>` : ''}</section>`;
 }
 A.amEdit = (d) => {
   const cid = S.cid, sid = d.sid; const s = CL(cid).students?.[sid]; if (!s) return; const E = EVAL(CL(cid).info.level);
   const a = { ...AM_DEF, ...(CL(cid).amenag?.[sid] || {}) }; const cur = { ...a, on: a.on || !CL(cid).amenag?.[sid] };
-  const opt = (v, items, k) => `<div class="seg" data-k="${k}">${items.map(([x, l]) => `<button class="${String(v ?? '') === String(x) ? 'on' : ''}" data-v="${x}">${l}</button>`).join('')}</div>`;
-  modal(`<h2>🩺 Aménagement · ${esc(sfull(s))}</h2>
-    <div class="row"><span class="label">Aménagement</span>${opt(cur.on ? '1' : '0', [['1', 'Actif'], ['0', 'Aucun']], 'on')}</div>
+  const opt = (v, items, k) => `<div class="seg" data-k="${k}">${items.map(([x, l]) => `<button class="${String(v ? 1 : 0) === String(x) ? 'on' : ''}" data-v="${x}">${l}</button>`).join('')}</div>`;
+  const yn = [[1, 'Oui'], [0, 'Non']];
+  modal(`<h2>${HX_SVG.replace('<svg', '<svg style="width:1em;height:1em;vertical-align:-.12em"')} Aménagement · ${esc(sfull(s))}</h2>
+    <div class="row"><span class="label">Aménagement</span>${opt(cur.on, [[1, 'Actif'], [0, 'Aucun']], 'on')}</div>
     <label class="f"><span>Raison (visible par l'enseignant)</span><input id="am-why" maxlength="80" placeholder="ex. asthme d'effort (PAI)" value="${esc(a.why)}"></label>
-    <h3>Échauffement</h3>
-    <div class="row"><label class="f" style="max-width:220px"><span>Durée évaluée (min), vide = celle de la classe</span><input id="am-wm" type="number" min="1" max="40" step="1" value="${a.warmMin ?? ''}" placeholder="ex. 12"></label>
-      <div class="f"><span>Marches de 30 s tolérées</span>${opt(+a.walks || 0, [[0, '0'], [1, '1'], [2, '2'], [3, '3']], 'walks')}</div></div>
-    <h3>4 ou 5 tours</h3>
-    <div class="f"><span>Barème décalé en sa faveur</span>${opt(+a.shift || 0, [[0, 'Non'], [1, '1 cran'], [2, '2 crans'], [3, '3 crans']], 'shift')}</div>
-    ${E.coll ? `<h3>3000 m en équipe</h3>
-    <div class="f"><span>Participation</span>${opt(a.coll || '', [['', 'Comme les autres'], ['court', 'Relais plus court'], ['role', 'Coach ou chrono']], 'coll')}</div>
-    <label class="f" style="max-width:220px"><span>Points /4 pour le rôle (coach ou chrono)</span><input id="am-cp" inputmode="decimal" value="${a.collPts ?? ''}" placeholder="ex. 3"></label>` : ''}
-    <label class="f"><span>Remarque (facultatif)</span><input id="am-note" maxlength="160" placeholder="ex. inhalateur au bord de la piste, 10 min avant" value="${esc(a.note)}"></label>
+    <div class="am-opt"><div><b>🚶 Échauffement : zone de marche autorisée</b><span class="small muted">Même durée que la classe ; ne pas le toucher quand il marche dans la zone.</span></div>${opt(a.walkZone, yn, 'walkZone')}</div>
+    <div class="am-opt"><div><b>⏱️ 4/5 tours : moitié performance, moitié projet</b><span class="small muted">Barème ÷ 2 + projet /10 (½ point de moins toutes les ${AM_GAP} s d'écart au temps prévu).</span></div>${opt(a.toursAm, yn, 'toursAm')}</div>
+    ${E.coll ? `<div class="am-opt"><div><b>🏃 3000 m : relais réduits de ${AM_RED * 100} %</b><span class="small muted">Il court 80 % de chaque relais et marche les 20 % restants jusqu'au poste.</span></div>${opt(a.collRed, yn, 'collRed')}</div>` : ''}
+    <label class="f"><span>Remarque (facultatif)</span><input id="am-note" maxlength="160" placeholder="ex. inhalateur au bord de la piste, zone de marche : virage opposé" value="${esc(a.note)}"></label>
     <p class="small muted">Le jour d'une crise : à l'échauffement, « État » puis note entre parenthèses ; au 4/5 tours, arrêt « Raison médicale » (non noté).</p>
     <div class="row end">${CL(cid).amenag?.[sid] ? '<button class="btn danger" id="am-del">Supprimer</button><span class="grow"></span>' : ''}<button class="btn" data-close>Annuler</button><button class="btn pri" id="am-ok">Enregistrer</button></div>`, (box, close) => {
-    box.querySelectorAll('.seg[data-k] button').forEach(b => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); const sg = b.parentNode; sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); cur[sg.dataset.k] = b.dataset.v; }));
+    box.querySelectorAll('.seg[data-k] button').forEach(b => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); const sg = b.parentNode; sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); cur[sg.dataset.k] = b.dataset.v === '1'; }));
     box.querySelector('#am-del')?.addEventListener('click', () => { DB.set(P(cid, `amenag/${sid}`), null); close(); toast(`Aménagement supprimé pour ${esc(s.first)}.`); });
     box.querySelector('#am-ok').addEventListener('click', () => {
-      const wm = num(box.querySelector('#am-wm').value); const cp = E.coll ? num(box.querySelector('#am-cp').value) : null;
-      if (cp != null && (cp < 0 || cp > 4)) { toast('Points du rôle : entre 0 et 4.'); return; }
-      const v = { on: String(cur.on) === '1' || cur.on === true, why: box.querySelector('#am-why').value.trim(), warmMin: wm && wm > 0 ? wm : null, walks: +cur.walks || 0, shift: +cur.shift || 0,
-        coll: cur.coll || '', collPts: cp, note: box.querySelector('#am-note').value.trim(), at: Date.now() };
+      const v = { on: !!cur.on, why: box.querySelector('#am-why').value.trim(), walkZone: !!cur.walkZone, toursAm: !!cur.toursAm, collRed: !!cur.collRed, note: box.querySelector('#am-note').value.trim(), at: Date.now() };
       DB.set(P(cid, `amenag/${sid}`), v); close(); toast(v.on ? `Aménagement enregistré pour ${esc(s.first)}.` : `Aménagement désactivé pour ${esc(s.first)}.`);
     });
   });
@@ -3309,7 +3332,7 @@ function teamCardP(p, t, isColl) {
   const n = t.posts.length;
   return `<div class="lp-team" style="border-top:2.5mm solid ${colorHex(t.color)}"><div><b>${esc(t.name)}</b> <span class="lp-m">${subsLabel(n) || n + ' coureur'}</span></div>
     ${n ? trackSVG(n, [], isColl ? { start: 200, start3000: true } : {}) : ''}
-    <div class="lp-posts">${t.posts.map((s, i) => `<span><i>${i + 1}</i>${esc(p.sm[s].first)}</span>`).join('')}</div></div>`;
+    <div class="lp-posts">${t.posts.map((s, i) => `<span><i>${i + 1}</i>${esc(p.sm[s].first)}${amOf(S.cid, s)?.collRed && isColl ? ' 🚶' : ''}</span>`).join('')}</div>${isColl ? amCollLines(S.cid, t.posts) : ''}</div>`;
 }
 
 A.printLesson = (d) => {
@@ -3359,6 +3382,7 @@ A.printLesson = (d) => {
       <table class="lp-t"><thead><tr><th>Poste</th><th>Prénom</th>${isColl ? '<th>Position au départ</th>' : ''}</tr></thead><tbody>
       ${g.sids.map((s, i) => `<tr><td class="n">${i + 1}</td><td><b>${esc(sname(p.sm[s]))}</b></td>${isColl ? `<td>${i === 0 ? 'part avec le témoin, 200 m avant la tablette' : `à ${Math.round(i * 400 / g.sids.length)} m du départ`}</td>` : ''}</tr>`).join('')}</tbody></table>
       ${g.sids.length > 1 ? `<p class="lp-m">Relais : ${subsLabel(g.sids.length)}. Le témoin passe de poste en poste ; arrêt au 8e passage devant la tablette.</p>` : ''}
+      ${isColl ? amCollLines(S.cid, g.sids) : ''}
     </div><div style="flex:0 0 70mm">${trackSVG(g.sids.length, [], isColl ? { start: 200, start3000: true } : {})}</div></div>` : ''}
     ${toursBlock(g)}</div>`;
   const fracBox = (fg, ids) => fracBoxP(p, fg, ids);
@@ -3446,7 +3470,7 @@ function modalitesSheets(level) {
     <div><h2>5 tours · 2000 m</h2>${modBareme(level, 5)}</div></div>
     ${level === '6e' ? '<p class="small">En 6e, si tu cours le 1600 m très vite, ta note reste 13 mais l\'application te montre la note que tu aurais sur 5 tours.</p>' : ''}
     <h2>Aménagement pour raison(s) médicale(s)</h2>
-    <p class="small">Asthme d'effort, blessure, suivi médical : avec ton professeur (et l'infirmière, ta famille), on peut adapter l'évaluation sans changer l'objectif : échauffement évalué sur une durée plus courte, marches de 30 s tolérées, barème du 4/5 tours décalé${EVAL(level).coll ? ', relais plus court ou rôle de coach ou de chrono au 3000 m' : ''}. Un jour de crise, la course n'est pas notée. Dans l'espace élèves, coche « aménagement » pour l'estimer.</p>
+    <p class="small">Asthme d'effort, blessure, suivi médical : avec ton professeur (et l'infirmière, ta famille), l'évaluation est adaptée sans changer l'objectif. <b>Échauffement</b> : même durée, avec une zone de marche autorisée. <b>4 ou 5 tours</b> : moitié de la note au barème + projet sur 10 (½ point de moins toutes les ${AM_GAP} s d'écart à ton temps prévu).${EVAL(level).coll ? ` <b>3000 m</b> : à chaque relais, tu cours 80 % de la distance et tu marches les 20 % restants.` : ''} Un jour de crise, la course n'est pas notée. Dans l'espace élèves, coche « aménagement » pour l'estimer.</p>
   </div></div>`;
   let p3 = '';
   if (is3) {
@@ -3559,24 +3583,22 @@ const EL_KEY = 'chronoDF.eleve';
 function elStore() { try { return JSON.parse(localStorage.getItem(EL_KEY)) || {}; } catch (e) { return {}; } }
 function elSave(o) { try { localStorage.setItem(EL_KEY, JSON.stringify(o)); } catch (e) { } }
 const elLevel = () => { const l = S.elLvl || elStore().lvl; return LEVELS.includes(l) ? l : '3e'; };
-const EST_DEF = () => ({ sex: '', warm: [{ d: '', s: '', p: false }, { d: '', s: '', p: false }, { d: '', s: '', p: false }], tours: [{ l: 5, t: '' }, { l: 5, t: '' }], coll: '', c3: { n: 4, goal: '', t: '' }, pc: { h: '', m: '', z: '' }, goalL: 5, goalN: '', am: { on: false, wm: '', shift: '0', role: false, cp: '' } });
+const EST_DEF = () => ({ sex: '', warm: [{ d: '', s: '', p: false }, { d: '', s: '', p: false }, { d: '', s: '', p: false }], tours: [{ l: 5, t: '' }, { l: 5, t: '' }], coll: '', c3: { n: 4, goal: '', t: '' }, pc: { h: '', m: '', z: '' }, goalL: 5, goalN: '', am: { on: false } });
 function estState(lvl) { const st = elStore(); return Object.assign(EST_DEF(), st.est?.[lvl] || {}); }
 function estPut(lvl, est) { const st = elStore(); st.est = { ...(st.est || {}), [lvl]: est }; elSave(st); }
 const num = (v) => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(x) ? x : null; };
 
 /** Aménagement pour raison(s) médicale(s) côté élève : ce qu'il a décidé avec son professeur */
-const amEstTxt = (a, E) => [num(a.wm) > 0 ? `échauffement évalué sur ${frN(num(a.wm))} min` : '', +a.shift ? `barème du 4/5 tours décalé de ${a.shift} cran${+a.shift > 1 ? 's' : ''}` : '', E.coll && a.role ? 'rôle de coach ou de chrono au 3000 m' : ''].filter(Boolean);
+const amEstTxt = (a, E) => ['échauffement : même durée, zone de marche autorisée', `4/5 tours : moitié performance, moitié projet (½ point par ${AM_GAP} s d'écart)`, E.coll ? `3000 m : relais réduits de ${AM_RED * 100} %, regagnés en marchant` : ''].filter(Boolean);
 function amSection(est, E) {
   const a = { ...EST_DEF().am, ...(est.am || {}) };
-  const inpA = (k, v, ph) => `<input id="est-am-${k}" data-est="am.${k}" inputmode="decimal" value="${esc(v ?? '')}" placeholder="${ph}" style="max-width:120px">`;
-  return `<h3 class="est-h">🩺 Aménagement pour raison(s) médicale(s)</h3>
+  return `<h3 class="est-h">${HX_SVG.replace('<svg', '<svg style="width:1em;height:1em;vertical-align:-.12em"')} Aménagement pour raison(s) médicale(s)</h3>
       <label class="row small est-cb"><input type="checkbox" data-est="am.on" id="est-am-on" ${a.on ? 'checked' : ''}> J'ai un aménagement pour raison(s) médicale(s), décidé avec mon professeur (asthme d'effort, blessure…)</label>
-      ${a.on ? `<div class="est-prep">
-        <label class="f"><span>Échauffement évalué sur (min)</span>${inpA('wm', a.wm, 'ex. 12')}</label>
-        <label class="f"><span>Barème du 4/5 tours</span><select id="est-am-shift" data-est="am.shift">${[[0, 'Normal'], [1, 'Décalé d\'1 cran'], [2, 'Décalé de 2 crans'], [3, 'Décalé de 3 crans']].map(([v, l]) => `<option value="${v}" ${+a.shift === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        ${E.coll ? `<label class="row small est-cb"><input type="checkbox" data-est="am.role" id="est-am-role" ${a.role ? 'checked' : ''}> 3000 m : je suis coach ou chrono</label>${a.role ? `<label class="f"><span>Mes points de rôle /4</span>${inpA('cp', a.cp, 'ex. 3')}</label>` : ''}` : ''}
-      </div>
-      <p class="small muted">Si des marches de 30 s te sont permises à l'échauffement, ne les compte pas comme arrêt. Un jour de crise, la course n'est pas notée : ne la saisis pas.</p>` : ''}`;
+      ${a.on ? `<ul class="small am-list">
+        <li><b>Échauffement</b> : même durée que la classe ; tu peux marcher dans la zone de marche convenue sans que ça compte comme un arrêt.</li>
+        <li><b>4 ou 5 tours</b> : ta note = la moitié de ta note au barème + ton projet sur 10. Tu perds ½ point toutes les ${AM_GAP} s d'écart entre ton temps et ton <b>temps prévu</b> (en avance ou en retard) : écris ton temps prévu pour chaque course.</li>
+        ${E.coll ? `<li><b>3000 m</b> : à chaque relais, tu cours 80 % de la distance puis tu marches les 20 % restants (ex. 100 m → 80 m en courant + 20 m en marchant). Dans « Préparer mon 3000 m », choisis ton numéro de coureur pour le voir.</li>` : ''}
+      </ul>` : ''}`;
 }
 /** Calcul de la note estimée, avec les mêmes règles que le tableau de l'enseignant */
 function estCompute(lvl, est) {
@@ -3584,7 +3606,7 @@ function estCompute(lvl, est) {
   const am = est.am?.on ? est.am : null; // aménagement pour raison(s) médicale(s), décidé avec le professeur
   const warm = est.warm.map(w => {
     const d0 = num(w.d); if (!d0 || d0 <= 0) return null;
-    const d = am && num(am.wm) > 0 ? Math.min(d0, num(am.wm)) : d0;
+    const d = d0;
     const s = num(w.s); if (s == null || s >= d) return { note: 20, raw: 20, stop: false };
     const raw = Math.max(0, s) / d * 20; const note = w.p ? raw + (20 - raw) * adj / 100 : raw;
     return { note, raw, stop: true };
@@ -3594,14 +3616,14 @@ function estCompute(lvl, est) {
   const warm20 = wl.length ? avg(wl) : null;
   const tours = est.tours.map(r => {
     const t = parseT(r.t); if (t == null || !est.sex) return t == null ? null : { t, g: null };
-    return { t, g: gradeTours(lvl, est.sex, +r.l, t, am ? +am.shift || 0 : 0), nx: nextStep(lvl, est.sex, +r.l, t), l: +r.l };
+    const g0 = gradeTours(lvl, est.sex, +r.l, t);
+    return { t, g: am ? amToursGrade(g0, t, parseT(r.p)) : g0, nx: nextStep(lvl, est.sex, +r.l, t), l: +r.l };
   });
   const tg = tours.filter(x => x?.g).map(x => x.g.note);
   let tours20 = null; const tm = estToursMode(lvl, est);
   if (tg.length) { const sorted = tg.slice().sort((a, b) => b - a); tours20 = tm === 'best' ? sorted[0] : tm === 'all' ? avg(tg) : avg(sorted.slice(0, 2)); }
   let coll = null;
-  if (E.coll && am?.role) { const p = num(am.cp); if (p != null) coll = { t: null, pts: Math.max(0, Math.min(4, p)), role: true }; }
-  else if (E.coll) { const t = parseT(est.coll); if (t != null) coll = { t, pts: gradeCollectif(t) }; }
+  if (E.coll) { const t = parseT(est.coll); if (t != null) coll = { t, pts: gradeCollectif(t) }; }
   const h = num(est.pc.h) || 0, m = num(est.pc.m) || 0, z = num(est.pc.z) || 0; const n = h + m + z;
   const ps = ponctScore(h, m, z); const ponct = ps ? ps.score : null;
   const warmPts = warm20 != null ? warm20 / 20 * E.warm : null;
@@ -3618,13 +3640,14 @@ function toursRowOut(x, lvl) {
   if (!x.g) return '<span class="muted">Choisis fille ou garçon</span>';
   const proj = x.g.proj != null && lvl === '6e' ? ` <span class="small muted">(${frN(x.g.proj)} sur 5 tours)</span>` : '';
   const nx = x.nx && x.nx.g > x.g.note ? `<span class="small muted">Palier suivant : moins de <b>${fmtT(x.nx.t)}</b> (${fmtT(x.nx.t / x.l)} au tour) pour <b>${frN(x.nx.g)}</b>.</span>` : '';
-  const sw = x.l === 4 && (x.g.proj ?? x.g.note) >= SWITCH5_NOTE ? `<span class="small muted">${SWITCH5_NOTE}/20 atteint au 4 tours : passe au 5 tours !</span>` : '';
-  return `<b>${frN(x.g.note)}/20</b>${proj}${nx ? '<br>' + nx : ''}${sw ? '<br>' + sw : ''}`;
+  const sw = x.l === 4 && (x.g.perf ?? x.g.proj ?? x.g.note) >= SWITCH5_NOTE ? `<span class="small muted">${SWITCH5_NOTE}/20 atteint au 4 tours : passe au 5 tours !</span>` : '';
+  const amT = x.g.am ? `<span class="small muted">${x.g.noProj ? 'Écris ton temps prévu : sans lui, seule la note du barème compte.' : `Aménagé : ${frN(x.g.perf)}/20 ÷ 2 + projet ${frN(x.g.projPts)}/10 (écart ${x.g.gap >= 0 ? '+' : '−'}${Math.round(Math.abs(x.g.gap))} s)`}</span>` : '';
+  return `<b>${frN(x.g.note)}/20</b>${proj}${amT ? '<br>' + amT : ''}${nx ? '<br>' + nx : ''}${sw ? '<br>' + sw : ''}`;
 }
 function estResult(lvl, r) {
   const E = r.E; const line = (lbl, pts, max, info, cls) => `<tr class="${cls || ''}"><td>${lbl}${info ? `<br><span class="small muted">${info}</span>` : ''}</td><td class="n">${pts != null ? `<b>${fr2(pts)}</b>` : '<span class="muted">–</span>'} / ${max}</td></tr>`;
   const bonus3 = E.ponctBonus;
-  return `${r.am ? '<p class="small"><span class="pill info">🩺 Aménagement pour raison(s) médicale(s)</span> pris en compte dans cette estimation.</p>' : ''}<div class="tw"><table class="est-t"><tbody>
+  return `${r.am ? `<p class="small"><span class="pill info"><span class="hx">${HX_SVG}</span> Aménagement pour raison(s) médicale(s)</span> pris en compte dans cette estimation.</p>` : ''}<div class="tw"><table class="est-t"><tbody>
     ${line('Échauffement', r.warmPts, E.warm, r.warm20 != null ? `moyenne ${fr2(r.warm20)}/20${r.cfg.warmMode === 'dropWorst' && r.warmN >= 2 ? ', sans le moins bon' : ''}` : 'à compléter', 'gA')}
     ${E.coll ? line('3000 m collectif', r.coll?.pts ?? null, E.coll, r.coll ? `temps de l'équipe ${fmtT(r.coll.t)}` : 'à compléter', 'gB') : ''}
     ${line('4 ou 5 tours', r.toursPts, E.tours, r.tours20 != null ? `${fr2(r.tours20)}/20 (${MOD_TXT.tours[r.tm].replace(/<\/?b>/g, '')})` : 'à compléter', 'gC')}
@@ -3694,6 +3717,7 @@ ${E.coll ? c3Section(est) : ''}
         <span class="est-n">${i + 1}</span>
         <label class="f"><span>Distance</span><select id="est-tours-${i}-l" data-est="tours.${i}.l"><option value="4" ${+t.l === 4 ? 'selected' : ''}>4 tours</option><option value="5" ${+t.l !== 4 ? 'selected' : ''}>5 tours</option></select></label>
         <label class="f"><span>Mon temps</span>${inp(`tours.${i}.t`, t.t, '8\'30')}</label>
+        ${est.am?.on ? `<label class="f"><span>Temps prévu</span>${inp(`tours.${i}.p`, t.p, '8\'40')}</label>` : ''}
         <span class="est-o wide" id="est-to-${i}">${toursRowOut(r.tours[i], lvl)}</span>
         <button class="btn sm ghost" data-a="estDel" data-k="tours" data-i="${i}" aria-label="Retirer">✕</button></div>`).join('')}</div>
       <div class="row"><button class="btn sm" data-a="estAdd" data-k="tours">+ Ajouter une course</button></div>
@@ -3730,7 +3754,7 @@ function estSet(path, val) {
 document.addEventListener('input', (e) => {
   const el = e.target.closest?.('[data-est]'); if (!el || S.v !== 'eleves') return;
   estSet(el.dataset.est, el.type === 'checkbox' ? el.checked : el.value);
-  if (/^am\.(on|role)$/.test(el.dataset.est)) render(); else estRefresh();
+  if (el.dataset.est === 'am.on') render(); else estRefresh();
 });
 A.elLvl = (d) => { const st = elStore(); st.lvl = d.val; elSave(st); go('eleves', { elLvl: d.val }); };
 A.estToursMode = (d) => { estSet('toursMode', d.val); render(); };
@@ -3777,19 +3801,19 @@ function c3Legs(n) {
   }
   return legs;
 }
-function c3Plan(n, T) {
-  const legs = c3Legs(n); const per = Array.from({ length: n }, (_, k) => ({ r: k + 1, nb: 0, dist: 0, legs: [] }));
+function c3Plan(n, T, am = 0) {
+  const legs = c3Legs(n); const per = Array.from({ length: n }, (_, k) => ({ r: k + 1, nb: 0, dist: 0, legs: [], am: k + 1 === am }));
   for (const l of legs) { const p = per[l.r - 1]; p.nb++; p.dist += l.d; p.legs.push(l.d); }
   const v = T ? 3000 / T : null; // m/s
-  for (const p of per) { p.restAvg = v ? (400 - p.dist / p.nb) / v : null; }
+  for (const p of per) { p.restAvg = v ? (400 - p.dist / p.nb) / v : null; p.walk = p.am ? p.dist * AM_RED : 0; }
   return { legs, per, v };
 }
 function c3Target(est) { const c = est.c3 || {}; const t = parseT(c.t); return t != null ? t : num(c.goal); }
 function c3Out(est) {
-  const c = est.c3 || {}; const n = +c.n || 4; const T = c3Target(est); const pl = c3Plan(n, T);
+  const c = est.c3 || {}; const n = +c.n || 4; const T = c3Target(est); const am = Math.min(+c.am || 0, n); const pl = c3Plan(n, T, am);
   const posts = c3Posts(n); const segs = [...new Set(pl.legs.slice(0, posts.length).map(l => l.d))];
   const tab = `<div class="tw"><table class="est-t"><thead><tr><th>Coureur</th><th class="n">Relais</th><th class="n">Distance</th>${T ? '<th class="n">Temps de course</th><th class="n">Repos entre 2 relais</th>' : ''}</tr></thead><tbody>
-    ${pl.per.map(p => `<tr><td><span class="c3-dot">${p.r}</span> ${p.r === 1 ? 'au départ, avec le témoin' : p.r === n ? 'au départ, prend le témoin' : `au poste ${p.r}`}</td><td class="n">${p.nb}</td><td class="n">${p.dist} m</td>${T ? `<td class="n">${fmtT(p.dist / pl.v)}</td><td class="n">≈ ${fmtT(p.restAvg)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+    ${pl.per.map(p => `<tr><td><span class="c3-dot ${p.am ? 'am' : ''}">${p.r}</span> ${p.r === 1 ? 'au départ, avec le témoin' : p.r === n ? 'au départ, prend le témoin' : `au poste ${p.r}`}${p.am ? ` <b>🚶 aménagé</b>` : ''}</td><td class="n">${p.nb}</td><td class="n">${p.dist} m${p.am ? `<br><span class="small">dont ${Math.round(p.walk)} m en marchant</span>` : ''}</td>${T ? `<td class="n">${fmtT(p.dist / pl.v)}</td><td class="n">≈ ${fmtT(p.restAvg)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
   const pace = T ? `<div class="c3-k">
       <div><span class="label">Temps de l'équipe</span><b>${fmtT(T)}</b><span>${frN(gradeCollectif(T))}/4 pts · ${fr(kmh(3000, T))} km/h</span></div>
       <div><span class="label">Sur 100 m</span><b>${fmtT(T / 30, true)}</b><span>à tenir à chaque relais de 100 m</span></div>
@@ -3797,7 +3821,7 @@ function c3Out(est) {
       <div><span class="label">Par tour (400 m)</span><b>${fmtT(T / 7.5, true)}</b><span>entre 2 passages du témoin à la tablette</span></div>
     </div>` : '<p class="muted">Choisis un objectif ou écris un temps visé pour l\'équipe.</p>';
   return `${pace}
-    <p class="small">Avec <b>${n} coureurs</b> : ${posts.length} postes, relais de ${segs.map(d => d + ' m').join(' / ')}. Chacun court environ ${Math.round(3000 / n / 50) * 50} m en ${Math.floor(pl.legs.length / n)} à ${Math.ceil(pl.legs.length / n)} relais (${pl.legs.length} relais en tout).</p>${tab}`;
+    <p class="small">Avec <b>${n} coureurs</b> : ${posts.length} postes, relais de ${segs.map(d => d + ' m').join(' / ')}. Chacun court environ ${Math.round(3000 / n / 50) * 50} m en ${Math.floor(pl.legs.length / n)} à ${Math.ceil(pl.legs.length / n)} relais (${pl.legs.length} relais en tout).</p>${am ? `<p class="small am-coll">🚶 <b>Coureur ${am} aménagé</b> : à chaque relais, il court ${100 - AM_RED * 100} % de la distance puis marche les ${AM_RED * 100} % restants jusqu'au poste (${segs.map(d => amLegTxt(d)).join(' ; ')}).</p>` : ''}${tab}`;
 }
 function c3Section(est) {
   const c = est.c3 || {}; const n = +c.n || 4; const steps = collSteps();
@@ -3805,6 +3829,7 @@ function c3Section(est) {
     <div class="c3-wrap"><div class="c3-l">
       <div class="est-prep">
         <div class="f"><span>Élèves dans mon équipe</span>${seg(n, [3, 4, 5, 6].map(k => [k, k]), 'c3N')}</div>
+        <div class="f"><span>🚶 Coureur aménagé (raison médicale)</span>${seg(Math.min(+c.am || 0, n), [[0, 'Aucun'], ...Array.from({ length: n }, (_, k) => [k + 1, 'n°' + (k + 1)])], 'c3Am')}</div>
         <label class="f"><span>Objectif</span><select id="est-c3-goal" data-est="c3.goal"><option value="">Choisir…</option>
           <option value="${RECORD}" ${num(c.goal) === RECORD ? 'selected' : ''}>Record de France · ${fmtT(RECORD, true)}</option>
           ${steps.map(([t, p], i) => `<option value="${t}" ${num(c.goal) === t ? 'selected' : ''}>${frN(i === 0 ? p : steps[i - 1][1])} pts · moins de ${fmtT(t)}</option>`).join('')}</select></label>
@@ -3850,21 +3875,23 @@ function c3Draw(m) {
   // décalage des coureurs qui attendent au même poste
   const seen = {}; let html = '';
   for (let r = 1; r <= n; r++) {
-    const run = r === L.r && !fin; const key = Math.round(pos[r]); const off = run ? 0 : (seen[key] = (seen[key] || 0) + 1) - 1;
+    const run = r === L.r && !fin; const isAm = r === C3.am; const walk = run && isAm && m - L.at > L.d * (1 - AM_RED); const key = Math.round(pos[r]); const off = run ? 0 : (seen[key] = (seen[key] || 0) + 1) - 1;
     const q = c3Pt(path, pos[r]); const dy = q.y > 85 ? -1 : 1; const y = q.y + (run ? 0 : dy * (12 + off * 13));
-    html += `<g class="${run ? 'c3-run' : ''}"><circle cx="${q.x}" cy="${y}" r="${run ? 8 : 7}" fill="${run ? 'var(--brand)' : '#fff'}" stroke="var(--ink)" stroke-width="1.5"/><text x="${q.x}" y="${y + 3.5}" text-anchor="middle" class="c3-num">${r}</text></g>`;
+    html += `<g class="${run ? 'c3-run' : ''}"><circle cx="${q.x}" cy="${y}" r="${run ? 8 : 7}" fill="${walk ? '#0FA34B' : run ? 'var(--brand)' : '#fff'}" stroke="${isAm ? '#0FA34B' : 'var(--ink)'}" stroke-width="${isAm ? 2.5 : 1.5}"/>${walk ? `<text x="${q.x}" y="${y - 11}" text-anchor="middle" class="c3-lab">🚶 marche</text>` : ''}<text x="${q.x}" y="${y + 3.5}" text-anchor="middle" class="c3-num">${r}</text></g>`;
   }
   document.getElementById('c3-runners').innerHTML = html;
   const passes = m < 200 ? 0 : Math.min(8, 1 + Math.floor((m - 200 + 1e-6) / 400));
   document.getElementById('c3-dist').textContent = `${Math.round(m)} m`;
   document.getElementById('c3-pass').textContent = fin ? 'Arrivée : 8e passage, 3000 m !' : `Passages à la tablette : ${passes}/8`;
   const info = document.getElementById('c3-info'); const T = c3Target(estState(elLevel()));
-  if (info && (C3.run || m > 0)) info.innerHTML = fin ? `Arrivée ! ${legs.length} relais en tout.` : `Relais ${cur + 1}/${legs.length} : le coureur <b>${L.r}</b> court <b>${L.d} m</b>${T ? ` en <b>${fmtT(L.d * T / 3000, true)}</b>` : ''} ${L.to === posts[0] ? 'jusqu\'au départ' : posts.includes(L.to) ? 'jusqu\'au poste ' + (posts.indexOf(L.to) + 1) + (L.to === 0 ? ' (tablette)' : '') : 'jusqu\'à la tablette'}${L.at + L.d >= 3000 ? ' : c\'est l\'arrivée !' : ', puis y reste.'}`;
+  const amL = L.r === C3.am && !fin ? ` <b>🚶 Aménagé : ${Math.round(L.d * (1 - AM_RED))} m en courant puis ${Math.round(L.d * AM_RED)} m en marchant.</b>` : '';
+  if (info && (C3.run || m > 0)) info.innerHTML = fin ? `Arrivée ! ${legs.length} relais en tout.` : `Relais ${cur + 1}/${legs.length} : le coureur <b>${L.r}</b> court <b>${L.d} m</b>${T ? ` en <b>${fmtT(L.d * T / 3000, true)}</b>` : ''} ${L.to === posts[0] ? 'jusqu\'au départ' : posts.includes(L.to) ? 'jusqu\'au poste ' + (posts.indexOf(L.to) + 1) + (L.to === 0 ? ' (tablette)' : '') : 'jusqu\'à la tablette'}${L.at + L.d >= 3000 ? ' : c\'est l\'arrivée !' : ', puis y reste.'}` + amL;
   return !fin;
 }
 function c3Loop(ts) {
   if (!C3.run) return; const dt = C3.last ? Math.min(0.1, (ts - C3.last) / 1000) : 0; C3.last = ts;
-  C3.m = Math.min(3000, C3.m + dt * 80 * C3.speed); // 80 m par seconde d'animation : 1 tour en 5 s
+  const lg = c3Legs(C3.n).find(l => C3.m < l.at + l.d - 1e-6); const slow = lg && lg.r === C3.am && C3.m - lg.at > lg.d * (1 - AM_RED) ? 0.35 : 1; // le coureur aménagé marche : plus lent
+  C3.m = Math.min(3000, C3.m + dt * 80 * C3.speed * slow); // 80 m par seconde d'animation : 1 tour en 5 s
   const more = c3Draw(C3.m); if (!more || C3.m >= 3000) { C3.run = false; c3Btn(); return; }
   C3.raf = requestAnimationFrame(c3Loop);
 }
@@ -3872,10 +3899,11 @@ function c3Btn() { const b = document.getElementById('c3-play'); if (b) b.textCo
 A.c3Play = () => { if (C3.run) { C3.run = false; cancelAnimationFrame(C3.raf); c3Btn(); return; } if (C3.m >= 3000) C3.m = 0; C3.run = true; C3.last = 0; c3Btn(); C3.raf = requestAnimationFrame(c3Loop); };
 A.c3Reset = () => { C3.run = false; cancelAnimationFrame(C3.raf); C3.m = 0; c3Draw(0); c3Btn(); };
 A.c3Speed = (d, el) => { C3.speed = C3.speed === 1 ? 2 : C3.speed === 2 ? 4 : C3.speed === 4 ? 0.5 : 1; el.textContent = 'Vitesse ×' + String(C3.speed).replace('.', ','); };
+A.c3Am = (d) => { const lvl = elLevel(); const est = estState(lvl); est.c3 = { ...(est.c3 || {}), am: +d.val }; estPut(lvl, est); render(); };
 A.c3N = (d) => { const lvl = elLevel(); const est = estState(lvl); est.c3 = { ...(est.c3 || {}), n: +d.val }; estPut(lvl, est); C3.run = false; cancelAnimationFrame(C3.raf); C3.m = 0; render(); };
 /* Après chaque rendu de l'espace élèves : redessiner le schéma (l'animation continue) */
 const _render0 = render;
-render = function () { _render0(); if (S.v === 'eleves' && document.getElementById('c3-track')) { C3.n = +(estState(elLevel()).c3?.n || 4); c3Draw(C3.m); c3Btn(); } };
+render = function () { _render0(); if (S.v === 'eleves' && document.getElementById('c3-track')) { const c = estState(elLevel()).c3 || {}; C3.n = +(c.n || 4); C3.am = Math.min(+c.am || 0, C3.n); c3Draw(C3.m); c3Btn(); } };
 
 /* ---------- Impression de la page d'auto-évaluation ---------- */
 A.estPrint = () => {
@@ -3891,7 +3919,7 @@ A.estPrint = () => {
     <div class="band"><b>Demi-fond · ${esc(lvl)} · Mon auto-évaluation</b><span>${new Date().toLocaleDateString('fr-FR')}</span></div>
     <p>Prénom : ........................................ Classe : ............ ${est.sex ? (est.sex === 'F' ? '· Fille' : '· Garçon') : ''}</p>
     ${goal}${c3}
-    ${r.am ? `<p><b>🩺 Aménagement pour raison(s) médicale(s)</b>${amEstTxt(r.am, E).length ? ' : ' + amEstTxt(r.am, E).join(' ; ') : ''}.</p>` : ''}
+    ${r.am ? `<p><b>✚ Aménagement pour raison(s) médicale(s)</b>${amEstTxt(r.am, E).length ? ' : ' + amEstTxt(r.am, E).join(' ; ') : ''}.</p>` : ''}
     <div class="cols"><div><h2>Mes performances</h2>
       <table class="mod-b est-pt"><tbody>${warm || row('Échauffements', '–')}${E.coll ? row(r.coll?.role ? '3000 m : rôle de coach ou de chrono' : '3000 m de mon équipe', r.coll ? `${r.coll.role ? '' : fmtT(r.coll.t) + ' · '}${frN(r.coll.pts)}/4` : '–') : ''}${tours || row('4 ou 5 tours', '–')}${r.n ? row(`Fractionné : ${h} à l'heure, ${m} entre 10 et 20 s, ${z} à plus de 20 s`, r.ps.margin ? 'tous les points (marge)' : `${fr(r.ponct * 100, 0)} %`) : row('Fractionné', '–')}</tbody></table></div>
     <div><h2>Ma note estimée</h2>
