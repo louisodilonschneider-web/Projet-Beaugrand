@@ -751,6 +751,10 @@ function minimizeStudents() {
   if (Object.keys(upd).length) DB.update('', upd);
   return Object.keys(upd).length;
 }
+/** Nom affiché d'une leçon : son nom choisi par l'enseignant, sinon « Leçon N » */
+const lessonName = (l) => l?.name ? esc(l.name) : `Leçon ${l?.num ?? ''}`;
+/** Étiquette courte (tableaux, graphiques) : L3, ou L3 · nom */
+const lessonTag = (l) => `L${l?.num ?? '?'}${l?.name ? ' · ' + esc(l.name) : ''}`;
 function lessonsOf(cid) {
   return Object.entries(CL(cid).lessons || {}).map(([id, l]) => ({ id, ...l })).sort((a, b) => (a.num - b.num) || String(a.date).localeCompare(String(b.date)));
 }
@@ -1411,7 +1415,7 @@ function classLessons(cid) {
   const rows = ls.map(l => {
     const ws = warmStatsLesson(cid, l.id); const sp = classSpeedLesson(cid, l.id); const pres = presentOf(cid, l.id).length;
     return `<button class="card ccard" data-a="go" data-v="lesson" data-lid="${l.id}">
-      <div class="row"><span class="nm">Leçon ${l.num}</span><span class="muted">${dateFr(l.date)}</span></div>
+      <div class="row"><span class="nm">${lessonName(l)}</span><span class="muted">${l.name ? `Leçon ${l.num} · ` : ''}${dateFr(l.date)}</span></div>
       <div class="row">${Object.keys(l.acts || {}).map(a => `<span class="pill">${ACTS[a]?.short || a}</span>`).join('')}</div>
       <div class="muted small">${pres}/${st.length} présents${ws ? ` · échauffement ${Math.round(ws.dur / 60)}' : ${fr(ws.pct, 0)} % sans arrêt` : ''}${sp ? ` · ${fr(sp.v)} km/h (${settings().rate80} %)` : ''}</div>
     </button>`;
@@ -1593,7 +1597,7 @@ VIEWS.lesson = () => {
   };
   const others = actsFor(info.level).filter(a => !acts.includes(a));
   return {
-    title: `Leçon ${l.num} · ${dateFr(l.date)}`, sub: `${esc(info.name)} · ${cnt.P} présents, ${cnt.A} absents, ${cnt.I} inaptes`,
+    title: `${lessonName(l)} · ${dateFr(l.date)}`, sub: `${l.name ? `Leçon ${l.num} · ` : ''}${esc(info.name)} · ${cnt.P} présents, ${cnt.A} absents, ${cnt.I} inaptes`,
     body: `
     <section class="sec">
       <div class="sec-h"><h2>Appel</h2><div class="row"><span class="pill ok">${cnt.P} présents</span><span class="pill">${cnt.A} absents</span><span class="pill warn">${cnt.I} inaptes</span></div></div>
@@ -1607,7 +1611,7 @@ VIEWS.lesson = () => {
     <section class="sec"><div class="sec-h"><h2>Imprimer</h2></div><div class="row">
       <button class="btn" data-a="printLesson" data-k="teacher">Fiche enseignant (A4)</button>
       <button class="btn" data-a="printLesson" data-k="groups">Fiches des groupes (demi-A4 paysage, recto-verso)</button></div></section>
-    <div class="row"><button class="btn danger sm" data-a="delLesson">Supprimer la leçon</button></div>`
+    <div class="row"><button class="btn sm" data-a="renLesson">✏️ Renommer la leçon</button><button class="btn danger sm" data-a="delLesson">Supprimer la leçon</button></div>`
   };
 };
 A.att = (d) => {
@@ -1615,6 +1619,19 @@ A.att = (d) => {
   DB.set(P(S.cid, `attendance/${S.lid}/${d.sid}`), nx);
 };
 A.addAct = (d) => DB.set(P(S.cid, `lessons/${S.lid}/acts/${d.act}`), true);
+/** Renommer une leçon (vide = « Leçon N ») */
+A.renLesson = () => {
+  const l = CL(S.cid).lessons?.[S.lid]; if (!l) return;
+  modal(`<h2>Renommer la leçon</h2><p class="muted">Leçon ${l.num} · ${dateFr(l.date)}</p>
+    <label class="f"><span>Nom de la leçon</span><input id="ln-name" maxlength="60" value="${esc(l.name || '')}" placeholder="Leçon ${l.num}"></label>
+    <p class="small muted">Laisse vide pour revenir à « Leçon ${l.num} ». Le numéro de la leçon ne change pas.</p>
+    <div class="row end"><button class="btn" data-close>Annuler</button><button class="btn pri" id="ln-ok">Enregistrer</button></div>`, (box, close) => {
+    const inp = box.querySelector('#ln-name'); inp.focus(); inp.select();
+    const save = () => { const v = inp.value.trim().slice(0, 60); DB.set(P(S.cid, `lessons/${S.lid}/name`), v || null); close(); toast(v ? `Leçon renommée : ${esc(v)}` : `Nom remis à « Leçon ${l.num} »`); };
+    box.querySelector('#ln-ok').addEventListener('click', save);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
+  });
+};
 A.delLesson = async () => {
   if (!await ask('Supprimer cette leçon ?', 'L\'appel, l\'échauffement, les courses et le fractionné de cette leçon seront effacés.', 'Supprimer', true)) return;
   const c = CL(S.cid); const upd = { ['lessons/' + S.lid]: null, ['attendance/' + S.lid]: null, };
@@ -1812,7 +1829,7 @@ function compareLessons(cid, act) {
     const rs = racesOf(cid, l.id, type).filter(r => r.startedAt); if (!rs.length) return;
     const byLap = [];
     for (const r of rs) for (const u of Object.keys(r.units)) { const x = unitRes(cid, r, u); if (!x.finished) continue; x.speeds.forEach((v, i) => (byLap[i] = byLap[i] || []).push(v)); if (x.segs.length > maxN) { maxN = x.segs.length; let c = 0; xs = x.segs.map(sg => (c += sg) + ' m'); } }
-    if (byLap.length) series.push({ name: `L${l.num} · ${dateFr(l.date)}`, pts: byLap.map(a => avg(a)) });
+    if (byLap.length) series.push({ name: `${lessonTag(l)} · ${dateFr(l.date)}`, pts: byLap.map(a => avg(a)) });
   });
   if (type === 'tours' && !xs.length) xs = [];
   if (type === 'tours') xs = Array.from({ length: maxN }, (_, i) => 'Tour ' + (i + 1));
@@ -1833,7 +1850,7 @@ VIEWS.warm = () => {
   const cid = S.cid, lid = WK(); const l = CL(cid).lessons?.[S.lid]; if (!l) return VIEWS.class();
   const w = warmOf(cid, lid); const pres = presentOf(cid, S.lid); const no = warmNo(lid); const redo = no > 1;
   const planned = redo ? (S.wdur || l.warmMin || 10) : (l.warmMin || 10); const lvl = CL(cid).info.level; const pts = EVAL(lvl).warm;
-  const head = { title: `Échauffement${redo ? ` n°${no}` : ''} · Leçon ${l.num}`, sub: `${esc(CL(cid).info.name)} · ${pres.length} présents` };
+  const head = { title: `Échauffement${redo ? ` n°${no}` : ''} · ${lessonName(l)}`, sub: `${esc(CL(cid).info.name)} · ${pres.length} présents` };
   const started = !!w?.startedAt; const ended = warmEnded(w);
   if (!ended) {
     if (started) { clearTimeout(warmEndTimer); warmEndTimer = setTimeout(render, Math.max(0, w.startedAt + w.dur * 1000 - Date.now()) + 300); }
@@ -1959,7 +1976,7 @@ A.warmRedo = () => {
   const ks = warmKeys(cid, lid).filter(k => warmOf(cid, k)?.startedAt);
   const last = ks.length ? warmOf(cid, ks[ks.length - 1]) : null; const lastMin = last ? Math.round(last.dur / 60) : (l.warmMin || 10);
   const next = warmNextKey(cid, lid);
-  modal(`<h2>Refaire un échauffement</h2><p class="muted">Leçon ${l.num} · ce sera l'échauffement n°${warmNo(next)}. Les échauffements déjà faits restent enregistrés.</p>
+  modal(`<h2>Refaire un échauffement</h2><p class="muted">${lessonName(l)} · ce sera l'échauffement n°${warmNo(next)}. Les échauffements déjà faits restent enregistrés.</p>
     <label class="f"><span>Durée (min)</span><input id="wr-dur" type="number" min="1" max="40" value="${lastMin}"></label>
     <p class="small muted">Même durée (${lastMin} min) ou une autre. Chaque échauffement terminé donne une note ; dans son bilan, tu peux choisir de ne pas le compter dans l'évaluation.</p>
     <div class="row end"><button class="btn" data-close>Annuler</button><button class="btn pri" id="wr-ok">Préparer l'échauffement n°${warmNo(next)}</button></div>`, (box, close) => {
@@ -2054,7 +2071,7 @@ TICK.since = (d) => { if (!d.t) return null; return fmtT((Date.now() - +d.t) / 1
 VIEWS.race = () => {
   const cid = S.cid; const r = raceOf(cid, S.rid); if (!r) return VIEWS.lesson();
   S.lid = r.lid; const l = CL(cid).lessons?.[r.lid] || {};
-  const head = { title: `${esc(r.label)}${r.type === 'l1' ? ` · course ${r.step + 1}/7` : ''}`, sub: `${esc(CL(cid).info.name)} · Leçon ${l.num || ''}` };
+  const head = { title: `${esc(r.label)}${r.type === 'l1' ? ` · course ${r.step + 1}/7` : ''}`, sub: `${esc(CL(cid).info.name)} · ${lessonName(l)}` };
   if (!r.startedAt && !r.ready) return { ...head, body: raceSetup(cid, r) };
   if (!r.endedAt) return { ...head, body: raceLive(cid, r) };
   return { ...head, body: raceResults(cid, r) };
@@ -2437,7 +2454,7 @@ VIEWS.frac = () => {
   const cid = S.cid; const fs = fracOf(cid, S.fsid); if (!fs) return VIEWS.lesson();
   S.lid = fs.lid; const l = CL(cid).lessons?.[fs.lid] || {};
   const started = Object.values(fs.groups).some(g => g.startedAt);
-  const head = { title: `${esc(fs.name || 'Fractionné')} · Leçon ${l.num || ''}`, sub: `${esc(CL(cid).info.name)} · ${Object.keys(fs.groups).length} groupes` };
+  const head = { title: `${esc(fs.name || 'Fractionné')} · ${lessonName(l)}`, sub: `${esc(CL(cid).info.name)} · ${Object.keys(fs.groups).length} groupes` };
   if (fs.ended) return { ...head, body: fracRecap(cid, fs) };
   if (!started && !fs.ready) return { ...head, body: fracSetup(cid, fs) };
   return { ...head, body: fracLive(cid, fs) };
@@ -2649,7 +2666,7 @@ A.fracPrint = (d) => {
   if (d.k === 'groups') {
     const halves = gs.map(([gid, g]) => {
       const sched = fracSched(g);
-      return `<div class="half"><div class="band"><b>${esc(g.name)} · ${esc(g.color)}</b><span>${esc(info.name)} · Leçon ${l.num || ''} · ${esc(fs.name || 'Fractionné')}</span></div>
+      return `<div class="half"><div class="band"><b>${esc(g.name)} · ${esc(g.color)}</b><span>${esc(info.name)} · ${lessonName(l)} · ${esc(fs.name || 'Fractionné')}</span></div>
         <div class="cols"><div><h2>${g.reps} × ${g.dist} m</h2>
           <p><b>Allure :</b> ${fmtT(repSec(g), true)} par ${g.dist} m, soit ${fr(repSpeed(g))} km/h</p>
           <p><b>Récupération :</b> ${fmtT(g.rest || 0)} ${g.restType === 'active' ? 'active (trottiner)' : 'passive (marcher, rester sur place)'}</p>
@@ -2660,7 +2677,7 @@ A.fracPrint = (d) => {
     });
     for (let i = 0; i < halves.length; i += 2) html += `<div class="sheet">${halves[i]}${halves[i + 1] || ''}</div>`;
   } else {
-    html = `<div class="sheet"><div class="page"><div class="band"><b>Synthèse enseignant · ${esc(fs.name || 'Fractionné')}</b><span>${esc(info.name)} · Leçon ${l.num || ''} · ${dateFr(l.date)}</span></div>
+    html = `<div class="sheet"><div class="page"><div class="band"><b>Synthèse enseignant · ${esc(fs.name || 'Fractionné')}</b><span>${esc(info.name)} · ${lessonName(l)} · ${dateFr(l.date)}</span></div>
       <table><thead><tr><th>Groupe</th><th>Travail</th><th>Durée</th><th>Élèves</th><th>Départ</th><th>Arrivée</th></tr></thead><tbody>
       ${gs.map(([, g]) => `<tr><td><b>${esc(g.name)}</b><br>${esc(g.color)}</td><td>${planLine(g)}</td><td>${fmtT(groupDuration(g))}</td><td class="small">${memOf(g).map(s => esc(sname(sm[s]))).join(', ')}</td><td><span class="box"></span></td><td><span class="box"></span></td></tr>`).join('')}</tbody></table>
       ${gs.map(([, g]) => { const sch = fracSched(g); return `<div><b>${esc(g.name)}</b> · passages prévus : ${sch.map((s, i) => `${i + 1}) ${fmtT(s.e)}`).join(' · ')}</div>
@@ -2846,7 +2863,7 @@ VIEWS.student = () => {
     </section>
     <section class="sec"><h2>4 ou 5 tours</h2>
       ${tours.length ? `<div class="tw"><table><thead><tr><th>Leçon</th><th class="n">Tours</th><th class="n">Temps</th><th class="n">km/h</th><th class="n">Note</th><th class="n">Estimation</th><th>Vitesse par tour</th></tr></thead><tbody>
-      ${tours.map(t => `<tr><td>L${t.lesson?.num ?? '?'} · ${dateFr(t.date)}</td><td class="n">${t.laps}</td><td class="n"><b>${t.res.finished ? fmtT(t.res.time, true) : t.res.abandon ? reason(t.res.abandon.reason)[1] + ' arrêt' : '–'}</b></td><td class="n">${fr(t.res.speed)}</td><td class="n">${t.grade ? frN(t.grade.note) + (t.grade.proj ? ` (≈${frN(t.grade.proj)})` : '') : '–'}</td><td class="n">${t.unit.est ? fmtT(t.unit.est) : '–'}</td><td class="small tabnum">${t.res.speeds.map(v => fr(v)).join(' · ')}</td></tr>`).join('')}</tbody></table></div>
+      ${tours.map(t => `<tr><td>${lessonTag(t.lesson)} · ${dateFr(t.date)}</td><td class="n">${t.laps}</td><td class="n"><b>${t.res.finished ? fmtT(t.res.time, true) : t.res.abandon ? reason(t.res.abandon.reason)[1] + ' arrêt' : '–'}</b></td><td class="n">${fr(t.res.speed)}</td><td class="n">${t.grade ? frN(t.grade.note) + (t.grade.proj ? ` (≈${frN(t.grade.proj)})` : '') : '–'}</td><td class="n">${t.unit.est ? fmtT(t.unit.est) : '–'}</td><td class="small tabnum">${t.res.speeds.map(v => fr(v)).join(' · ')}</td></tr>`).join('')}</tbody></table></div>
       <div class="grid"><div class="card"><h3>Évolution de la note</h3>${lineChart({ series: [{ name: 'Note /20', pts: fin.map(t => t.grade.note) }], xs: fin.map(t => `L${t.lesson?.num ?? ''}`), yLabel: '/20', yfmt: (v) => fr(v, 0), height: 200 })}</div>
       <div class="card"><h3>Mes courses comparées : vitesse par tour</h3>${fin.length ? lineChart({ series: fin.map((t, k) => ({ name: `L${t.lesson?.num ?? ''} · ${t.laps} tours`, pts: [...t.res.speeds, ...Array(Math.max(0, 5 - t.res.speeds.length)).fill(null)], width: k === fin.length - 1 ? 3.5 : 2 })), xs: ['T1', 'T2', 'T3', 'T4', 'T5'].slice(0, Math.max(...fin.map(t => t.laps))), yLabel: 'km/h', height: 200 }) : empty('—')}</div></div>` : empty('Aucune course de 4 ou 5 tours.')}
     </section>
@@ -2893,7 +2910,7 @@ function classStats(cid) {
   <section class="card soft"><h3>Le relais de la classe depuis Villemomble</h3><p>En mettant bout à bout toutes les distances des ${st.length} élèves, la classe ${city.reached ? `a atteint <b>${esc(city.reached.n)}</b> (${fr(city.reached.km, 0)} km à vol d'oiseau)` : 'n\'a pas encore quitté Villemomble'}${city.next ? ` ; prochaine étape : ${esc(city.next.n)}, encore ${fr(city.toNext, 1)} km` : ''}.</p></section>
   <section class="sec"><div class="sec-h"><h2>Par leçon</h2><span class="muted small">Vitesse moyenne : les ${rate} % meilleurs élèves de la leçon, pour ne pas pénaliser la classe à cause de ceux qui détournent la tâche.</span></div>
   ${per.length ? `<div class="tw"><table><thead><tr><th>Leçon</th><th class="n">Présents</th><th class="n">Échauf.</th><th class="n">Sans arrêt</th><th class="n">km/h (${rate} %)</th><th class="n">Distance classe</th><th class="n">Par élève présent</th></tr></thead><tbody>
-  ${per.map(x => `<tr class="click" data-a="go" data-v="lesson" data-lid="${x.l.id}"><td>L${x.l.num} · ${dateFr(x.l.date)}</td><td class="n">${x.pres}/${st.length}</td><td class="n">${x.w ? Math.round(x.w.dur / 60) + ' min' : '–'}</td><td class="n">${x.w ? `${x.w.ok}/${x.w.n} · <b>${fr(x.w.pct, 0)} %</b>` : '–'}</td><td class="n">${x.sp ? `<b>${fr(x.sp.v)}</b>${x.sp.kind === 'relais' ? ' <span class="small muted">relais</span>' : ''}` : '–'}</td><td class="n">${km(x.d.m)}</td><td class="n">${x.d.perStudent ? km(x.d.perStudent) : '–'}</td></tr>`).join('')}
+  ${per.map(x => `<tr class="click" data-a="go" data-v="lesson" data-lid="${x.l.id}"><td>${lessonTag(x.l)} · ${dateFr(x.l.date)}</td><td class="n">${x.pres}/${st.length}</td><td class="n">${x.w ? Math.round(x.w.dur / 60) + ' min' : '–'}</td><td class="n">${x.w ? `${x.w.ok}/${x.w.n} · <b>${fr(x.w.pct, 0)} %</b>` : '–'}</td><td class="n">${x.sp ? `<b>${fr(x.sp.v)}</b>${x.sp.kind === 'relais' ? ' <span class="small muted">relais</span>' : ''}` : '–'}</td><td class="n">${km(x.d.m)}</td><td class="n">${x.d.perStudent ? km(x.d.perStudent) : '–'}</td></tr>`).join('')}
   <tr><td><b>Séquence</b></td><td></td><td></td><td class="n"><b>${wN ? fr(wOk / wN * 100, 0) + ' %' : '–'}</b></td><td></td><td class="n"><b>${km(totalM)}</b></td><td class="n">${st.length ? km(totalM / st.length) : '–'}</td></tr></tbody></table></div>` : empty('Aucune leçon.')}</section>
   ${per.length > 1 ? `<div class="grid"><div class="card"><h3>Vitesse moyenne par leçon (km/h)</h3>${lineChart({ series: [{ name: 'km/h', pts: per.map(x => x.sp?.v ?? null) }], xs: per.map(x => 'L' + x.l.num), yLabel: 'km/h', height: 200 })}</div>
   <div class="card"><h3>Échauffement réussi sans arrêt (%)</h3>${lineChart({ series: [{ name: '%', color: '#2E8B3A', pts: per.map(x => x.w?.pct ?? null) }], xs: per.map(x => 'L' + x.l.num), yLabel: '%', yMin: 0, yMax: 100, yfmt: v => fr(v, 0), height: 200 })}</div></div>` : ''}
@@ -3378,7 +3395,7 @@ function teamCardP(p, t, isColl) {
 
 A.printLesson = (d) => {
   const cid = S.cid; const lid = S.lid; const p = lessonPlan(cid, lid); const info = CL(cid).info;
-  const head = `${esc(info.name)} · Leçon ${p.l.num || ''} · ${dateFr(p.l.date)}`;
+  const head = `${esc(info.name)} · ${lessonName(p.l)} · ${dateFr(p.l.date)}`;
   const has = (a) => p.acts.includes(a); const isColl = has('collectif');
   if (d.k === 'teacher') {
     const st = studentsOf(cid);

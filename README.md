@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 30 · 02/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 31 · 02/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -116,6 +116,9 @@ Pour l'utiliser sur tablette, on peut héberger le fichier sur GitHub Pages, La 
 
 ## Classes
 - Le bouton **Supprimer la classe**, en bas de l'onglet Leçons, efface la classe, ses élèves, leçons, courses et notes, sur tous les appareils synchronisés. Une confirmation est demandée, puis le bouton **Annuler** du message permet de la restaurer pendant quelques secondes. Pour garder une trace, exporter d'abord les données dans Réglages.
+
+## Leçons (V31 : renommer)
+- Bouton **✏️ Renommer la leçon**, en bas de la page de la leçon (à côté de « Supprimer la leçon ») : on lui donne un nom (ex. « Test VMA »), jusqu'à 60 caractères. Le nom remplace « Leçon N » dans la liste des leçons, l'en-tête de la leçon, l'échauffement, les courses, le fractionné et les fiches imprimées ; le numéro reste affiché à côté et ne change pas (ordre, statistiques, « L3 » des tableaux). Laisser vide pour revenir à « Leçon N ». Donnée : `classes/<id>/lessons/<leçon>/name`.
 
 ## Équipes
 Dans l'onglet **Équipes**, quatre boutons composent les équipes :
@@ -340,7 +343,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 30 (croix rouge pour les élèves asthmatiques, avec arrêts autorisés ou effort réduit au choix de l'enseignant à chaque échauffement ; même calcul aménagé au 4/5 tours pour aménagement et/ou asthme ; note de projet au 4/5 tours possible pour tous, 2 pts sur 10, option de l'onglet Évaluation ; coureur aménagé retiré de l'animation du 3000 m).
+- Version actuelle : 31 (bouton « Renommer la leçon » : un nom au choix à la place de « Leçon N », partout dans l'application et sur les fiches).
+- V30 (croix rouge pour les élèves asthmatiques, avec arrêts autorisés ou effort réduit au choix de l'enseignant à chaque échauffement ; même calcul aménagé au 4/5 tours pour aménagement et/ou asthme ; note de projet au 4/5 tours possible pour tous, 2 pts sur 10, option de l'onglet Évaluation ; coureur aménagé retiré de l'animation du 3000 m).
 - V29 (aménagements revus : échauffement même durée avec zone de marche ; 4/5 tours moitié performance, moitié projet, ½ point par 8 s d'écart ; 3000 m relais réduits de 20 % regagnés en marchant, dans l'animation et les positionnements ; plus de rôle coach/chrono).
 - V28 (croix de pharmacie verte à côté des élèves aménagés, partout dans l'application).
 - V27 (aménagements pour raison(s) médicale(s) : onglet Aménagements, durée d'échauffement réduite, marches tolérées, barème décalé, rôle au 3000 m, raison d'arrêt médicale ; prise en compte dans l'espace élèves).
