@@ -446,6 +446,9 @@ input.tin.bad{border-color:var(--alert);background:var(--alert-soft)}
 
 .am-help{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:8px}
 .am-help>div{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)}
+.hx{display:inline-flex;vertical-align:-0.18em;margin-left:4px;width:1.15em;height:1.15em;flex:none}
+.hx svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 1px rgba(0,0,0,.35))}
+.pill .hx{margin-left:0}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -915,7 +918,10 @@ function amSummary(a) {
   if (a.coll === 'role') out.push(`rôle de coach ou de chrono au 3000 m${a.collPts != null && a.collPts !== '' ? ` (${frN(+a.collPts)}/4)` : ''}`);
   return out;
 }
-const amBadge = (cid, sid) => { const a = amOf(cid, sid); return a ? ` <span class="pill info" title="Aménagement pour raison(s) médicale(s)${a.why ? ' : ' + esc(a.why) : ''}">🩺 Aménagé</span>` : ''; };
+/** Repère santé : croix de pharmacie verte (contour blanc), lisible en plein soleil sur fond clair ou foncé (V28) */
+const HX_SVG = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 1.5h6v5.5h5.5v6H13v5.5H7V13H1.5V7H7z" fill="#0FA34B" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"/></svg>';
+const hx = (cid, sid) => { const a = amOf(cid, sid); return a ? `<span class="hx" title="Aménagement pour raison(s) médicale(s)${a.why ? ' : ' + esc(a.why) : ''}" aria-label="Aménagement médical">${HX_SVG}</span>` : ''; };
+const amBadge = (cid, sid) => { const a = amOf(cid, sid); return a ? ` <span class="pill info" title="Aménagement pour raison(s) médicale(s)${a.why ? ' : ' + esc(a.why) : ''}"><span class="hx">${HX_SVG}</span> Aménagé</span>` : ''; };
 
 /* ---------- Échauffement ---------- */
 /* Plusieurs échauffements possibles dans une leçon : le 1er est rangé sous l'id de la leçon, les suivants sous « id~2 », « id~3 »…
@@ -1372,7 +1378,7 @@ function classStudents(cid) {
     const tr = toursOf(cid, s.id).filter(t => t.res.finished); const best = tr.length ? tr.reduce((a, b) => (b.grade?.note || 0) > (a.grade?.note || 0) ? b : a) : null;
     return `<tr>
       <td class="n"><b>${s.num}</b></td>
-      <td><a href="#" data-a="go" data-v="student" data-sid="${s.id}" data-from="class">${esc(s.first)}</a></td>
+      <td><a href="#" data-a="go" data-v="student" data-sid="${s.id}" data-from="class">${esc(s.first)}</a>${hx(cid, s.id)}</td>
       <td class="n">${s.last ? esc(initialOf(s.last)) + '.' : ''}</td><td>${sexTag(s.sex)}</td>
       <td class="n">${best ? `${fmtT(best.res.time)} (${best.laps} t.)` : '–'}</td>
       <td class="n">${best?.grade ? frN(best.grade.note) + '/20' : '–'}</td>
@@ -1524,7 +1530,7 @@ VIEWS.lesson = () => {
     <section class="sec">
       <div class="sec-h"><h2>Appel</h2><div class="row"><span class="pill ok">${cnt.P} présents</span><span class="pill">${cnt.A} absents</span><span class="pill warn">${cnt.I} inaptes</span></div></div>
       <p class="muted small">Touche un élève pour passer de présent à absent, puis inapte, puis présent.</p>
-      ${st.length ? `<div class="att">${st.map(s => { const a = attOf(cid, S.lid, s.id); return `<button class="${a}" data-a="att" data-sid="${s.id}"><span class="no">${s.num}</span><span>${esc(sname(s))} ${sexTag(s.sex)}</span><span class="st">${a === 'A' ? 'Absent' : a === 'I' ? 'Inapte' : ''}</span></button>`; }).join('')}</div>` : empty('Aucun élève dans cette classe.')}
+      ${st.length ? `<div class="att">${st.map(s => { const a = attOf(cid, S.lid, s.id); return `<button class="${a}" data-a="att" data-sid="${s.id}"><span class="no">${s.num}</span><span>${esc(sname(s))}${hx(cid, s.id)} ${sexTag(s.sex)}</span><span class="st">${a === 'A' ? 'Absent' : a === 'I' ? 'Inapte' : ''}</span></button>`; }).join('')}</div>` : empty('Aucun élève dans cette classe.')}
     </section>
     <section class="sec"><div class="sec-h"><h2>Situations de la leçon</h2></div>
       <div class="grid">${acts.map(actCard).join('')}</div>
@@ -1604,7 +1610,7 @@ function teamEditor(cid, lid) {
   const inTeam = new Set(teams.flatMap(t => Object.keys(t.members)));
   const free = (lid ? presentOf(cid, lid) : studentsOf(cid)).filter(s => !inTeam.has(s.id));
   const prev = prevLessonTeams(cid, lid); const init = CL(cid).teamsInit;
-  const chip = (sid, label, from, dim) => `<span class="chip ${dim ? 'dim' : ''}" data-drag="team" data-sid="${sid}" data-from="${from}"><b>${label}</b>${esc(sm[sid]?.first || '?')}</span>`;
+  const chip = (sid, label, from, dim) => `<span class="chip ${dim ? 'dim' : ''}" data-drag="team" data-sid="${sid}" data-from="${from}"><b>${label}</b>${esc(sm[sid]?.first || '?')}${hx(cid, sid)}</span>`;
   const card = (t) => {
     const all = teamMembers(t).filter(s => sm[s]); const on = all.filter(s => pres.has(s)); const off = all.filter(s => !pres.has(s));
     const n = on.length; const subs = []; on.forEach((s, i) => { const k = subIndex(i, n); (subs[k] = subs[k] || []).push(i + 1); });
@@ -1776,7 +1782,7 @@ VIEWS.warm = () => {
       <div class="tiles">${pres.map(s => {
         const r = started ? warmRes(cid, lid, s.id) || { stops: 0 } : { stops: 0 };
         return `<button class="tile ${r.stops ? 'warn-stop' : ''}" data-a="warmStop" data-sid="${s.id}">
-          <span class="no">${s.num}</span><span class="nm">${esc(sname(s))}</span>
+          <span class="no">${s.num}</span><span class="nm">${esc(sname(s))}${hx(cid, s.id)}</span>
           <span class="meta">${r.stops ? `1er arrêt ${fmtT(r.first)} · ${frN(r.raw)}/20` : 'Aucun arrêt'}</span>
           ${r.stops ? `<span class="badge stopcount">${r.stops}</span>` : ''}</button>`;
       }).join('')}</div>` };
@@ -1997,7 +2003,7 @@ function raceSetup(cid, r) {
         const proj = bestProjected(cid, sid, laps * 400); const nx = nextStep(lvl, s.sex, laps, best?.res.time ?? proj);
         const ref = un.target || un.est; const per = ref ? ref / laps : null;
         return `<tr class="${un.inc === false ? 'muted' : ''}"><td><input type="checkbox" id="inc-${u}" data-c="unitInc" data-u="${u}" ${un.inc !== false ? 'checked' : ''} aria-label="Participe"></td>
-          <td class="n"><b>${nums[u] ?? ''}</b></td><td>${esc(sfull(s))} ${sexTag(s.sex)}</td>
+          <td class="n"><b>${nums[u] ?? ''}</b></td><td>${esc(sfull(s))}${hx(cid, s.id)} ${sexTag(s.sex)}</td>
           <td>${seg(laps, [[4, '4'], [5, '5']], 'unitLaps', `data-u="${u}"`)}</td>
           <td><input id="est-${u}" style="width:86px" placeholder="9'30" value="${un.est ? fmtT(un.est) : ''}" data-c="unitEst" data-u="${u}" aria-label="Estimation"></td>
           <td><input id="tgt-${u}" style="width:86px" placeholder="${nx ? fmtT(nx.t) : ''}" value="${un.target ? fmtT(un.target) : ''}" data-c="unitTarget" data-u="${u}" aria-label="Objectif"></td>
@@ -2078,7 +2084,7 @@ function raceLive(cid, r) {
   } else {
     tiles = `<div class="tiles">${ids.map(u => {
       const un = r.units[u]; const x = unitRes(cid, r, u); const mem = unitMembers(un).filter(s => sm[s]);
-      const nm = un.kind === 'solo' ? sname(sm[mem[0]]) : esc(un.label);
+      const nm = un.kind === 'solo' ? esc(sname(sm[mem[0]])) + hx(cid, mem[0]) : esc(un.label);
       let meta = '';
       if (x.abandon) meta = `${reason(x.abandon.reason)[1]} ${reason(x.abandon.reason)[2]}`;
       else if (x.finished) {
@@ -2215,7 +2221,7 @@ function raceResults(cid, r) {
     tbl = `<div class="tw"><table><thead><tr><th class="n">Rang</th><th class="n">N°</th><th>${r.type === 'l1' && L1_STEPS[r.step].mode !== 'solo' ? 'Équipe' : 'Élève'}</th><th class="n gB">Tours</th><th class="n gB">Temps</th><th class="n gB">km/h</th>${r.type === 'tours' ? '<th class="n gC">Note</th><th class="n gA">Estimation</th><th class="n gA">Objectif</th>' : ''}${r.type === 'l1' ? '<th>Médaille</th>' : ''}</tr></thead><tbody>
       ${rows.map(({ u, un, x }, i) => {
         const s = sm[unitMembers(un)[0]]; const g = r.type === 'tours' ? tourGrade(lvl, s, x) : null;
-        const nm = un.kind === 'solo' ? `<a href="#" data-a="go" data-v="student" data-sid="${s?.id}" data-from="race">${esc(sfull(s))}</a>` : `${colorDot(un.color)} ${esc(un.label)} <span class="muted small">${unitMembers(un).map(m => esc(sname(sm[m]))).join(', ')}</span>`;
+        const nm = un.kind === 'solo' ? `<a href="#" data-a="go" data-v="student" data-sid="${s?.id}" data-from="race">${esc(sfull(s))}</a>${hx(cid, s?.id)}` : `${colorDot(un.color)} ${esc(un.label)} <span class="muted small">${unitMembers(un).map(m => esc(sname(sm[m]))).join(', ')}</span>`;
         return `<tr class="click" data-a="selUnit" data-u="${u}"><td class="n">${x.finished ? i + 1 : ''}</td><td class="n">${nums[u] ?? ''}</td><td>${nm} ${recBadges(cid, r.id, u)}${x.abandon ? ` <span class="pill bad">${reason(x.abandon.reason)[1]} ${reason(x.abandon.reason)[2]}</span>` : ''} <button class="btn sm ghost" data-a="fixUnit" data-u="${u}" title="Corriger les passages">Corriger</button></td>
           <td class="n gB">${x.n}/${x.segs.length}</td><td class="n gB">${tCell(u, x, `<b>${x.finished ? fmtT(x.time, true) : '–'}</b>`)}</td><td class="n gB">${fr(x.speed)}</td>
           ${r.type === 'tours' ? `<td class="n gC">${g ? `<b>${frN(g.note)}</b>/20${g.zero ? '<br><span class="small muted">arrêté</span>' : ''}${g.proj ? `<br><span class="small muted">≈ ${frN(g.proj)} sur 5 tours</span>` : ''}` : '–'}</td><td class="n gA">${un.est ? fmtT(un.est) + (x.finished ? ` <span class="small muted">(${x.time - un.est > 0 ? '+' : ''}${fmtT(x.time - un.est)})</span>` : '') : '–'}</td><td class="n gA">${un.target ? fmtT(un.target) + (x.finished ? ` <span class="small ${x.time <= un.target ? 'sexG' : 'muted'}">(${x.time - un.target > 0 ? '+' : ''}${fmtT(x.time - un.target)})</span>` : '') : '–'}</td>` : ''}
@@ -2242,7 +2248,7 @@ function raceResults(cid, r) {
       <p class="small">« S'est arrêté » donne <b>0/20</b> et compte dans la moyenne. Blessé, Autre et Temps insuffisant laissent l'élève <b>non noté</b> : cette course ne compte pas dans sa note.</p>
       <div class="stack">${unf.map(({ u, un, x }) => { const s = sm[unitMembers(un)[0]]; const cur = x.abandon?.reason || '';
         const opts = END_REASONS.map(k => [k, reason(k)[1] + ' ' + reason(k)[2] + (k === 'sans' ? ' (0)' : '')]); if (cur && !END_REASONS.includes(cur)) opts.unshift([cur, reason(cur)[1] + ' ' + reason(cur)[2]]);
-        return `<div class="row" style="border-top:1px solid #e7d38f;padding-top:8px"><b class="tabnum">${nums[u] ?? ''}</b><span class="grow">${esc(sfull(s))} · ${x.n}/${x.segs.length} tours${cur ? '' : ' · <span class="pill warn">raison à indiquer</span>'}</span>${seg(cur, opts, 'endReason', `data-u="${u}"`)}</div>`; }).join('')}</div></section>`;
+        return `<div class="row" style="border-top:1px solid #e7d38f;padding-top:8px"><b class="tabnum">${nums[u] ?? ''}</b><span class="grow">${esc(sfull(s))}${hx(cid, s?.id)} · ${x.n}/${x.segs.length} tours${cur ? '' : ' · <span class="pill warn">raison à indiquer</span>'}</span>${seg(cur, opts, 'endReason', `data-u="${u}"`)}</div>`; }).join('')}</div></section>`;
   }
   if (r.type === 'collectif') { const pts = finished.map(o => gradeCollectif(o.x.time)); avgKpi = kpi(pts.length ? fr2(avg(pts)) + '/4' : '–', 'moyenne des équipes'); }
   return `
@@ -2301,7 +2307,7 @@ VIEWS.l1 = () => {
   };
   const teamRows = teams.map(t => {
     const mem = teamMembers(t).filter(s => sm[s] && pres.some(p => p.id === s));
-    return mem.map((sid, i) => `<tr class="${i === 0 ? 'team-sep' : ''}"><td>${i === 0 ? colorDot(t.color) + ' ' : ''}<span class="muted small">${i + 1}</span> ${esc(sname(sm[sid]))}</td>${L1_STEPS.map((_, k) => `<td class="n small">${cell(k, sid)}</td>`).join('')}</tr>`).join('');
+    return mem.map((sid, i) => `<tr class="${i === 0 ? 'team-sep' : ''}"><td>${i === 0 ? colorDot(t.color) + ' ' : ''}<span class="muted small">${i + 1}</span> ${esc(sname(sm[sid]))}${hx(cid, sid)}</td>${L1_STEPS.map((_, k) => `<td class="n small">${cell(k, sid)}</td>`).join('')}</tr>`).join('');
   }).join('');
   return {
     title: `Leçon 1 · tests`, sub: `${esc(CL(cid).info.name)} · ${pres.length} présents · ${teams.length} équipes`,
@@ -2427,7 +2433,7 @@ CH.fMember = (el, d) => {
   if (el.value) upd[`groups/${el.value}/members/${d.sid}`] = true;
   DB.update(P(S.cid, 'frac/' + S.fsid), upd);
 };
-const fchip = (cid, s, gid) => { const b = bestProjected(cid, s.id); return `<span class="chip" data-drag="frac" data-sid="${s.id}" data-from="${gid}"><b>${s.num}</b>${esc(sname(s))}${b ? ` <span class="small muted">${fmtT(b)}</span>` : ''}</span>`; };
+const fchip = (cid, s, gid) => { const b = bestProjected(cid, s.id); return `<span class="chip" data-drag="frac" data-sid="${s.id}" data-from="${gid}"><b>${s.num}</b>${esc(sname(s))}${hx(cid, s.id)}${b ? ` <span class="small muted">${fmtT(b)}</span>` : ''}</span>`; };
 DROPS.frac = (src, zone) => {
   const to = zone.id; if (to === src.from) return; const upd = {};
   if (src.from) upd[`groups/${src.from}/members/${src.sid}`] = null; if (to) upd[`groups/${to}/members/${src.sid}`] = true;
@@ -2496,7 +2502,7 @@ function fracLive(cid, fs) {
         <div class="fmem">${mem.map(({ s, a }) => {
           const mine = st.checks.filter(c => c.sid === s); const lc = mine[mine.length - 1];
           return `<button data-a="fCheck" data-g="${gid}" data-sid="${s}" ${!g.startedAt ? 'disabled' : ''}>
-            <span class="nm">${sm[s].num} · ${esc(sname(sm[s]))}</span>
+            <span class="nm">${sm[s].num} · ${esc(sname(sm[s]))}${hx(cid, s)}</span>
             <span class="small">${mine.length}/${st.sched.length} ${lc ? ponctPill(lc.cat) : ''}</span>
             ${a.pending ? `<span class="pc p-retard">→ ${esc(fs.groups[a.pending]?.name)} au prochain passage</span>` : ''}</button>`;
         }).join('') || '<span class="muted small">Aucun élève</span>'}</div>
@@ -2755,7 +2761,7 @@ VIEWS.student = () => {
   const relays = perfsOf(cid, s.id).filter(p => !p.solo || p.race.type !== 'tours');
   const pc = e.ponct;
   return {
-    title: `${s.num} · ${esc(sfull(s))}`, sub: `${esc(CL(cid).info.name)} · ${s.sex === 'F' ? 'Fille' : 'Garçon'}`,
+    title: `${s.num} · ${esc(sfull(s))}${hx(cid, s.id)}`, sub: `${esc(CL(cid).info.name)} · ${s.sex === 'F' ? 'Fille' : 'Garçon'}`,
     body: `
     <div class="grid k">${kpi(fr2(e.total) + '/20', 'note actuelle')}${kpi(fin.length ? frN(Math.max(...fin.map(t => t.grade.note))) + '/20' : '–', 'meilleure note 4/5 tours')}${kpi(totalStops, 'arrêts à l\'échauffement')}${kpi(km(dist.total), 'parcourus')}${kpi(pc.score != null ? fr(pc.score * 100, 0) + ' %' : '–', 'ponctualité fractionné')}</div>
     ${studentAmCard(cid, s)}
@@ -2825,7 +2831,7 @@ function classStats(cid) {
     ${c.series.length ? lineChart({ ...c, height: 260 }) : empty('Pas encore de données pour cette activité.')}</section>`; })()}
   <section class="sec"><h2>Arrêts de course</h2>${Object.keys(abC).length ? `<div class="row">${REASONS.filter(([k]) => abC[k]).map(([k, e, l]) => `<span class="pill" style="font-size:14px;padding:4px 10px">${e} ${l} : ${abC[k]}</span>`).join('')}</div>` : '<p class="muted">Aucun arrêt de course.</p>'}</section>
   <section class="sec"><div class="sec-h"><h2>Distances par élève</h2></div><div class="tw"><table><thead><tr><th class="n">N°</th><th>Élève</th><th class="n">Distance</th><th class="n">Temps cumulé</th><th>Ville atteinte</th><th>Marathon</th></tr></thead><tbody>
-  ${st.map(s => { const d = distancesOf(cid, s.id); const c = cityReached(d.total); const m = marathonInfo(cid, s.id); return `<tr class="click" data-a="go" data-v="student" data-sid="${s.id}" data-from="class"><td class="n">${s.num}</td><td>${esc(sfull(s))}</td><td class="n">${km(d.total)}</td><td class="n">${fmtT(d.time)}</td><td>${c.reached ? esc(c.reached.n) : '–'}</td><td class="small">${m.at ? `atteint en L${m.at}` : m.need ? `≈ ${m.need} leçons` : '–'}</td></tr>`; }).join('')}</tbody></table></div>
+  ${st.map(s => { const d = distancesOf(cid, s.id); const c = cityReached(d.total); const m = marathonInfo(cid, s.id); return `<tr class="click" data-a="go" data-v="student" data-sid="${s.id}" data-from="class"><td class="n">${s.num}</td><td>${esc(sfull(s))}${hx(cid, s.id)}</td><td class="n">${km(d.total)}</td><td class="n">${fmtT(d.time)}</td><td>${c.reached ? esc(c.reached.n) : '–'}</td><td class="small">${m.at ? `atteint en L${m.at}` : m.need ? `≈ ${m.need} leçons` : '–'}</td></tr>`; }).join('')}</tbody></table></div>
   <p class="small muted">${settings().countWarm ? `L'échauffement est compté avec les tours saisis dans son bilan ; sinon à la vitesse moyenne de l'élève sur ses échauffements comptés, ou à défaut à ${fr(settings().warmKmh, 0)} km/h (réglable).` : 'L\'échauffement n\'est pas compté.'} Les relais sont partagés entre les coureurs de l'équipe. Villes à vol d'oiseau depuis Villemomble.</p></section>
   <div class="row"><button class="btn pri" data-a="printFiche" data-sid="all">Fiches élèves (2 par page)</button><button class="btn" data-a="printDip" data-sid="all">Diplômes de la classe</button></div>`;
 }
@@ -3191,7 +3197,7 @@ function classAmenag(cid) {
     <div class="am-help">${AM_HELP.filter(h => E.coll || !/3000/.test(h[1])).map(([e, t, d]) => `<div><b>${e} ${t}</b><span class="small muted">${d}</span></div>`).join('')}</div></section>
   <section class="sec"><div class="sec-h"><h2>Élèves</h2><span class="muted small">${on.length} élève${on.length > 1 ? 's' : ''} avec aménagement · touche un élève pour régler</span></div>
   <div class="tw"><table><thead><tr><th class="n">N°</th><th>Élève</th><th>Aménagement</th><th></th></tr></thead><tbody>
-  ${st.map(s => { const a = amOf(cid, s.id); return `<tr class="click" data-a="amEdit" data-sid="${s.id}"><td class="n">${s.num}</td><td style="white-space:nowrap">${esc(sfull(s))} ${sexTag(s.sex)}</td>
+  ${st.map(s => { const a = amOf(cid, s.id); return `<tr class="click" data-a="amEdit" data-sid="${s.id}"><td class="n">${s.num}</td><td style="white-space:nowrap">${esc(sfull(s))}${hx(cid, s.id)} ${sexTag(s.sex)}</td>
     <td>${a ? `<span class="pill info">🩺 ${esc(a.why || 'Raison médicale')}</span><br><span class="small">${esc(amSummary(a).join(' · ') || 'aucun réglage')}</span>` : '<span class="muted small">–</span>'}</td>
     <td class="n"><button class="btn sm ${a ? '' : 'ghost'}" data-a="amEdit" data-sid="${s.id}">${a ? 'Modifier' : 'Ajouter'}</button></td></tr>`; }).join('')}
   </tbody></table></div></section>`;
