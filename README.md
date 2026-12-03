@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 31 · 02/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 32 · 03/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -50,6 +50,17 @@ Pour l'utiliser sur tablette, on peut héberger le fichier sur GitHub Pages, La 
   - si l'élève a déjà des tours comptés sur un ou plusieurs échauffements, on prend **sa vitesse moyenne** sur ces échauffements comptés ;
   - sinon, **7 km/h** par défaut (modifiable dans **Réglages**). Ces distances alimentent le diplôme, les statistiques et la fiche de l'élève.
 - Le bilan affiche la **moyenne de la classe** (/20, au centième), la distance totale de la classe et la distance moyenne par élève.
+
+### Double saisie élève / enseignant (V32)
+Pour confier l'échauffement à un élève sur la tablette tout en le saisissant soi-même sur son téléphone.
+1. **Sur la tablette** (connectée à internet, espace enseignant ouvert), ouvrir l'échauffement de la leçon et toucher **« Confier cet appareil à un élève »**. Choisir l'élève qui observe : les élèves qui ne courent pas ce jour-là (inaptes, dispensés) sont proposés en premier, mais on peut choisir n'importe quel élève de la classe.
+2. La tablette passe en **mode observateur** : elle n'affiche plus que la saisie de cet échauffement, au nom de l'élève (« Observatrice : Léa M. »). Le reste de l'application est verrouillé, le bouton Retour disparaît. Pour récupérer la tablette, toucher « 🔒 Rendre la tablette » et **saisir le code de synchronisation**.
+3. **Sur le téléphone**, ouvrir le même échauffement et le lancer. Le chrono est commun aux deux appareils (même départ). L'élève peut aussi donner le départ depuis la tablette si on le lui demande. Chacun touche les élèves qui s'arrêtent : les deux saisies sont rangées **séparément** dans la base (aucune n'écrase l'autre). Pendant la course, le téléphone indique combien d'arrêts l'élève a notés. À la fin, l'élève peut saisir les tours qu'il a comptés.
+4. **Dans le bilan**, le tableau « Double saisie » compare chaque coureur : arrêts, 1er arrêt, note /20 et tours, pour toi et pour l'élève. Les écarts sont surlignés (nombre d'arrêts différent, 1er arrêt à plus de 30 s, note différente, tours à une demi-tour ou plus). Une case « Seulement les écarts » réduit la liste. Pour chaque coureur, on choisit **la saisie qui compte** (la tienne par défaut), ou d'un coup pour tous. Les notes et distances du bilan suivent ce choix (mention « 👀 saisie de Léa »). « Effacer la saisie de Léa » supprime la saisie de l'élève.
+5. **Fiche de l'élève observateur** : une carte « 👀 Rôle d'observatrice » (ou d'observateur) donne sa précision pour chaque échauffement observé : pourcentage d'**arrêts bien repérés** (notés à 30 s près), arrêts notés en trop, **écart moyen en tours** et nombre de notes identiques. Ces chiffres sont calculés par rapport à la saisie retenue. Une ligne résume ce rôle sur la fiche imprimée (demi-page).
+- Les deux appareils doivent être synchronisés (même code). Sans internet sur la tablette, le départ donné sur le téléphone n'arrive pas : l'élève touche alors « Départ » au signal.
+- « Recommencer l'échauffement » efface aussi la saisie de l'élève.
+- Données : `warmObs/<échauffement>` = { by (élève observateur), stops (arrêts de l'élève), laps (tours de l'élève), pick (coureurs pour qui la saisie de l'élève compte) }.
 
 ### 4 ou 5 tours
 - Chaque élève court son projet : 4 tours (1600 m) ou 5 tours (2000 m), avec un temps visé. **Dès 12/20 au 4 tours, l'élève passe au 5 tours** (V26, même règle pour tous les niveaux et les deux sexes). Le temps correspondant vient du barème du niveau et du sexe : 1600 m en 11'00 (filles) / 10'00 (garçons) en 6e, 10'00 / 9'20 en 5e, 10'00 / 9'00 en 4e, 10'00 / 8'40 en 3e. La distance proposée par défaut, les conseils de la fiche élève, de l'espace élèves et les modalités suivent cette règle (réglée dans `src/core.js`, `SWITCH5_NOTE`).
@@ -325,6 +336,7 @@ app-demi-fond/
     ├── ui.js          navigation, classes, élèves, leçons, appel
     ├── teams.js       composition des équipes, glisser-déposer
     ├── races.js       courses : 4/5 tours, 3000 m, 800 m, leçon 1, échauffement
+    ├── obs.js         double saisie de l'échauffement : mode observateur, comparaison, précision de l'élève
     ├── frac.js        fractionné
     ├── stats.js       statistiques, évaluation, fiches élèves, diplômes, réglages
     ├── lessonprint.js fiches de leçon (enseignant et groupes)
@@ -343,7 +355,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 31 (bouton « Renommer la leçon » : un nom au choix à la place de « Leçon N », partout dans l'application et sur les fiches).
+- Version actuelle : 32 (double saisie de l'échauffement : tablette confiée à un élève observateur et verrouillée, saisie de l'enseignant en parallèle sur le téléphone, tableau comparatif avec écarts surlignés et choix de la saisie qui compte, précision de l'élève observateur sur sa fiche).
+- V31 (bouton « Renommer la leçon » : un nom au choix à la place de « Leçon N », partout dans l'application et sur les fiches).
 - V30 (croix rouge pour les élèves asthmatiques, avec arrêts autorisés ou effort réduit au choix de l'enseignant à chaque échauffement ; même calcul aménagé au 4/5 tours pour aménagement et/ou asthme ; note de projet au 4/5 tours possible pour tous, 2 pts sur 10, option de l'onglet Évaluation ; coureur aménagé retiré de l'animation du 3000 m).
 - V29 (aménagements revus : échauffement même durée avec zone de marche ; 4/5 tours moitié performance, moitié projet, ½ point par 8 s d'écart ; 3000 m relais réduits de 20 % regagnés en marchant, dans l'animation et les positionnements ; plus de rôle coach/chrono).
 - V28 (croix de pharmacie verte à côté des élèves aménagés, partout dans l'application).
