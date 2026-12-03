@@ -479,6 +479,12 @@ label.est-cb > input{margin-top:3px;flex:none}
 .obscmp tr.hasdiff td:nth-child(2){font-weight:700}
 .obscmp .seg button{padding:4px 10px}
 .tile[aria-disabled="true"]{opacity:.6;cursor:default}
+/* Plusieurs observateurs (V33) */
+.obs-pick .obs-ck{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:1.5px solid var(--line);border-radius:5px;font-size:12px;color:transparent}
+.obs-pick.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.obs-pick.on .obs-ck{background:var(--brand);border-color:var(--brand);color:var(--ink)}
+.obswho{display:flex;flex-direction:column;gap:6px}
+.obs-pick.on .pill{color:var(--ink)}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -1016,9 +1022,12 @@ const warmTag = (num, k) => `L${num ?? '?'}${warmNo(k) > 1 ? ` (${warmNo(k)}e)` 
 const warmList = (cid, lid = null) => lessonsOf(cid).filter(l => !lid || l.id === lid).flatMap(l => warmKeys(cid, l.id).map(k => ({ l, k, w: warmOf(cid, k) })));
 const warmOf = (cid, lid) => CL(cid).warmups?.[lid] || null;
 /* Double saisie (V32) : un élève observateur saisit le même échauffement sur une tablette, l'enseignant sur son téléphone.
-   warmObs/<clé> = { by: sid de l'observateur, at, stops: { <sid>: { <id>: t } }, laps: { <sid>: tours }, pick: { <sid>: 'obs' } }.
+   warmObs/<clé> = { who: { <sid>: true } (élèves observateurs, plusieurs possibles, V33), by: 1er observateur, at, stops: { <sid>: { <id>: t } }, laps: { <sid>: tours }, pick: { <sid>: 'obs' } }.
    Les deux saisies restent séparées ; pick choisit, coureur par coureur, la saisie qui compte (celle de l'enseignant par défaut). */
-const warmObsOf = (cid, lid) => { const o = CL(cid).warmObs?.[lid]; return o && o.by ? o : null; };
+const obsIds = (o) => o ? (o.who ? Object.keys(o.who).filter(k => o.who[k]) : o.by ? [o.by] : []) : [];
+const warmObsOf = (cid, lid) => { const o = CL(cid).warmObs?.[lid]; return obsIds(o).length ? o : null; };
+/** Prénoms des observateurs : « Léa M., Inès D. et Noah B. » */
+const obsNames = (cid, o) => { const n = obsIds(o).map(id => sname(CL(cid).students?.[id])); return n.length > 1 ? n.slice(0, -1).join(', ') + ' et ' + n.at(-1) : n[0] || ''; };
 const warmSrc = (cid, lid, sid) => CL(cid).warmObs?.[lid]?.pick?.[sid] === 'obs' && warmObsOf(cid, lid) ? 'obs' : 'prof';
 /** Arrêts d'un élève : src 'prof' (saisie de l'enseignant), 'obs' (saisie de l'observateur) ou rien (saisie retenue) */
 function warmStops(cid, lid, sid, src) {
@@ -1086,7 +1095,7 @@ function stopMatch(ref, got) {
 /** Comparaison des deux saisies d'un échauffement, coureur par coureur (l'observateur n'est pas un coureur) */
 function warmObsCompare(cid, k) {
   const o = warmObsOf(cid, k); const w = warmOf(cid, k); if (!o || !w?.startedAt) return null;
-  return presentOf(cid, warmBase(k)).filter(s => s.id !== o.by).map(s => {
+  const ids = obsIds(o); return presentOf(cid, warmBase(k)).filter(s => !ids.includes(s.id)).map(s => {
     const p = warmRes(cid, k, s.id, 'prof'), b = warmRes(cid, k, s.id, 'obs'); if (!p || !b) return null;
     const lp = warmLapsOf(cid, k, s.id, 'prof'), lb = warmLapsOf(cid, k, s.id, 'obs');
     const dStops = p.stops !== b.stops, dFirst = p.first != null && b.first != null && Math.abs(p.first - b.first) > OBS_TOL, dNote = Math.abs(p.note - b.note) >= 0.25, dLaps = lp != null && lb != null && Math.abs(lp - lb) >= 0.5;
@@ -1106,7 +1115,7 @@ function warmObsPrec(cid, k) {
   return { n: rows.length, ref, hit, extra, pct: ref ? hit / ref * 100 : null, same, lapsN: gaps.length, lapsGap: gaps.length ? avg(gaps) : null };
 }
 /** Échauffements observés par un élève : [{ l, k, w, pr }] */
-const obsOfStudent = (cid, sid) => warmList(cid).filter(x => x.w?.startedAt && warmObsOf(cid, x.k)?.by === sid).map(x => ({ ...x, pr: warmObsPrec(cid, x.k) }));
+const obsOfStudent = (cid, sid) => warmList(cid).filter(x => x.w?.startedAt && obsIds(warmObsOf(cid, x.k)).includes(sid)).map(x => ({ ...x, pr: warmObsPrec(cid, x.k) }));
 
 /** Bilan d'un échauffement (clé k) */
 function warmStatsKey(cid, k) {
@@ -1953,7 +1962,7 @@ VIEWS.warm = () => {
     <p class="small muted"><b>État de l'élève</b> : si un élève finit mais ne se sent pas bien, touche « État » à côté de son nom pour noter son état (malaise, douleur, essoufflement…) et mettre sa note <b>entre parenthèses</b> : elle reste visible mais ne compte ni dans la moyenne de la classe ni dans sa note d'évaluation.</p>
     <p class="small muted">Distance : saisis le nombre de tours (400 m) que tu as comptés, en décimal (ex. 12,5 ou 12,35), <b>ou directement la distance exacte</b> en km (ex. 4,85) ou en mètres (ex. 4850). Pour les autres, la distance est calculée en théorie pendant ${runMin} min : à la vitesse moyenne de l'élève sur ses échauffements où ses tours ont été comptés, sinon à ${fr(wk, 1)} km/h (${fr(wk / 3.6 * warmRunSec(w) / 400, 1)} tours, vitesse modifiable dans Réglages). Les tours saisis ici servent aussi de référence pour ses autres échauffements. ${nCount ? `${nCount} élève${nCount > 1 ? 's' : ''} compté${nCount > 1 ? 's' : ''} aujourd'hui.` : ''}</p>
     <div class="tw"><table><thead><tr><th class="n">N°</th><th>Élève</th><th class="n">Arrêts</th><th class="n">1er arrêt</th><th class="n">Note brute</th><th class="n">Note</th><th class="n">Tours comptés</th><th class="n">Distance (km ou m)</th></tr></thead><tbody>
-    ${rows.map(({ s, r, d }) => `<tr><td class="n">${s.num}</td><td>${esc(sfull(s))}${amBadge(cid, s.id)}${r.asth ? `<div class="asth">${HX_RED.replace('<svg', '<svg style="width:1em;height:1em;vertical-align:-.12em"')} ${seg(r.asth, [['n', 'Normal'], ['stops', 'Arrêts autorisés'], ['min', 'Effort réduit']], 'warmAsth', `data-sid="${s.id}"`)}${r.asth === 'min' ? ` <input id="wa-${s.id}" type="number" min="1" max="40" style="width:64px" value="${Math.round(r.dur / 60)}" data-c="warmAsthMin" data-sid="${s.id}" aria-label="Minutes d'effort"> min` : ''}${r.asth === 'stops' && r.stopsAll ? ` <span class="small muted">${r.stopsAll} arrêt${r.stopsAll > 1 ? 's' : ''} non compté${r.stopsAll > 1 ? 's' : ''}</span>` : ''}</div>` : ''} ${warmSrc(cid, lid, s.id) === 'obs' ? ` <span class="pill info" title="Arrêts repris de la saisie de l'observateur">👀 saisie de ${esc(sname(CL(cid).students?.[warmObsOf(cid, lid).by]))}</span>` : ''} <button class="btn sm ghost" data-a="warmState" data-sid="${s.id}" title="Noter l'état de l'élève, mettre sa note entre parenthèses">${r.state ? 'Modifier l\'état' : 'État'}</button>${r.state ? `<br><span class="pill ${r.paren ? 'bad' : 'warn'}">${esc(warmStateLabel(r.state))}</span>` : ''}</td><td class="n">${r.stops ? `<span class="pill bad">${r.stops}</span>` : '<span class="pill ok">0</span>'}${r.tol ? `<br><span class="small muted">+ ${r.tol} marche${r.tol > 1 ? 's' : ''} tolérée${r.tol > 1 ? 's' : ''}</span>` : ''}</td><td class="n">${r.first != null ? fmtT(r.first) : '–'}</td><td class="n">${fr2(r.raw)}${r.am && r.dur < r.durFull ? `<br><span class="small muted">sur ${fr(r.dur / 60, 0)} min</span>` : ''}</td>
+    ${rows.map(({ s, r, d }) => `<tr><td class="n">${s.num}</td><td>${esc(sfull(s))}${amBadge(cid, s.id)}${r.asth ? `<div class="asth">${HX_RED.replace('<svg', '<svg style="width:1em;height:1em;vertical-align:-.12em"')} ${seg(r.asth, [['n', 'Normal'], ['stops', 'Arrêts autorisés'], ['min', 'Effort réduit']], 'warmAsth', `data-sid="${s.id}"`)}${r.asth === 'min' ? ` <input id="wa-${s.id}" type="number" min="1" max="40" style="width:64px" value="${Math.round(r.dur / 60)}" data-c="warmAsthMin" data-sid="${s.id}" aria-label="Minutes d'effort"> min` : ''}${r.asth === 'stops' && r.stopsAll ? ` <span class="small muted">${r.stopsAll} arrêt${r.stopsAll > 1 ? 's' : ''} non compté${r.stopsAll > 1 ? 's' : ''}</span>` : ''}</div>` : ''} ${warmSrc(cid, lid, s.id) === 'obs' ? ` <span class="pill info" title="Arrêts repris de la saisie des observateurs (${esc(obsNames(cid, warmObsOf(cid, lid)))})">👀 saisie des observateurs</span>` : ''} <button class="btn sm ghost" data-a="warmState" data-sid="${s.id}" title="Noter l'état de l'élève, mettre sa note entre parenthèses">${r.state ? 'Modifier l\'état' : 'État'}</button>${r.state ? `<br><span class="pill ${r.paren ? 'bad' : 'warn'}">${esc(warmStateLabel(r.state))}</span>` : ''}</td><td class="n">${r.stops ? `<span class="pill bad">${r.stops}</span>` : '<span class="pill ok">0</span>'}${r.tol ? `<br><span class="small muted">+ ${r.tol} marche${r.tol > 1 ? 's' : ''} tolérée${r.tol > 1 ? 's' : ''}</span>` : ''}</td><td class="n">${r.first != null ? fmtT(r.first) : '–'}</td><td class="n">${fr2(r.raw)}${r.am && r.dur < r.durFull ? `<br><span class="small muted">sur ${fr(r.dur / 60, 0)} min</span>` : ''}</td>
       <td class="n">${r.paren ? `<b class="muted">(${fr2(r.note)}/20)</b><br><span class="small muted">entre parenthèses</span>` : `<b>${fr2(r.note)}</b>/20`}${r.adj && r.stops === 1 ? ' <span class="pill ok">bonus accordé</span>' : ''}</td>
       <td class="n"><input id="wl-${s.id}" style="width:72px;text-align:right" inputmode="decimal" placeholder="${d ? fr(d.laps, 1) : ''}" value="${d && !d.est ? decIn(d.laps, 3) : ''}" data-c="warmLaps" data-sid="${s.id}" aria-label="Tours comptés pour ${esc(s.first)}"></td>
       <td class="n"><input id="wk-${s.id}" style="width:82px;text-align:right" inputmode="decimal" placeholder="${d ? '≈ ' + fr(d.m / 1000, 2) : ''}" value="${d && !d.est ? decIn(d.m / 1000, 3) : ''}" data-c="warmKm" data-sid="${s.id}" aria-label="Distance exacte en km pour ${esc(s.first)}">
@@ -2488,10 +2497,10 @@ A.newL1 = (d) => { const rid = createRace('l1', +d.step); if (rid) go('race', { 
      observateur affiche sa précision.
    ===================================================================== */
 const OBS_KEY = 'chronoDF.obs';
-/** Réglage du mode observateur, propre à cet appareil : { cid, lid, k, sid, dur } */
+/** Réglage du mode observateur, propre à cet appareil : { cid, lid, k, dur } (les observateurs sont dans warmObs/<clé>/who) */
 function obsCfg() {
   let c = null; try { c = JSON.parse(localStorage.getItem(OBS_KEY) || 'null'); } catch (e) { }
-  if (!c || !c.cid || !c.k || !c.sid || !teacherOK()) return null;
+  if (!c || !c.cid || !c.k || !teacherOK()) return null;
   if (!DB.data?.classes?.[c.cid]?.lessons?.[c.lid]) return null;
   return c;
 }
@@ -2502,30 +2511,33 @@ let obsFix = false;
 /* ---------- Écran du professeur : confier l'appareil, suivre la double saisie ---------- */
 function obsLiveBanner(cid, k) {
   const o = warmObsOf(cid, k);
-  if (!o) return `<div class="obsbar"><span class="grow small">👀 <b>Double saisie</b> : confie cet appareil (tablette) à un élève qui note les arrêts pendant que tu les notes de ton côté, puis compare à la fin.</span><button class="btn sm" data-a="obsGive">📱 Confier cet appareil à un élève</button></div>`;
-  const ob = CL(cid).students?.[o.by]; const n = Object.values(o.stops || {}).reduce((a, x) => a + Object.keys(x || {}).length, 0);
-  return `<div class="obsbar on"><span class="grow small">👀 <b>Double saisie en cours</b> : ${esc(sname(ob))} (${obsWord(ob)}) note les arrêts sur un autre appareil · <b>${n}</b> arrêt${n > 1 ? 's' : ''} noté${n > 1 ? 's' : ''} de son côté. Tes arrêts restent séparés des siens.</span></div>`;
+  if (!o) return `<div class="obsbar"><span class="grow small">👀 <b>Double saisie</b> : confie cet appareil (tablette) à un ou plusieurs élèves qui notent les arrêts pendant que tu les notes de ton côté, puis compare à la fin.</span><button class="btn sm" data-a="obsGive">📱 Confier cet appareil aux observateurs</button></div>`;
+  const n = Object.values(o.stops || {}).reduce((a, x) => a + Object.keys(x || {}).length, 0); const many = obsIds(o).length > 1;
+  return `<div class="obsbar on"><span class="grow small">👀 <b>Double saisie en cours</b> · observateur${many ? 's' : ''} : <b>${esc(obsNames(cid, o))}</b>, sur un autre appareil · <b>${n}</b> arrêt${n > 1 ? 's' : ''} noté${n > 1 ? 's' : ''} de leur côté. Tes arrêts restent séparés des leurs.</span></div>`;
 }
 A.obsGive = () => {
   const cid = S.cid, k = WK(), lid = S.lid; const l = CL(cid).lessons?.[lid]; if (!l) return;
   const all = studentsOf(cid); const notP = all.filter(s => attOf(cid, lid, s.id) !== 'P'), pres = all.filter(s => attOf(cid, lid, s.id) === 'P');
-  const cur = warmObsOf(cid, k);
-  const btn = (s) => `<button class="btn obs-pick" data-sid="${s.id}"><b class="tabnum">${s.num}</b> ${esc(sname(s))}${attOf(cid, lid, s.id) === 'I' ? ' <span class="pill">inapte</span>' : attOf(cid, lid, s.id) === 'A' ? ' <span class="pill">absent</span>' : ''}</button>`;
-  modal(`<h2>Confier cet appareil à un élève</h2>
-    <p class="muted small">Fais-le sur la <b>tablette que tu prêtes</b>, connectée à internet. Choisis l'élève qui observe : cet appareil n'affichera plus que la saisie de l'échauffement (${lessonName(l)}${warmNo(k) > 1 ? `, n°${warmNo(k)}` : ''}). Pour le récupérer, il faudra saisir le code de synchronisation. Toi, garde l'échauffement ouvert sur ton téléphone : le chrono est commun, et vos deux saisies restent séparées.</p>
-    ${cur ? `<p class="note small">${esc(sname(CL(cid).students?.[cur.by]))} observe déjà cet échauffement. Choisir un autre élève efface sa saisie.</p>` : ''}
+  const cur = warmObsOf(cid, k); const sel = new Set(obsIds(cur));
+  const btn = (s) => `<button type="button" class="btn obs-pick${sel.has(s.id) ? ' on' : ''}" data-sid="${s.id}" aria-pressed="${sel.has(s.id)}"><span class="obs-ck" aria-hidden="true">✓</span><b class="tabnum">${s.num}</b> ${esc(sname(s))}${attOf(cid, lid, s.id) === 'I' ? ' <span class="pill">inapte</span>' : attOf(cid, lid, s.id) === 'A' ? ' <span class="pill">absent</span>' : ''}</button>`;
+  modal(`<h2>Confier cet appareil aux observateurs</h2>
+    <p class="muted small">Fais-le sur la <b>tablette que tu prêtes</b>, connectée à internet. Sélectionne <b>un ou plusieurs élèves</b> : ils observent ensemble et notent les arrêts sur cette tablette. Elle n'affichera plus que la saisie de l'échauffement (${lessonName(l)}${warmNo(k) > 1 ? `, n°${warmNo(k)}` : ''}) ; pour la récupérer, il faudra saisir le code de synchronisation. Toi, garde l'échauffement ouvert sur ton téléphone : le chrono est commun, et les deux saisies restent séparées.</p>
+    ${cur ? `<p class="note small">Observateurs actuels : ${esc(obsNames(cid, cur))}. Leur saisie est gardée si tu ajoutes ou retires un élève.</p>` : ''}
     ${notP.length ? `<h3>Élèves qui ne courent pas aujourd'hui</h3><div class="obs-list">${notP.map(btn).join('')}</div>` : ''}
-    <h3>Élèves présents ${notP.length ? '(ils courent aussi)' : ''}</h3><div class="obs-list">${pres.map(btn).join('')}</div>
-    <div class="row end"><button class="btn" data-close>Annuler</button></div>`, (box, close) => {
-    box.querySelectorAll('.obs-pick').forEach(b => b.onclick = async () => {
-      const sid = b.dataset.sid; const s = CL(cid).students[sid];
-      if (cur && cur.by !== sid && Object.keys(cur.stops || {}).length && !await ask('Changer d\'observateur ?', `La saisie de ${esc(sname(CL(cid).students?.[cur.by]))} sera effacée.`, 'Changer', true)) return;
-      close();
-      if (!cur || cur.by !== sid) DB.set(P(cid, `warmObs/${k}`), { by: sid, at: Date.now() });
+    <h3>Élèves présents ${notP.length ? '(ils ne seront plus comptés comme coureurs)' : ''}</h3><div class="obs-list">${pres.map(btn).join('')}</div>
+    <div class="row end"><span class="grow small muted" id="og-n"></span><button class="btn" data-close>Annuler</button><button class="btn pri" id="og-ok">Confier la tablette</button></div>`, (box, close) => {
+    const okB = box.querySelector('#og-ok'), nB = box.querySelector('#og-n');
+    const upd = () => { okB.disabled = !sel.size; nB.textContent = sel.size ? `${sel.size} observateur${sel.size > 1 ? 's' : ''} sélectionné${sel.size > 1 ? 's' : ''}` : 'Sélectionne au moins un élève'; };
+    box.querySelectorAll('.obs-pick').forEach(b => b.onclick = () => { const id = b.dataset.sid; sel.has(id) ? sel.delete(id) : sel.add(id); b.classList.toggle('on', sel.has(id)); b.setAttribute('aria-pressed', sel.has(id)); upd(); });
+    upd();
+    okB.onclick = () => {
+      if (!sel.size) return; const ids = all.map(s => s.id).filter(id => sel.has(id)); close();
+      const who = Object.fromEntries(ids.map(id => [id, true]));
+      if (cur) DB.update(P(cid, `warmObs/${k}`), { who, by: ids[0] }); else DB.set(P(cid, `warmObs/${k}`), { who, by: ids[0], at: Date.now() });
       const dur = warmNo(k) > 1 ? (S.wdur || l.warmMin || 10) : (l.warmMin || 10);
-      obsSave({ cid, lid, k, sid, dur }); obsFix = false; render(); window.scrollTo(0, 0);
-      toast(`Appareil confié à ${esc(sname(s))}.`);
-    });
+      obsSave({ cid, lid, k, dur }); obsFix = false; render(); window.scrollTo(0, 0);
+      toast(`Tablette confiée : ${esc(obsNames(cid, { who }))}`);
+    };
   });
 };
 
@@ -2535,17 +2547,17 @@ TICK.obsEl = () => { const c = obsCfg(); const w = c && warmOf(c.cid, c.k); if (
 let obsEndTimer = null;
 VIEWS.obs = () => {
   const c = obsCfg(); if (!c) return VIEWS.home();
-  const { cid, k, sid } = c; const cl = CL(cid); const l = cl.lessons[c.lid]; const me = cl.students?.[sid];
-  const o = warmObsOf(cid, k); const w = warmOf(cid, k);
-  const head = { title: `${obsWord(me) === 'observatrice' ? 'Observatrice' : 'Observateur'} : ${esc(sname(me))}`, sub: `Échauffement${warmNo(k) > 1 ? ` n°${warmNo(k)}` : ''} · ${lessonName(l)} · ${esc(cl.info.name)}` };
-  if (!o || o.by !== sid) return { ...head, body: `<section class="card"><h2>Saisie arrêtée</h2><p>Le professeur a retiré ou confié la saisie à quelqu'un d'autre. Rends-lui la tablette.</p><button class="btn pri" data-a="obsExit">Rendre la tablette au professeur</button></section>` };
-  const runners = presentOf(cid, c.lid).filter(s => s.id !== sid);
+  const { cid, k } = c; const cl = CL(cid); const l = cl.lessons[c.lid];
+  const o = warmObsOf(cid, k); const w = warmOf(cid, k); const ids = obsIds(o);
+  const head = { title: ids.length > 1 ? `Observateurs : ${esc(obsNames(cid, o))}` : ids.length ? `${obsWord(cl.students?.[ids[0]]) === 'observatrice' ? 'Observatrice' : 'Observateur'} : ${esc(obsNames(cid, o))}` : 'Mode observateur', sub: `Échauffement${warmNo(k) > 1 ? ` n°${warmNo(k)}` : ''} · ${lessonName(l)} · ${esc(cl.info.name)}` };
+  if (!o) return { ...head, body: `<section class="card"><h2>Saisie arrêtée</h2><p>Le professeur a effacé la saisie des observateurs. Rends-lui la tablette.</p><button class="btn pri" data-a="obsExit">Rendre la tablette au professeur</button></section>` };
+  const runners = presentOf(cid, c.lid).filter(s => !ids.includes(s.id));
   const started = !!w?.startedAt, ended = warmEnded(w);
   const exitB = `<button class="btn sm ghost" data-a="obsExit">🔒 Rendre la tablette</button>`;
   if (!started) return { ...head, body: `
     <div class="clockbar"><div><div class="clock">${fmtClock((c.dur || 10) * 60)}</div><div class="sub">En attente du départ</div></div><span class="grow"></span><button class="btn pri big" data-a="obsStart">Départ</button></div>
-    <section class="card soft"><h2>Ta mission</h2>
-      <p>Pendant l'échauffement, <b>touche le prénom d'un élève chaque fois qu'il marche ou s'arrête</b>. Le professeur fait la même chose de son côté : à la fin, il compare vos deux saisies.</p>
+    <section class="card soft"><h2>${ids.length > 1 ? 'Votre mission' : 'Ta mission'}</h2>
+      <p>Pendant l'échauffement, <b>touche le prénom d'un élève chaque fois qu'il marche ou s'arrête</b>.${ids.length > 1 ? ' Répartissez-vous les coureurs entre observateurs et dites à celui qui tient la tablette qui s\'est arrêté.' : ''} Le professeur fait la même chose de son côté : à la fin, il compare les deux saisies.</p>
       <p class="small muted">Le chrono démarre tout seul quand le professeur lance l'échauffement. Si le professeur te le demande, touche « Départ » au signal.</p></section>
     <div class="tiles">${runners.map(s => `<div class="tile" aria-disabled="true"><span class="no">${s.num}</span><span class="nm">${esc(sname(s))}${hx(cid, s.id)}</span><span class="meta">En attente</span></div>`).join('')}</div>
     <div class="row end">${exitB}</div>` };
@@ -2564,8 +2576,8 @@ VIEWS.obs = () => {
   const ok = rows.filter(x => x.r.complete).length;
   return { ...head, body: `
     <section class="card soft"><h2>Échauffement terminé, merci !</h2>
-      <p>Tu as noté <b>${sum(rows.map(x => x.r.stops))}</b> arrêt${sum(rows.map(x => x.r.stops)) > 1 ? 's' : ''} · <b>${ok}/${rows.length}</b> élèves sans arrêt.</p>
-      <p class="small muted">Si tu as compté des tours, saisis-les (en décimal, ex. 12,5). Sinon, laisse vide. Ensuite, rends la tablette au professeur.</p></section>
+      <p>${ids.length > 1 ? 'Vous avez' : 'Tu as'} noté <b>${sum(rows.map(x => x.r.stops))}</b> arrêt${sum(rows.map(x => x.r.stops)) > 1 ? 's' : ''} · <b>${ok}/${rows.length}</b> élèves sans arrêt.</p>
+      <p class="small muted">Si vous avez compté des tours, saisissez-les (en décimal, ex. 12,5). Sinon, laissez vide. Ensuite, rendez la tablette au professeur.</p></section>
     <div class="tw"><table><thead><tr><th class="n">N°</th><th>Élève</th><th class="n">Arrêts</th><th class="n">1er arrêt</th><th class="n">Note</th><th class="n">Tours comptés</th></tr></thead><tbody>
     ${rows.map(({ s, r, lb }) => `<tr><td class="n">${s.num}</td><td>${esc(sname(s))}${hx(cid, s.id)}</td><td class="n">${r.stops ? `<span class="pill bad">${r.stops}</span>` : '<span class="pill ok">0</span>'}</td><td class="n">${r.first != null ? fmtT(r.first) : '–'}</td><td class="n">${fr2(r.note)}/20</td>
       <td class="n"><input id="ol-${s.id}" style="width:72px;text-align:right" inputmode="decimal" value="${lb != null ? decIn(lb, 3) : ''}" data-c="obsLaps" data-sid="${s.id}" aria-label="Tours comptés pour ${esc(s.first)}"></td></tr>`).join('')}
@@ -2620,29 +2632,31 @@ function obsExit() {
 let obsOnlyDiff = false;
 function obsCompareSection(cid, k) {
   const o = warmObsOf(cid, k); if (!o) return '';
-  const rows = warmObsCompare(cid, k) || []; const pr = warmObsPrec(cid, k); const ob = CL(cid).students?.[o.by]; const nm = esc(sname(ob));
+  const rows = warmObsCompare(cid, k) || []; const pr = warmObsPrec(cid, k); const ids = obsIds(o); 
   const nd = rows.filter(x => x.diff).length; const show = obsOnlyDiff ? rows.filter(x => x.diff) : rows;
   const td = (v, d) => `<td class="n${d ? ' odiff' : ''}">${v}</td>`;
   const st = (r) => r.stops ? `<span class="pill bad">${r.stops}</span>` : '<span class="pill ok">0</span>';
   const lp = (v) => v != null ? decIn(v, 2) : '<span class="muted">–</span>';
   const nObs = rows.filter(x => x.src === 'obs').length;
-  return `<section class="card obscmp"><h2>👀 Double saisie : toi et ${nm} (${obsWord(ob)})</h2>
-    <div class="grid k">${kpi(`${nd}/${rows.length}`, 'coureurs avec un écart')}${kpi(pr?.pct != null ? fr(pr.pct, 0) + ' %' : '–', `arrêts repérés par ${nm}${pr?.ref ? ` (${pr.hit}/${pr.ref})` : ''}`)}${kpi(pr ? pr.extra : '–', 'arrêts notés en trop')}${kpi(pr?.lapsGap != null ? fr(pr.lapsGap, 1) + ' tour' + (pr.lapsGap >= 2 ? 's' : '') : '–', 'écart moyen sur les tours')}${kpi(pr ? `${pr.same}/${pr.n}` : '–', 'notes identiques')}</div>
-    <p class="small muted">Les cases surlignées montrent les écarts (nombre d'arrêts, 1er arrêt à plus de ${OBS_TOL} s, note, tours à une demi-tour ou plus). Pour chaque coureur, choisis la saisie qui compte : la tienne par défaut. Un arrêt est « bien repéré » quand ${nm} l'a noté à ${OBS_TOL} s près.</p>
-    <div class="row"><span class="label">Pour tous</span><button class="btn sm" data-a="obsPickAll" data-val="prof">Ma saisie</button><button class="btn sm" data-a="obsPickAll" data-val="obs">Saisie de ${nm}</button><span class="grow"></span>
+  const sm = stuMap(cid); const chips = ids.map(id => { const st = sm[id]; return st ? `<span class="pill info"><b class="tabnum">${st.num}</b>&nbsp;${esc(sname(st))}${attOf(cid, warmBase(k), id) === 'I' ? ' · inapte' : attOf(cid, warmBase(k), id) === 'A' ? ' · absent' : ''}</span>` : ''; }).join(' ');
+  return `<section class="card obscmp"><h2>👀 Double saisie : prof et observateurs</h2>
+    <div class="obswho"><span class="label">Observateur${ids.length > 1 ? 's' : ''} de la situation</span><div class="row">${chips}</div></div>
+    <div class="grid k">${kpi(`${nd}/${rows.length}`, 'coureurs avec un écart')}${kpi(pr?.pct != null ? fr(pr.pct, 0) + ' %' : '–', `arrêts repérés par les observateurs${pr?.ref ? ` (${pr.hit}/${pr.ref})` : ''}`)}${kpi(pr ? pr.extra : '–', 'arrêts notés en trop')}${kpi(pr?.lapsGap != null ? fr(pr.lapsGap, 1) + ' tour' + (pr.lapsGap >= 2 ? 's' : '') : '–', 'écart moyen sur les tours')}${kpi(pr ? `${pr.same}/${pr.n}` : '–', 'notes identiques')}</div>
+    <p class="small muted">Les cases surlignées montrent les écarts (nombre d'arrêts, 1er arrêt à plus de ${OBS_TOL} s, note, tours à une demi-tour ou plus). Pour chaque coureur, choisis la saisie qui compte : celle du prof par défaut. Un arrêt est « bien repéré » quand les observateurs l'ont noté à ${OBS_TOL} s près.</p>
+    <div class="row"><span class="label">Pour tous</span><button class="btn sm" data-a="obsPickAll" data-val="prof">Saisie du prof</button><button class="btn sm" data-a="obsPickAll" data-val="obs">Saisie des observateurs</button><span class="grow"></span>
       <label class="row small"><input type="checkbox" data-c="obsOnlyDiff" ${obsOnlyDiff ? 'checked' : ''}> Seulement les écarts</label></div>
     ${show.length ? `<div class="tw"><table class="obst"><thead><tr><th rowspan="2" class="n">N°</th><th rowspan="2">Coureur</th><th colspan="2" class="n">Arrêts</th><th colspan="2" class="n">1er arrêt</th><th colspan="2" class="n">Note /20</th><th colspan="2" class="n">Tours</th><th rowspan="2">Saisie qui compte</th></tr>
-      <tr><th class="n">Toi</th><th class="n">${nm}</th><th class="n">Toi</th><th class="n">${nm}</th><th class="n">Toi</th><th class="n">${nm}</th><th class="n">Toi</th><th class="n">${nm}</th></tr></thead><tbody>
+      <tr>${'<th class="n">Prof</th><th class="n">Observateurs</th>'.repeat(4)}</tr></thead><tbody>
       ${show.map(x => `<tr${x.diff ? ' class="hasdiff"' : ''}><td class="n">${x.s.num}</td><td>${esc(sname(x.s))}${hx(cid, x.s.id)}</td>${td(st(x.p), x.dStops)}${td(st(x.b), x.dStops)}${td(x.p.first != null ? fmtT(x.p.first) : '–', x.dFirst)}${td(x.b.first != null ? fmtT(x.b.first) : '–', x.dFirst)}${td(fr2(x.p.note), x.dNote)}${td(fr2(x.b.note), x.dNote)}${td(lp(x.lp), x.dLaps)}${td(lp(x.lb), x.dLaps)}
-        <td>${seg(x.src, [['prof', 'Toi'], ['obs', nm]], 'obsPick', `data-sid="${x.s.id}"`)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">Aucun écart entre vos deux saisies.</p>'}
-    <p class="small muted">${nObs ? `Saisie de ${nm} retenue pour ${nObs} coureur${nObs > 1 ? 's' : ''} : ses arrêts${rows.some(x => x.src === 'obs' && x.lb != null) ? ' et ses tours' : ''} remplacent les tiens dans les notes ci-dessous.` : 'Toutes les notes ci-dessous viennent de ta saisie.'} La précision de ${nm} apparaît sur sa fiche élève.</p>
-    <div class="row end"><button class="btn sm danger" data-a="obsDrop">Effacer la saisie de ${nm}</button></div>
+        <td>${seg(x.src, [['prof', 'Prof'], ['obs', 'Observateurs']], 'obsPick', `data-sid="${x.s.id}"`)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">Aucun écart entre les deux saisies.</p>'}
+    <p class="small muted">${nObs ? `Saisie des observateurs retenue pour ${nObs} coureur${nObs > 1 ? 's' : ''} : leurs arrêts${rows.some(x => x.src === 'obs' && x.lb != null) ? ' et leurs tours' : ''} remplacent ceux du prof dans les notes ci-dessous.` : 'Toutes les notes ci-dessous viennent de la saisie du prof.'} La précision des observateurs apparaît sur la fiche de chacun.</p>
+    <div class="row end"><button class="btn sm danger" data-a="obsDrop">Effacer la saisie des observateurs</button></div>
   </section>`;
 }
 A.obsPick = (d) => DB.set(P(S.cid, `warmObs/${WK()}/pick/${d.sid}`), d.val === 'obs' ? 'obs' : null);
 A.obsPickAll = (d) => { const rows = warmObsCompare(S.cid, WK()) || []; DB.set(P(S.cid, `warmObs/${WK()}/pick`), d.val === 'obs' ? Object.fromEntries(rows.map(x => [x.s.id, 'obs'])) : null); };
 CH.obsOnlyDiff = (el) => { obsOnlyDiff = el.checked; render(); };
-A.obsDrop = async () => { if (await ask('Effacer la saisie de l\'observateur ?', 'Ses arrêts et ses tours seront supprimés ; seule ta saisie restera.', 'Effacer', true)) DB.set(P(S.cid, `warmObs/${WK()}`), null); };
+A.obsDrop = async () => { if (await ask('Effacer la saisie des observateurs ?', 'Leurs arrêts et leurs tours seront supprimés ; seule ta saisie restera.', 'Effacer', true)) DB.set(P(S.cid, `warmObs/${WK()}`), null); };
 
 /* ---------- Fiche élève : rôle d'observateur ---------- */
 function obsStudentCard(cid, s) {
@@ -2652,8 +2666,8 @@ function obsStudentCard(cid, s) {
   return `<section class="card soft"><h2>👀 Rôle d'${word}</h2>
     <p>${W} sur ${list.length} échauffement${list.length > 1 ? 's' : ''} : <b>${ref ? fr(hit / ref * 100, 0) + ' %' : '–'}</b> des arrêts bien repérés${ref ? ` (${hit}/${ref})` : ''}${gaps.length ? ` · écart moyen de <b>${fr(avg(gaps.map(p => p.lapsGap)), 1)} tour</b> sur les tours comptés` : ''}.</p>
     <div class="tw"><table><thead><tr><th>Échauffement</th><th class="n">Coureurs</th><th class="n">Arrêts repérés</th><th class="n">En trop</th><th class="n">Écart tours</th><th class="n">Notes identiques</th></tr></thead><tbody>
-    ${list.map(({ l, k, pr }) => `<tr><td>${warmTag(l.num, k)} · ${dateFr(l.date)}</td><td class="n">${pr.n}</td><td class="n">${pr.pct != null ? `<b>${fr(pr.pct, 0)} %</b> (${pr.hit}/${pr.ref})` : 'aucun arrêt'}</td><td class="n">${pr.extra}</td><td class="n">${pr.lapsGap != null ? fr(pr.lapsGap, 1) : '–'}</td><td class="n">${pr.same}/${pr.n}</td></tr>`).join('')}
-    </tbody></table></div><p class="small muted">Comparé à la saisie retenue par l'enseignant. Un arrêt est bien repéré s'il est noté à ${OBS_TOL} s près.</p></section>`;
+    ${list.map(({ l, k, pr }) => { const oth = obsIds(warmObsOf(cid, k)).filter(id => id !== s.id); return `<tr><td>${warmTag(l.num, k)} · ${dateFr(l.date)}${oth.length ? `<br><span class="small muted">en groupe avec ${esc(obsNames(cid, { who: Object.fromEntries(oth.map(id => [id, true])) }))}</span>` : ''}</td><td class="n">${pr.n}</td><td class="n">${pr.pct != null ? `<b>${fr(pr.pct, 0)} %</b> (${pr.hit}/${pr.ref})` : 'aucun arrêt'}</td><td class="n">${pr.extra}</td><td class="n">${pr.lapsGap != null ? fr(pr.lapsGap, 1) : '–'}</td><td class="n">${pr.same}/${pr.n}</td></tr>`; }).join('')}
+    </tbody></table></div><p class="small muted">Précision de la saisie faite sur la tablette (seul ou en groupe), comparée à la saisie retenue par l'enseignant. Un arrêt est bien repéré s'il est noté à ${OBS_TOL} s près.</p></section>`;
 }
 function obsFicheLine(cid, s) {
   const list = obsOfStudent(cid, s.id).filter(x => warmEnded(x.w) && x.pr); if (!list.length) return '';
@@ -3479,8 +3493,8 @@ function makeDemo() {
       const present = studs.filter(s => !c.attendance[lid][s.id]);
       c.warmups[lid] = { dur: L.warm * 60, startedAt: t0, endedAt: t0 + L.warm * 60000 }; c.warmStops[lid] = {};
       present.forEach(s => { if (R() < 0.3 - li * 0.07) { c.warmStops[lid][s.id] = { [pid()]: Math.round(L.warm * 60 * (0.3 + R() * 0.6)) }; if (R() < 0.3) c.warmStops[lid][s.id][pid()] = L.warm * 60 - 20; } });
-      if (li === 2) { // double saisie (V32) : l'élève inapte a observé l'échauffement de la leçon 3 sur une tablette
-        const by = c.attendance[lid][ina] === 'I' ? ina : abs; const ob = { by, at: t0, stops: {}, laps: {} }; c.warmLaps = c.warmLaps || {}; c.warmLaps[lid] = {};
+      if (li === 2) { // double saisie (V32-V33) : l'élève inapte et un camarade ont observé l'échauffement de la leçon 3 sur une tablette
+        const by = c.attendance[lid][ina] === 'I' ? ina : abs; const who = { [by]: true, [present[present.length - 1].id]: true }; const ob = { by, who, at: t0, stops: {}, laps: {} }; c.warmLaps = c.warmLaps || {}; c.warmLaps[lid] = {};
         let withStops = 0;
         present.forEach((s, i) => {
           const mine = Object.values(c.warmStops[lid][s.id] || {}).sort((a, b) => a - b); const got = {}; if (mine.length) withStops++;
