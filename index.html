@@ -1156,8 +1156,11 @@ function fracSched(g) {
   const C = D + J, tot = N * D + (N - 1) * J; // distance réelle sur la piste
   const at = (x) => { // temps prévu et état quand le groupe est à x m sur la piste
     const k = Math.min(N - 1, Math.floor(x / C + 1e-9)); const r = x - k * C;
+    // fin de la récup active, sur la ligne de départ de la répétition suivante : on peut y arriver tôt (en trottinant) et attendre
+    if (r < 1e-6 && k >= 1) return { e: k * (T + R), run: k * D, repEnd: false, rep: k + 1, jog: true, ws: k * (T + R) - R, we: k * (T + R) };
     if (r <= D + 1e-6) return { e: k * (T + R) + r / D * T, run: k * D + r, repEnd: Math.abs(r - D) < 1e-6, rep: k + 1, jog: false };
-    return { e: k * (T + R) + T + (r - D) / J * R, run: (k + 1) * D, repEnd: false, rep: k + 1, jog: true };
+    // pendant la récup active : le groupe trottine, puis marche si besoin ; il doit atteindre la ligne avant la fin de la récup
+    return { e: k * (T + R) + T + (r - D) / J * R, run: (k + 1) * D, repEnd: false, rep: k + 1, jog: true, ws: k * (T + R) + T, we: (k + 1) * (T + R) };
   };
   // un passage à moins de 100 m de l'arrivée se confond avec elle : on ne garde que l'arrivée
   const xs = []; for (let x = 400; x < tot - 100; x += 400) xs.push(x); xs.push(tot);
@@ -1174,19 +1177,23 @@ function fracGroupState(cid, fs, gid) {
     const gap = j < sched.length ? sched[j].e - (j ? sched[j - 1].e : 0) : 0;
     const open = j < sched.length && (!last || last.sids.has(c.sid) || (c.at - last.firstAt) / 1000 > 0.5 * gap);
     if (open) {
-      const base = j ? cps[j - 1].firstAt : (g.startedAt || c.at);
-      last = { idx: j, firstAt: c.at, expected: base + gap * 1000, sids: new Set(), checks: [], sch: sched[j] };
+      const pv = cps[j - 1]; const base = pv ? pv.anchor : (g.startedAt || c.at); const be = pv ? pv.anchorE : 0; const sc = sched[j];
+      last = { idx: j, firstAt: c.at, expected: base + (sc.e - be) * 1000, sids: new Set(), checks: [], sch: sc };
+      if (sc.jog) { // récup active : à l'heure si le passage a lieu pendant le temps de récupération
+        last.lo = base + (sc.ws - be) * 1000; last.hi = base + (sc.we - be) * 1000; last.expected = last.hi;
+        last.anchor = Math.max(c.at, last.hi); last.anchorE = sc.we; // en retard sur la ligne : il repart plus tard
+      } else { last.anchor = c.at; last.anchorE = sc.e; }
       cps.push(last);
     }
     last.sids.add(c.sid);
-    c.cp = last.idx; c.delta = (c.at - last.expected) / 1000; c.auto = ponctCat(c.delta); c.cat = c.auto;
+    c.cp = last.idx; c.delta = last.lo != null ? (c.at < last.lo ? c.at - last.lo : c.at > last.hi ? c.at - last.hi : 0) / 1000 : (c.at - last.expected) / 1000; c.auto = ponctCat(c.delta); c.cat = c.auto;
     const ov = over[c.id]; if (ov === 'x') { c.cat = null; c.over = true; } else if (ov && PONCT[ov]) { c.cat = ov; c.over = true; }
     last.checks.push(c);
   }
   const j = cps.length;
-  const nextExpected = g.startedAt && j < sched.length ? (j ? cps[j - 1].firstAt : g.startedAt) + (sched[j].e - (j ? sched[j - 1].e : 0)) * 1000 : null;
   const lastCp = cps[j - 1];
-  const restUntil = lastCp && lastCp.sch.repEnd && lastCp.idx < sched.length - 1 ? lastCp.firstAt + (g.rest || 0) * 1000 : null;
+  const nextExpected = g.startedAt && j < sched.length ? (lastCp ? lastCp.anchor + (sched[j].e - lastCp.anchorE) * 1000 : g.startedAt + sched[j].e * 1000) : null;
+  const restUntil = lastCp && lastCp.idx < sched.length - 1 ? (lastCp.sch.repEnd ? lastCp.firstAt + (g.rest || 0) * 1000 : lastCp.sch.jog && lastCp.sch.ws < lastCp.sch.we && lastCp.firstAt < lastCp.hi ? lastCp.hi : null) : null;
   return { g, sched, checks, cps, nextExpected, restUntil, finished: j >= sched.length };
 }
 /** Affectation courante de chaque élève (avec changements de groupe différés) */
@@ -2701,13 +2708,14 @@ function obsFicheLine(cid, s) {
    ===================================================================== */
 const DISTS = [100, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1200, 1600];
 const newGroup = (i, extra = {}) => ({ name: 'Groupe ' + (i + 1), color: TEAM_COLORS[i % TEAM_COLORS.length][0], order: i, dist: 200, reps: 8, mode: 'time', target: 60, speed: 12, rest: 30, restType: 'passive', members: {}, ...extra });
-const restTxt = (g) => g.restType === 'active' ? `active${jogOf(g) ? `, ${jogOf(g)} m trottinés` : ''}` : 'passive';
+const restTxt = (g) => g.restType === 'active' ? `active${jogOf(g) ? ` sur ${jogOf(g)} m` : ''}` : 'passive';
 const planLine = (g) => `${g.reps} × ${g.dist} m en ${fmtT(repSec(g), true)} (${fr(repSpeed(g))} km/h) · récup ${fmtT(g.rest || 0)} ${restTxt(g)}`;
 /** Distance trottinée proposée quand on passe en récup active : environ 7 km/h pendant la récup, arrondi à 10 m */
-const jogGuess = (g) => Math.round((g.rest || 0) * 2 / 10) * 10;
+const jogGuess = (g) => { const d = +g.dist || 400; return d % 400 ? 400 - d % 400 : Math.round((g.rest || 0) * 2 / 10) * 10; };
 /** Champ « distance trottinée » (récup active) */
-const jogField = (g, attrs, id) => g.restType === 'active' ? `<label class="f"><span>Trottiné pendant la récup (m)</span><input id="${id}" type="number" min="0" max="800" step="10" value="${+g.jog || 0}" ${attrs} data-f="jog"></label>` : '';
-const jogNote = `<span class="small muted">Récup active : indique la distance trottinée pendant chaque récupération. L'appli calcule alors les passages devant la tablette sur la distance réelle (course + trot). 0 m = le groupe repart de là où il s'est arrêté, comme en récup passive.</span>`;
+const jogField = (g, attrs, id) => g.restType === 'active' ? `<label class="f"><span>Distance de la récup active (m)</span><input id="${id}" type="number" min="0" max="800" step="10" value="${+g.jog || 0}" ${attrs} data-f="jog"></label>` : '';
+const jogNote = `<span class="small muted">Récup active : distance à parcourir pendant la récupération, en trottinant, puis en marchant si besoin pour rejoindre la ligne avant la fin du temps de récup (ex. 200 m de course + 200 m de récup active = repartir de la ligne de départ). Un passage devant la tablette pendant la récup ou en fin de récup est « à l'heure » tant qu'il a lieu dans le temps de récupération. 0 m = le groupe repart de là où il s'est arrêté, comme en récup passive.</span>`;
+const schedT = (x) => x.jog ? `entre ${fmtT(x.ws)} et ${fmtT(x.e)}` : fmtT(x.e);
 const groupsSorted = (fs) => Object.entries(fs.groups).sort((a, b) => (a[1].order ?? 0) - (b[1].order ?? 0));
 
 A.newFrac = () => {
@@ -2774,7 +2782,7 @@ function fracSetup(cid, fs) {
           <label class="f"><span>Type de récup</span><select id="grt-${gid}" data-c="gField" data-g="${gid}" data-f="restType"><option value="passive" ${g.restType !== 'active' ? 'selected' : ''}>Passive</option><option value="active" ${g.restType === 'active' ? 'selected' : ''}>Active</option></select></label>
           ${jogField(g, `data-c="gField" data-g="${gid}"`, 'gj-' + gid)}
         </div>${g.restType === 'active' ? jogNote : ''}
-        <p class="small"><b>${planLine(g)}</b><br>Durée totale <b>${fmtT(groupDuration(g))}</b> · ${g.reps * g.dist} m · ${sched.length} passage${sched.length > 1 ? 's' : ''} devant la tablette (${sched.map(s => fmtT(s.e)).join(', ')})</p>
+        <p class="small"><b>${planLine(g)}</b><br>Durée totale <b>${fmtT(groupDuration(g))}</b> · ${g.reps * g.dist} m · ${sched.length} passage${sched.length > 1 ? 's' : ''} devant la tablette (${sched.map(schedT).join(', ')})</p>
         <div class="row small"><span class="label">${mem.length} élève${mem.length > 1 ? 's' : ''}</span>${spread ? `<span class="pill ${spread > 60 ? 'bad' : 'ok'}">écart ${fmtT(spread)} sur 1600 m</span>` : ''}</div>
         <div class="chips">${mem.map(s => fchip(cid, sm[s], gid)).join('') || '<span class="muted small">Dépose des élèves ici</span>'}</div>
       </div></div>`;
@@ -2940,7 +2948,7 @@ function fracRecap(cid, fs) {
     const nOver = st.checks.filter(c => c.over).length;
     const warnActive = g.restType === 'active' && !jogOf(g);
     return `<section class="card"><div class="row"><span class="dot" style="background:${colorHex(g.color)};width:20px;height:20px"></span><h3 class="grow">${esc(g.name)}</h3><span class="small muted">${planLine(g)}</span></div>
-      ${warnActive ? `<p class="small" style="background:var(--warn-soft);padding:6px 8px;border-radius:6px">Récup active sans distance trottinée : l'appli a calculé les passages comme si le groupe repartait de l'endroit où il s'était arrêté. S'il a trottiné, touche « Modifier le travail du groupe » et indique la distance : les jugements seront recalculés.</p>` : ''}
+      ${warnActive ? `<p class="small" style="background:var(--warn-soft);padding:6px 8px;border-radius:6px">Récup active sans distance : l'appli a calculé les passages comme si le groupe repartait de l'endroit où il s'était arrêté. Touche « Modifier le travail du groupe » et indique la distance de la récup active : les jugements seront recalculés.</p>` : ''}
       ${sids.length ? `<div class="tw"><table><thead><tr><th>Élève</th><th class="n">Pointages</th>${cats.map(k => `<th class="n">${PONCT[k].label}</th>`).join('')}<th class="n">Ponctualité</th></tr></thead><tbody>
       ${sids.map(s => { const mine = st.checks.filter(c => c.sid === s); const ok = mine.filter(c => c.cat); const sc = ok.length ? avg(ok.map(c => PONCT[c.cat].score)) : null; const nx = mine.length - ok.length; return `<tr><td>${esc(sfull(sm[s]))}${hx(cid, s)}</td><td class="n">${mine.length}/${st.sched.length}${nx ? ` <span class="small muted">(${nx} ne compte${nx > 1 ? 'nt' : ''} pas)</span>` : ''}</td>${cats.map(k => `<td class="n">${ok.filter(c => c.cat === k).length || ''}</td>`).join('')}<td class="n"><b>${sc != null ? fr(sc * 100, 0) + ' %' : '–'}</b></td></tr>`; }).join('')}</tbody></table></div>` : empty('Aucun pointage pour ce groupe.')}
       <div class="row"><button class="btn sm" data-a="fracWork" data-g="${gid}">Modifier le travail du groupe</button>${st.checks.length ? `<button class="btn sm" data-a="fracJudge" data-g="${gid}">Rectifier les jugements</button>` : ''}${nOver ? `<span class="pill">${nOver} jugement${nOver > 1 ? 's' : ''} rectifié${nOver > 1 ? 's' : ''}</span>` : ''}</div></section>`;
@@ -2973,9 +2981,9 @@ A.fracWork = (d) => {
       ${g.mode === 'speed' ? `<label class="f"><span>Vitesse (km/h)</span><input data-w="speed" type="number" step="0.5" min="5" max="25" value="${g.speed}"></label>` : `<label class="f"><span>Temps par répétition</span><input data-w="target" value="${fmtT(g.target)}"></label>`}
       <label class="f"><span>Récupération</span><input data-w="rest" value="${fmtT(g.rest || 0)}"></label>
       <label class="f"><span>Type de récup</span><select data-w="restType"><option value="passive" ${g.restType !== 'active' ? 'selected' : ''}>Passive</option><option value="active" ${g.restType === 'active' ? 'selected' : ''}>Active</option></select></label>
-      ${g.restType === 'active' ? `<label class="f"><span>Trottiné pendant la récup (m)</span><input data-w="jog" type="number" min="0" max="800" step="10" value="${+g.jog || 0}"></label>` : ''}
+      ${g.restType === 'active' ? `<label class="f"><span>Distance de la récup active (m)</span><input data-w="jog" type="number" min="0" max="800" step="10" value="${+g.jog || 0}"></label>` : ''}
     </div>${g.restType === 'active' ? `<p>${jogNote}</p>` : ''}
-    <p class="small"><b>${planLine(g)}</b><br>Passages prévus devant la tablette : ${sched.map(x => `${x.x} m à ${fmtT(x.e)}`).join(' · ')}</p>
+    <p class="small"><b>${planLine(g)}</b><br>Passages prévus devant la tablette : ${sched.map(x => `${x.x} m ${x.jog ? '' : 'à '}${schedT(x)}`).join(' · ')}</p>
     <div class="row end"><button class="btn" data-close>Annuler</button><button class="btn pri" id="fw-ok">Enregistrer et recalculer</button></div>`;
   };
   modal(body(), (box, close) => {
@@ -3043,11 +3051,11 @@ A.fracPrint = (d) => {
       return `<div class="half"><div class="band"><b>${esc(g.name)} · ${esc(g.color)}</b><span>${esc(info.name)} · ${lessonName(l)} · ${esc(fs.name || 'Fractionné')}</span></div>
         <div class="cols"><div><h2>${g.reps} × ${g.dist} m</h2>
           <p><b>Allure :</b> ${fmtT(repSec(g), true)} par ${g.dist} m, soit ${fr(repSpeed(g))} km/h</p>
-          <p><b>Récupération :</b> ${fmtT(g.rest || 0)} ${g.restType === 'active' ? `active (trottiner${jogOf(g) ? ` environ ${jogOf(g)} m` : ''})` : 'passive (marcher, rester sur place)'}</p>
+          <p><b>Récupération :</b> ${fmtT(g.rest || 0)} ${g.restType === 'active' ? (jogOf(g) ? `active : ${jogOf(g)} m en trottinant, en marchant si besoin, pour être sur la ligne à la fin de la récup` : 'active (trottiner)') : 'passive (marcher, rester sur place)'}</p>
           <p><b>Durée totale :</b> ${fmtT(groupDuration(g))} · ${g.reps * g.dist} m</p>
           <p><b>Élèves :</b> ${memOf(g).map(s => esc(sname(sm[s]))).join(', ') || '…'}</p>
           <p class="small">Passe devant l'enseignant à chaque temps de la grille : ± 10 s = à l'heure.</p></div>
-          <div><table><thead><tr><th>Passage</th><th>Distance</th><th>Temps prévu</th></tr></thead><tbody>${sched.map((s, i) => `<tr><td>${i + 1}</td><td>${s.x} m</td><td><b>${fmtT(s.e)}</b></td></tr>`).join('')}</tbody></table></div></div></div>`;
+          <div><table><thead><tr><th>Passage</th><th>Distance</th><th>Temps prévu</th></tr></thead><tbody>${sched.map((s, i) => `<tr><td>${i + 1}</td><td>${s.x} m</td><td><b>${schedT(s)}</b></td></tr>`).join('')}</tbody></table></div></div></div>`;
     });
     for (let i = 0; i < halves.length; i += 2) html += `<div class="sheet">${halves[i]}${halves[i + 1] || ''}</div>`;
   } else {
@@ -3119,7 +3127,7 @@ VIEWS.planEdit = () => {
           <label class="f"><span>Type de récup</span><select id="prt-${gk}" data-c="pField" data-gk="${gk}" data-f="restType"><option value="passive" ${g.restType !== 'active' ? 'selected' : ''}>Passive</option><option value="active" ${g.restType === 'active' ? 'selected' : ''}>Active</option></select></label>
           ${jogField(g, `data-c="pField" data-gk="${gk}"`, 'pj-' + gk)}
         </div>${g.restType === 'active' ? jogNote : ''}
-        <p class="small"><b>${planLine(g)}</b><br>Durée totale <b>${fmtT(groupDuration(g))}</b> · ${g.reps * g.dist} m · passages devant la tablette à ${sched.map(x => fmtT(x.e)).join(', ')}</p>
+        <p class="small"><b>${planLine(g)}</b><br>Durée totale <b>${fmtT(groupDuration(g))}</b> · ${g.reps * g.dist} m · passages devant la tablette à ${sched.map(schedT).join(', ')}</p>
       </div></div>`;
   };
   return {
@@ -3770,7 +3778,7 @@ function fracBoxP(p, fg, ids, who = 'Je passe') {
         <div><span>À faire</span><b>${fg.reps} × ${fg.dist} m</b></div>
         <div><span>Chaque ${fg.dist} m en</span><b>${fmtT(repSec(fg), true)}</b></div>
         <div><span>Vitesse</span><b>${fr(repSpeed(fg))} km/h</b></div>
-        <div><span>Récupération</span><b>${fmtT(fg.rest || 0)}</b><span>${fg.restType === 'active' ? `en trottinant${jogOf(fg) ? ` (${jogOf(fg)} m)` : ''}` : 'en marchant'}</span></div>
+        <div><span>Récupération</span><b>${fmtT(fg.rest || 0)}</b><span>${fg.restType === 'active' ? `${jogOf(fg) ? `${jogOf(fg)} m en trottinant (marche permise)` : 'en trottinant'}` : 'en marchant'}</span></div>
         <div><span>Temps total</span><b>${fmtT(groupDuration(fg))}</b></div>
       </div>
       <div class="lp-pass ${fracSched(fg).length > 10 ? 'many' : ''}"><span>${who} devant la tablette à :</span> ${fracSched(fg).map((x, i, a) => `<b>${fmtT(x.e)}${i === a.length - 1 ? ' (fin)' : ''}</b>`).join('<i>›</i>')}</div>
