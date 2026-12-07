@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 36 · 07/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 37 · 07/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -209,6 +209,11 @@ Option de l'onglet **Évaluation** de la classe : « Note de projet » Non (par 
 - Il suit les réglages de l'application (barème du 3000 m, % du coup de pouce, médailles) et le mode de calcul choisi dans l'onglet Évaluation, si toutes les classes du niveau ont le même.
 - **« ⬇ Télécharger en PDF »** ouvre l'impression : « Enregistrer au format PDF » sur ordinateur ; sur iPad, Partager puis enregistrer ou envoyer. Le fichier est nommé « Demi-fond 3e - Modalités d'évaluation ».
 - Des PDF prêts à envoyer (réglages par défaut) sont dans le dossier `modalites/`.
+- **« ▶ Comprendre mon évaluation en vidéo »** (V37, espace élèves, carte « Mes modalités d'évaluation ») : ouvre la vidéo explicative du niveau choisi, dans une fenêtre avec lecteur (pause, plein écran), ou dans un nouvel onglet avec « Ouvrir en plein écran ». Les vidéos sont dans le dossier `videos/`, à côté de `index.html` (il faut les publier avec le site, par exemple sur GitHub Pages) :
+  - 6e : `demi-fond-6e-comprendre-ma-note.mp4` (8 min 30) ;
+  - 5e : `demi-fond-5e-comprendre-ma-note.mp4` (8 min 20, barèmes 5e, passage au 5 tours à 10'00 filles / 9'20 garçons) ;
+  - 4e : `demi-fond-4e-comprendre-ma-note.mp4` (8 min 20) ;
+  - 3e : `projet-beaugrand-3e-presentation.mp4` (2 min 40, présentation du projet Beaugrand : situations, 3000 m collectif, oral du brevet).
 
 ## Records de la promo (V19)
 Pour mettre en avant les meilleures performances, toutes classes d'un même niveau confondues :
@@ -366,7 +371,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 36 (onglet Évaluation : « Tous sauf les 2 moins bons » pour les échauffements, et « Sans la moins bonne / sans les 2 moins bonnes séances » pour le fractionné, aussi dans les modalités).
+- Version actuelle : 37 (bouton « Comprendre mon évaluation en vidéo » dans l'espace élèves, une vidéo par niveau dans `videos/` ; vidéo 5e créée).
+- V36 (onglet Évaluation : « Tous sauf les 2 moins bons » pour les échauffements, et « Sans la moins bonne / sans les 2 moins bonnes séances » pour le fractionné, aussi dans les modalités).
 - V35 (ordre des situations imposé dans la leçon ; absents et inaptes retirés automatiquement du 4/5 tours pas encore parti, des relais au départ et des groupes de fractionné).
 - V34 (fractionné : récup active = distance à parcourir pendant la récup, marche permise pour rejoindre la ligne, passage à l'heure s'il a lieu dans le temps de récup ; modifier le travail d'un groupe après coup avec recalcul ; rectifier les jugements passage par passage ou « ne compte pas » ; « 30 » en récupération = 30 s).
 - V33 (plusieurs élèves observateurs pour une même tablette ; observateurs de la situation nommés avant le tableau ; colonnes « Prof » et « Observateurs »).
