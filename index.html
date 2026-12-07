@@ -485,6 +485,11 @@ label.est-cb > input{margin-top:3px;flex:none}
 .obs-pick.on .obs-ck{background:var(--brand);border-color:var(--brand);color:var(--ink)}
 .obswho{display:flex;flex-direction:column;gap:6px}
 .obs-pick.on .pill{color:var(--ink)}
+
+/* V37 : bouton et lecteur vidéo de l'espace élèves */
+.btn.vid{background:#0F1B2D;border-color:#0F1B2D;color:#F5C242}
+.btn.vid:hover{background:#1c2e48}
+.el-video{width:100%;max-height:70vh;border-radius:var(--r-md);background:#000;aspect-ratio:16/9}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -4169,7 +4174,7 @@ VIEWS.eleves = () => {
 
     <section class="card soft"><h2>Mes modalités d'évaluation · ${lvl}</h2>
       <p class="small">${E.coll ? `Échauffement <b>/${E.warm}</b> + 3000 m collectif <b>/${E.coll}</b> + 4 ou 5 tours <b>/${E.tours}</b> = /20, et un <b>bonus de ponctualité /${E.ponct}</b> au fractionné.` : `Échauffement <b>/${E.warm}</b> + 4 ou 5 tours <b>/${E.tours}</b> + ponctualité au fractionné <b>/${E.ponct}</b> = /20.`}</p>
-      <div class="row"><button class="btn dark" data-a="go" data-v="modalites" data-mod-lvl="${lvl}" data-from="eleves">Lire le document et les barèmes</button><button class="btn pri" data-a="elPdf">⬇ Télécharger en PDF</button></div></section>
+      <div class="row"><button class="btn dark" data-a="go" data-v="modalites" data-mod-lvl="${lvl}" data-from="eleves">Lire le document et les barèmes</button><button class="btn pri" data-a="elPdf">⬇ Télécharger en PDF</button><button class="btn vid" data-a="elVideo">▶ Comprendre mon évaluation en vidéo</button></div></section>
 
     <section class="card"><h2>Préparer mon 4 ou 5 tours</h2>
       <div class="est-prep">
@@ -4253,6 +4258,21 @@ A.estAdd = (d) => { const lvl = elLevel(); const est = estState(lvl); if (est[d.
 A.estDel = (d) => { const lvl = elLevel(); const est = estState(lvl); est[d.k].splice(+d.i, 1); if (!est[d.k].length) est[d.k] = EST_DEF()[d.k].slice(0, 1); estPut(lvl, est); render(); };
 A.estReset = async () => { if (!await ask('Tout effacer ?', 'Les performances saisies pour ce niveau seront effacées de cet appareil.', 'Effacer', true)) return; const lvl = elLevel(); const sex = estState(lvl).sex; estPut(lvl, { ...EST_DEF(), sex }); render(); };
 A.elPdf = () => { S.modLvl = elLevel(); A.modPdf(); };
+// V37 : vidéo explicative selon le niveau (fichiers dans videos/ à côté de index.html)
+const EL_VIDEOS = {
+  '6e': { f: 'videos/demi-fond-6e-comprendre-ma-note.mp4', d: '8 min 30' },
+  '5e': { f: 'videos/demi-fond-5e-comprendre-ma-note.mp4', d: '8 min 20' },
+  '4e': { f: 'videos/demi-fond-4e-comprendre-ma-note.mp4', d: '8 min 20' },
+  '3e': { f: 'videos/projet-beaugrand-3e-presentation.mp4', d: '2 min 40' },
+};
+A.elVideo = () => {
+  const lvl = elLevel(); const v = EL_VIDEOS[lvl]; if (!v) return;
+  modal(`<h2>Comprendre mon évaluation · ${lvl}</h2>
+    <video class="el-video" src="${v.f}" controls playsinline preload="metadata"></video>
+    <p class="small muted">Vidéo de ${v.d}. Tu peux la mettre en pause à tout moment. Si elle ne se lance pas, vérifie ta connexion.</p>
+    <div class="row end"><a class="btn" href="${v.f}" target="_blank" rel="noopener">Ouvrir en plein écran</a><button class="btn dark" data-close>Fermer</button></div>`,
+    (box) => { box.classList.add('wide'); const vid = box.querySelector('video'); const stop = () => { if (!document.contains(vid)) { vid.pause(); obs.disconnect(); } }; const obs = new MutationObserver(stop); obs.observe(document.body, { childList: true }); });
+};
 
 /* ---------- Bouton de synchronisation (espace enseignant) : repasser dans l'espace élèves (V23) ---------- */
 A.syncMenu = () => {
