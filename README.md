@@ -165,6 +165,7 @@ On les ajuste ensuite à la main :
 
 ## Statistiques et évaluation
 - **Échauffements dans la note** (onglet Évaluation) : « Tous », « Tous sauf le moins bon » ou « Tous sauf les 2 moins bons » (V36), pour ne pas pénaliser un élève qui passe à côté d'une ou deux leçons. Au moins une note est toujours gardée (avec 2 échauffements, seul le moins bon est retiré).
+- **Fractionné dans la note** (onglet Évaluation, V36) : « Toutes les séances », « Sans la moins bonne » ou « Sans les 2 moins bonnes ». Les séances sont classées élève par élève selon sa ponctualité dans chaque séance ; les moins bonnes sont retirées (au moins une gardée), puis le calcul habituel s'applique aux passages restants, marge d'adaptation comprise. Par défaut : toutes les séances.
 - Les graphiques se zooment d'un clic.
 - On peut comparer une même activité d'une leçon à l'autre.
 - Les classes se comparent sur la vitesse de 80 % des élèves.
@@ -365,7 +366,7 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 36 (onglet Évaluation : nouvelle option « Tous sauf les 2 moins bons » pour les échauffements, aussi dans l'espace élèves et les modalités).
+- Version actuelle : 36 (onglet Évaluation : « Tous sauf les 2 moins bons » pour les échauffements, et « Sans la moins bonne / sans les 2 moins bonnes séances » pour le fractionné, aussi dans les modalités).
 - V35 (ordre des situations imposé dans la leçon ; absents et inaptes retirés automatiquement du 4/5 tours pas encore parti, des relais au départ et des groupes de fractionné).
 - V34 (fractionné : récup active = distance à parcourir pendant la récup, marche permise pour rejoindre la ligne, passage à l'heure s'il a lieu dans le temps de récup ; modifier le travail d'un groupe après coup avec recalcul ; rectifier les jugements passage par passage ou « ne compte pas » ; « 30 » en récupération = 30 s).
 - V33 (plusieurs élèves observateurs pour une même tablette ; observateurs de la situation nommés avant le tableau ; colonnes « Prof » et « Observateurs »).
