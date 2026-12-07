@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 33 · 03/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 34 · 07/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -111,6 +111,12 @@ Pour confier l'échauffement à un ou plusieurs élèves sur la tablette tout en
 - L'écran indique l'heure du prochain passage et l'heure de fin prévue pour chaque groupe.
 - Ponctualité : à ± 10 s on est à l'heure ; de 10 à 20 s, en avance ou en retard ; au-delà, trop en avance ou très en retard.
 - On peut changer un élève de groupe en cours de séance. Le changement prend effet au prochain passage du groupe d'arrivée.
+- **Récupération active** (V34) : avant, le type de récup ne changeait rien au calcul, l'appli supposait toujours que le groupe repartait de l'endroit où il s'était arrêté, et un groupe en récup active pouvait être jugé en avance ou en retard alors qu'il respectait son travail. Désormais, en récup active, on indique la **distance de la récup active** (m) : les élèves la parcourent pendant le temps de récupération en trottinant, puis **en marchant si besoin** pour rejoindre la ligne avant la fin de la récup (ex. 200 m de course + 200 m de récup active : il reste 40 m, on les fait en marchant tant qu'on est dans le temps de récup). Valeur proposée : de quoi finir le tour (200 m pour des 200 m, 100 m pour des 300 m). Les passages devant la tablette suivent la distance réelle (course + récup) ; un passage pendant la récup ou sur la ligne en fin de récup est **à l'heure s'il a lieu dans le temps de récupération** (la grille affiche « entre … et … ») ; arrivé en retard sur la ligne, le groupe repart plus tard et la suite est comptée depuis ce moment. 0 m = comme une récup passive. Un passage à moins de 100 m de l'arrivée se confond avec elle.
+- **Saisie de la récupération** (V34) : un nombre seul est lu en secondes (« 30 » = 30 s, « 45 » = 45 s), sauf en dessous de 10 où il est lu en minutes (« 2 » = 2'00). Avant, « 20 » ou « 30 » pouvaient être lus comme 20 ou 30 minutes.
+- **Rectifier une séance a posteriori** (V34) : les heures de passage touchées sont gardées telles quelles, donc tout peut être recalculé.
+  - **Modifier le travail du groupe** (bouton dans le récapitulatif, et « Modifier » dans l'en-tête du groupe pendant la séance) : distance, répétitions, temps ou vitesse, récupération, type de récup et distance trottinée. Les jugements sont recalculés aussitôt.
+  - **Rectifier les jugements** (récapitulatif) : un tableau passage par passage montre, pour chaque élève, l'écart au temps prévu et le jugement. On peut choisir un autre jugement ou « Ne compte pas » (le passage sort du calcul de la ponctualité), élève par élève ou pour tout le passage d'un coup. Les jugements rectifiés sont marqués ✎ avec le jugement automatique entre parenthèses ; « Tout remettre en automatique » annule les rectifications du groupe.
+  - Le récapitulatif signale un groupe en récup active sans distance trottinée.
 
 ### Modèles de fractionné
 - Depuis l'accueil, le bouton **Modèles de fractionné** puis **Créer un modèle** ouvre l'éditeur.
@@ -355,7 +361,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 33 (plusieurs élèves observateurs pour une même tablette ; observateurs de la situation nommés avant le tableau ; colonnes « Prof » et « Observateurs »).
+- Version actuelle : 34 (fractionné : récup active = distance à parcourir pendant la récup, marche permise pour rejoindre la ligne, passage à l'heure s'il a lieu dans le temps de récup ; modifier le travail d'un groupe après coup avec recalcul ; rectifier les jugements passage par passage ou « ne compte pas » ; « 30 » en récupération = 30 s).
+- V33 (plusieurs élèves observateurs pour une même tablette ; observateurs de la situation nommés avant le tableau ; colonnes « Prof » et « Observateurs »).
 - V32 (double saisie de l'échauffement : tablette confiée à un élève observateur et verrouillée, saisie de l'enseignant en parallèle sur le téléphone, tableau comparatif avec écarts surlignés et choix de la saisie qui compte, précision de l'élève observateur sur sa fiche).
 - V31 (bouton « Renommer la leçon » : un nom au choix à la place de « Leçon N », partout dans l'application et sur les fiches).
 - V30 (croix rouge pour les élèves asthmatiques, avec arrêts autorisés ou effort réduit au choix de l'enseignant à chaque échauffement ; même calcul aménagé au 4/5 tours pour aménagement et/ou asthme ; note de projet au 4/5 tours possible pour tous, 2 pts sur 10, option de l'onglet Évaluation ; coureur aménagé retiré de l'animation du 3000 m).
