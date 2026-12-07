@@ -693,6 +693,9 @@ const ACTS = {
   fractionne: { name: 'Fractionné', short: 'Fractionné' },
   '800': { name: '800 m filles / garçons', short: '800 m' },
 };
+/** Échauffements retenus pour la note : tous, sans le moins bon, ou sans les 2 moins bons (V36) ; on garde toujours au moins une note */
+const warmDropN = (mode) => mode === 'drop2' ? 2 : mode === 'dropWorst' ? 1 : 0;
+function warmKeep(notes, mode) { const wl = notes.slice().sort((a, b) => a - b); return wl.slice(Math.min(warmDropN(mode), Math.max(0, wl.length - 1))); }
 const actsFor = (level) => level === '3e' ? ['echauffement', 'l1', 'tours', 'collectif', 'fractionne'] : ['echauffement', 'tours', 'fractionne', '800'];
 /** Situations d'une leçon, toujours dans l'ordre : échauffement, (tests L1), 4/5 tours, 3000 m (3e), fractionné, 800 m (6e-4e) (V35) */
 const lessonActs = (cid, l) => actsFor(CL(cid).info.level).filter(a => l?.acts?.[a]);
@@ -3169,7 +3172,7 @@ function evalOf(cid, sid) {
   // échauffement
   // un échauffement « ne compte pas » (refait) ou une note entre parenthèses (élève qui ne se sent pas bien) est écarté
   const wn = warmList(cid).map(({ k, w }) => { if (!warmEnded(w) || w.noEval) return null; const r = warmRes(cid, k, sid); return r && !r.paren ? r.note : null; }).filter(v => v != null);
-  let wl = wn.slice(); if (cfg.warmMode === 'dropWorst' && wl.length >= 2) { wl.sort((a, b) => a - b); wl.shift(); }
+  const wl = warmKeep(wn, cfg.warmMode);
   const warm20 = wl.length ? avg(wl) : null;
   // 4/5 tours
   const tg = toursOf(cid, sid).filter(t => t.grade).map(t => t.grade.note);
@@ -3200,7 +3203,7 @@ function classEval(cid) {
   <section class="card"><h2>Calcul de la note</h2>
     <p>${E.coll ? `Échauffement <b>/${E.warm}</b> + projet collectif 3000 m <b>/${E.coll}</b> + 4 ou 5 tours <b>/${E.tours}</b> = /20, et un <b>bonus de ponctualité /${E.ponct}</b> (fractionné) que tu choisis d'ajouter ou non.` : `Échauffement <b>/${E.warm}</b> + 4 ou 5 tours <b>/${E.tours}</b> + ponctualité en fractionné <b>/${E.ponct}</b> = /20.`}</p>
     <div class="stack">
-      <div class="row"><span class="label" style="min-width:140px">Échauffements</span>${seg(cfg.warmMode, [['all', 'Tous'], ['dropWorst', 'Tous sauf le moins bon']], 'evCfg', 'data-k="warmMode"')}</div>
+      <div class="row"><span class="label" style="min-width:140px">Échauffements</span>${seg(cfg.warmMode, [['all', 'Tous'], ['dropWorst', 'Tous sauf le moins bon'], ['drop2', 'Tous sauf les 2 moins bons']], 'evCfg', 'data-k="warmMode"')}</div>
       <div class="row"><span class="label" style="min-width:140px">4 ou 5 tours</span>${seg(cfg.toursMode, [['best2', 'Moyenne des 2 meilleures'], ['all', 'Moyenne de toutes'], ['best', 'Meilleure'], ['last', 'Dernière']], 'evCfg', 'data-k="toursMode"')}</div>
       <div class="row"><span class="label" style="min-width:140px">Note de projet</span>${seg(cfg.projet ? '1' : '0', [['0', 'Non'], ['1', 'Oui : 2 pts sur 10']], 'evCfg', 'data-k="projet"')}<span class="small muted">Au 4/5 tours, 2 des ${E.tours} points viennent du respect du temps prévu : ½ point de moins toutes les ${AM_GAP} s d'écart. Les élèves aménagés ou asthmatiques gardent leur calcul (moitié performance, moitié projet).</span></div>
       ${E.coll ? `<div class="row"><span class="label" style="min-width:140px">3000 m</span>${seg(cfg.collMode, [['best', 'Meilleur temps de l\'équipe'], ['last', 'Dernier temps']], 'evCfg', 'data-k="collMode"')}</div>
@@ -3891,7 +3894,7 @@ function levelEvalCfg(level) {
   return cfgs.length && cfgs.every(x => x === cfgs[0]) ? JSON.parse(cfgs[0]) : def;
 }
 const MOD_TXT = {
-  warm: { all: 'la moyenne de <b>tous</b> tes échauffements', dropWorst: 'la moyenne de tes échauffements, <b>sans compter le moins bon</b>' },
+  warm: { all: 'la moyenne de <b>tous</b> tes échauffements', dropWorst: 'la moyenne de tes échauffements, <b>sans compter le moins bon</b>', drop2: 'la moyenne de tes échauffements, <b>sans compter les 2 moins bons</b>' },
   tours: { best2: 'la moyenne de tes <b>2 meilleures</b> notes', all: 'la moyenne de <b>toutes</b> tes courses', best: 'ta <b>meilleure</b> note', last: 'ta <b>dernière</b> course' },
   coll: { best: 'le <b>meilleur temps</b> de ton équipe', last: 'le <b>dernier temps</b> de ton équipe' },
 };
@@ -4092,7 +4095,7 @@ function estCompute(lvl, est) {
     return { note, raw, stop: true };
   });
   let wl = warm.filter(Boolean).map(w => w.note); const warmN = wl.length;
-  if (cfg.warmMode === 'dropWorst' && wl.length >= 2) { wl.sort((a, b) => a - b); wl.shift(); }
+  wl = warmKeep(wl, cfg.warmMode);
   const warm20 = wl.length ? avg(wl) : null;
   const tours = est.tours.map(r => {
     const t = parseT(r.t); if (t == null || !est.sex) return t == null ? null : { t, g: null };
@@ -4128,7 +4131,7 @@ function estResult(lvl, r) {
   const E = r.E; const line = (lbl, pts, max, info, cls) => `<tr class="${cls || ''}"><td>${lbl}${info ? `<br><span class="small muted">${info}</span>` : ''}</td><td class="n">${pts != null ? `<b>${fr2(pts)}</b>` : '<span class="muted">–</span>'} / ${max}</td></tr>`;
   const bonus3 = E.ponctBonus;
   return `${r.am ? `<p class="small"><span class="pill info"><span class="hx">${HX_SVG}</span> Aménagement pour raison(s) médicale(s)</span> pris en compte dans cette estimation.</p>` : ''}<div class="tw"><table class="est-t"><tbody>
-    ${line('Échauffement', r.warmPts, E.warm, r.warm20 != null ? `moyenne ${fr2(r.warm20)}/20${r.cfg.warmMode === 'dropWorst' && r.warmN >= 2 ? ', sans le moins bon' : ''}` : 'à compléter', 'gA')}
+    ${line('Échauffement', r.warmPts, E.warm, r.warm20 != null ? `moyenne ${fr2(r.warm20)}/20${warmDropN(r.cfg.warmMode) && r.warmN >= 2 ? (warmDropN(r.cfg.warmMode) === 2 && r.warmN >= 3 ? ', sans les 2 moins bons' : ', sans le moins bon') : ''}` : 'à compléter', 'gA')}
     ${E.coll ? line('3000 m collectif', r.coll?.pts ?? null, E.coll, r.coll ? `temps de l'équipe ${fmtT(r.coll.t)}` : 'à compléter', 'gB') : ''}
     ${line('4 ou 5 tours', r.toursPts, E.tours, r.tours20 != null ? `${fr2(r.tours20)}/20 (${MOD_TXT.tours[r.tm].replace(/<\/?b>/g, '')})` : 'à compléter', 'gC')}
     ${line('Ponctualité au fractionné' + (bonus3 ? ' (bonus)' : ''), r.ponctPts, E.ponct, r.ponct != null ? (r.ps.margin ? `tous les points grâce à la marge d'adaptation (${settings().ponctMargin} %), sur ${r.n} passages` : `${fr(r.ponct * 100, 0)} % des points sur ${r.n} passage${r.n > 1 ? 's' : ''}`) : 'à compléter', 'gD')}
