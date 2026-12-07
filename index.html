@@ -694,6 +694,8 @@ const ACTS = {
   '800': { name: '800 m filles / garçons', short: '800 m' },
 };
 const actsFor = (level) => level === '3e' ? ['echauffement', 'l1', 'tours', 'collectif', 'fractionne'] : ['echauffement', 'tours', 'fractionne', '800'];
+/** Situations d'une leçon, toujours dans l'ordre : échauffement, (tests L1), 4/5 tours, 3000 m (3e), fractionné, 800 m (6e-4e) (V35) */
+const lessonActs = (cid, l) => actsFor(CL(cid).info.level).filter(a => l?.acts?.[a]);
 const EVAL = (level) => level === '3e'
   ? { warm: 6, tours: 10, coll: 4, ponct: 2, ponctBonus: true }
   : { warm: 8, tours: 10, coll: 0, ponct: 2, ponctBonus: false };
@@ -1200,7 +1202,8 @@ function fracGroupState(cid, fs, gid) {
 function fracAssign(cid, fs) {
   const states = {}; for (const gid of Object.keys(fs.groups)) states[gid] = fracGroupState(cid, fs, gid);
   const map = {};
-  for (const [gid, g] of Object.entries(fs.groups)) for (const sid of Object.keys(g.members || {})) map[sid] = { gid, pending: null };
+  // absents et inaptes de la leçon retirés des groupes (V35)
+  for (const [gid, g] of Object.entries(fs.groups)) for (const sid of Object.keys(g.members || {})) if (attOf(cid, fs.lid, sid) === 'P') map[sid] = { gid, pending: null };
   const moves = Object.entries(CL(cid).fracMoves?.[fs.id] || {}).map(([id, m]) => ({ id, ...m })).sort((a, b) => a.at - b.at);
   for (const m of moves) {
     const cur = map[m.sid]; if (!cur || cur.pending) continue;
@@ -1513,7 +1516,7 @@ function classLessons(cid) {
     const ws = warmStatsLesson(cid, l.id); const sp = classSpeedLesson(cid, l.id); const pres = presentOf(cid, l.id).length;
     return `<button class="card ccard" data-a="go" data-v="lesson" data-lid="${l.id}">
       <div class="row"><span class="nm">${lessonName(l)}</span><span class="muted">${l.name ? `Leçon ${l.num} · ` : ''}${dateFr(l.date)}</span></div>
-      <div class="row">${Object.keys(l.acts || {}).map(a => `<span class="pill">${ACTS[a]?.short || a}</span>`).join('')}</div>
+      <div class="row">${lessonActs(cid, l).map(a => `<span class="pill">${ACTS[a]?.short || a}</span>`).join('')}</div>
       <div class="muted small">${pres}/${st.length} présents${ws ? ` · échauffement ${Math.round(ws.dur / 60)}' : ${fr(ws.pct, 0)} % sans arrêt` : ''}${sp ? ` · ${fr(sp.v)} km/h (${settings().rate80} %)` : ''}</div>
     </button>`;
   }).join('');
@@ -1659,7 +1662,7 @@ VIEWS.lesson = () => {
   const cid = S.cid; const l = CL(cid).lessons?.[S.lid]; if (!l) return VIEWS.class();
   const info = CL(cid).info; const st = studentsOf(cid);
   const cnt = { P: 0, A: 0, I: 0 }; st.forEach(s => cnt[attOf(cid, S.lid, s.id)]++);
-  const acts = Object.keys(l.acts || {});
+  const acts = lessonActs(cid, l);
   const actCard = (a) => {
     if (a === 'echauffement') {
       const ks = warmKeys(cid, S.lid).filter(k => warmOf(cid, k)?.startedAt);
@@ -1714,6 +1717,8 @@ VIEWS.lesson = () => {
 A.att = (d) => {
   const cur = attOf(S.cid, S.lid, d.sid); const nx = { P: 'A', A: 'I', I: null }[cur];
   DB.set(P(S.cid, `attendance/${S.lid}/${d.sid}`), nx);
+  // V35 : les courses individuelles pas encore parties suivent l'appel (absents et inaptes retirés, présents ajoutés)
+  for (const r of racesOf(S.cid, S.lid)) if (!r.startedAt && !isTeamRace(r)) { const u = soloSync(S.cid, r); if (Object.keys(u).length) DB.update(P(S.cid, 'races/' + r.id), u); }
 };
 A.addAct = (d) => DB.set(P(S.cid, `lessons/${S.lid}/acts/${d.act}`), true);
 /** Renommer une leçon (vide = « Leçon N ») */
@@ -2134,6 +2139,17 @@ function rebuildUnits(cid, r) {
   if (r.type === '800') return build800(cid, r.lid);
   const st = L1_STEPS[r.step]; return buildTeamUnits(cid, r.lid, st.mode, st.laps);
 }
+/** Courses individuelles (4/5 tours, solo L1) : l'appel a pu changer depuis la préparation (V35).
+    Les absents et inaptes sont retirés, les nouveaux présents ajoutés. */
+function soloSync(cid, r) {
+  const upd = {}; if (r.startedAt) return upd; const pres = presentOf(cid, r.lid); const has = new Set();
+  for (const [u, un] of Object.entries(r.units || {})) { const m = unitMembers(un); m.forEach(s => has.add(s)); if (m.length && m.every(s => attOf(cid, r.lid, s) !== 'P')) upd['units/' + u] = null; }
+  for (const s of pres) if (!has.has(s.id)) {
+    if (r.type === 'tours') { const laps = defaultLaps(cid, s.id); upd['units/' + s.id] = soloUnit(s, Array(laps).fill(400), { target: tourTarget(cid, s, laps) }); }
+    else if (r.type === 'l1' && L1_STEPS[r.step]?.mode === 'solo') upd['units/' + s.id] = soloUnit(s, Array(L1_STEPS[r.step].laps).fill(400));
+  }
+  return upd;
+}
 function createRace(type, step) {
   const cid = S.cid, lid = S.lid; const pres = presentOf(cid, lid); let units = {}; let label = RACE_LABEL[type];
   if (type === 'tours') for (const s of pres) { const laps = defaultLaps(cid, s.id); const pj = CL(cid).projects?.[s.id]; units[s.id] = soloUnit(s, Array(laps).fill(400), { target: tourTarget(cid, s, laps) }); }
@@ -2236,12 +2252,15 @@ CH.moveUnit = (el, d) => {
 A.raceReady = () => {
   const r = raceOf(S.cid, S.rid); const upd = { ready: true };
   if (isTeamRace(r)) { const u = rebuildUnits(S.cid, r); if (!Object.keys(u).length) { toast('Aucune équipe avec des présents.'); return; } upd.units = u; }
+  else Object.assign(upd, soloSync(S.cid, r));
   DB.update(P(S.cid, 'races/' + S.rid), upd); window.scrollTo(0, 0);
 };
 A.raceUnready = () => updRace('ready', null);
 A.raceStart = () => {
   const r = raceOf(S.cid, S.rid); const upd = { startedAt: Date.now() };
-  for (const [u, un] of Object.entries(r.units)) if (un.inc === false || !unitMembers(un).length) upd['units/' + u] = null;
+  for (const [u, un] of Object.entries(r.units)) if (un.inc === false || !unitMembers(un).filter(s => attOf(S.cid, r.lid, s) === 'P').length) upd['units/' + u] = null;
+  // V35 : un relayeur marqué absent ou inapte après la préparation est retiré de son équipe
+  for (const [u, un] of Object.entries(r.units)) if (!upd['units/' + u] && upd['units/' + u] !== null) for (const sid of unitMembers(un)) if (attOf(S.cid, r.lid, sid) !== 'P') { upd[`units/${u}/members/${sid}`] = null; if (Array.isArray(un.posts)) upd[`units/${u}/posts`] = un.posts.filter(x => attOf(S.cid, r.lid, x) === 'P'); }
   DB.update(P(S.cid, 'races/' + S.rid), upd); raceFix = false; wakeLock(); toast('Départ !');
 };
 A.raceDel = async () => {
@@ -2764,7 +2783,7 @@ function fracSetup(cid, fs) {
   const free = pres.filter(s => !assigned.has(s.id));
   const opts = (sel) => `<option value="">— sans groupe —</option>` + gs.map(([id, g]) => `<option value="${id}" ${sel === id ? 'selected' : ''}>${esc(g.name)}</option>`).join('');
   const gCard = ([gid, g]) => {
-    const mem = Object.keys(g.members || {}).filter(s => sm[s]).sort((a, b) => sm[a].num - sm[b].num);
+    const mem = Object.keys(g.members || {}).filter(s => sm[s] && attOf(cid, fs.lid, s) === 'P').sort((a, b) => sm[a].num - sm[b].num);
     const projs = mem.map(s => bestProjected(cid, s, 1600)).filter(x => x != null);
     const spread = projs.length > 1 ? Math.max(...projs) - Math.min(...projs) : 0;
     const sched = fracSched(g);
@@ -3723,7 +3742,7 @@ A.amEdit = (d) => {
    (demi-A4 paysage, recto = équipe et postes, verso = programme)
    ===================================================================== */
 function lessonPlan(cid, lid) {
-  const l = CL(cid).lessons?.[lid] || {}; const acts = Object.keys(l.acts || {});
+  const l = CL(cid).lessons?.[lid] || {}; const acts = lessonActs(cid, l);
   const order = ['echauffement', 'l1', 'tours', 'fractionne', 'collectif', '800'];
   acts.sort((a, b) => order.indexOf(a) - order.indexOf(b));
   const sm = stuMap(cid); const pres = presentOf(cid, lid); const presSet = new Set(pres.map(s => s.id));
