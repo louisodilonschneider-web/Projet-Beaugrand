@@ -1137,16 +1137,37 @@ const fracList = (cid, lid) => Object.entries(CL(cid).frac || {}).map(([id, f]) 
 const repSec = (g) => g.mode === 'speed' ? (g.dist / (g.speed || 10) * 3.6) : (g.target || 60);
 const repSpeed = (g) => g.mode === 'speed' ? g.speed : kmh(g.dist, g.target || 60);
 const groupDuration = (g) => (g.reps || 1) * repSec(g) + Math.max(0, (g.reps || 1) - 1) * (g.rest || 0);
-/** Passages devant la tablette : tous les 400 m, et l'arrivée finale */
+/** Durée de récupération saisie : 1'30, 45", 45 (= secondes) ; un nombre seul inférieur à 10 = minutes (ex. 2 = 2'00). */
+const parseRest = (str) => { const t = String(str ?? '').trim().replace(',', '.'); if (/^\d+(\.\d+)?$/.test(t)) { const v = parseFloat(t); return v < 10 ? v * 60 : v; } return parseT(t); };
+/** Distance trottinée pendant chaque récupération (récup active), en m. 0 = le groupe repart de là où il s'est arrêté. */
+const jogOf = (g) => g.restType === 'active' ? Math.max(0, +g.jog || 0) : 0;
+/** Passages devant la tablette : à chaque tour de piste (400 m), et l'arrivée finale.
+    Récup passive : le groupe repart de l'endroit où il s'est arrêté, les passages suivent la distance courue.
+    Récup active (V34) : le groupe trottine « jog » m pendant la récup, les passages suivent la distance réelle sur la piste
+    (course + trot), y compris un passage pendant le trot. */
 function fracSched(g) {
-  const D = g.dist || 400, N = g.reps || 1, T = repSec(g), R = g.rest || 0, tot = D * N;
-  const E = (x) => { const k = Math.floor(x / D + 1e-9); if (Math.abs(x - k * D) < 1e-6 && k >= 1) return k * T + (k - 1) * R; return k * (T + R) + (x - k * D) / D * T; };
-  const xs = []; for (let x = 400; x < tot - 1e-6; x += 400) xs.push(x); xs.push(tot);
-  return xs.map(x => ({ x, e: E(x), repEnd: Math.abs(x / D - Math.round(x / D)) < 1e-6, rep: Math.min(N, Math.ceil(x / D - 1e-9)) }));
+  const D = g.dist || 400, N = g.reps || 1, T = repSec(g), R = g.rest || 0, J = jogOf(g);
+  if (!J) {
+    const tot = D * N;
+    const E = (x) => { const k = Math.floor(x / D + 1e-9); if (Math.abs(x - k * D) < 1e-6 && k >= 1) return k * T + (k - 1) * R; return k * (T + R) + (x - k * D) / D * T; };
+    const xs = []; for (let x = 400; x < tot - 1e-6; x += 400) xs.push(x); xs.push(tot);
+    return xs.map(x => ({ x, run: x, e: E(x), repEnd: Math.abs(x / D - Math.round(x / D)) < 1e-6, rep: Math.min(N, Math.ceil(x / D - 1e-9)) }));
+  }
+  const C = D + J, tot = N * D + (N - 1) * J; // distance réelle sur la piste
+  const at = (x) => { // temps prévu et état quand le groupe est à x m sur la piste
+    const k = Math.min(N - 1, Math.floor(x / C + 1e-9)); const r = x - k * C;
+    if (r <= D + 1e-6) return { e: k * (T + R) + r / D * T, run: k * D + r, repEnd: Math.abs(r - D) < 1e-6, rep: k + 1, jog: false };
+    return { e: k * (T + R) + T + (r - D) / J * R, run: (k + 1) * D, repEnd: false, rep: k + 1, jog: true };
+  };
+  // un passage à moins de 100 m de l'arrivée se confond avec elle : on ne garde que l'arrivée
+  const xs = []; for (let x = 400; x < tot - 100; x += 400) xs.push(x); xs.push(tot);
+  return xs.map(x => ({ x, ...at(x) }));
 }
 function fracGroupState(cid, fs, gid) {
   const g = fs.groups[gid]; const sched = fracSched(g);
   const checks = Object.entries(CL(cid).fracChecks?.[fs.id]?.[gid] || {}).map(([id, c]) => ({ id, ...c })).sort((a, b) => a.at - b.at);
+  // V34 : jugements rectifiés par l'enseignant (fracOver/<fsid>/<gid>/<checkId> = catégorie de PONCT, ou 'x' = ne compte pas)
+  const over = CL(cid).fracOver?.[fs.id]?.[gid] || {};
   const cps = [];
   for (const c of checks) {
     let last = cps[cps.length - 1]; const j = cps.length;
@@ -1158,7 +1179,8 @@ function fracGroupState(cid, fs, gid) {
       cps.push(last);
     }
     last.sids.add(c.sid);
-    c.cp = last.idx; c.delta = (c.at - last.expected) / 1000; c.cat = ponctCat(c.delta);
+    c.cp = last.idx; c.delta = (c.at - last.expected) / 1000; c.auto = ponctCat(c.delta); c.cat = c.auto;
+    const ov = over[c.id]; if (ov === 'x') { c.cat = null; c.over = true; } else if (ov && PONCT[ov]) { c.cat = ov; c.over = true; }
     last.checks.push(c);
   }
   const j = cps.length;
@@ -1190,7 +1212,7 @@ function ponctOf(cid, sid) {
     if (fs.repr === false) continue;
     for (const gid of Object.keys(fs.groups)) {
       const st = fracGroupState(cid, fs, gid);
-      for (const c of st.checks) if (c.sid === sid) { scores.push(PONCT[c.cat].score); byCat[c.cat] = (byCat[c.cat] || 0) + 1; }
+      for (const c of st.checks) if (c.sid === sid && c.cat) { scores.push(PONCT[c.cat].score); byCat[c.cat] = (byCat[c.cat] || 0) + 1; }
     }
   }
   const h = byCat.heure || 0, m = (byCat.avance || 0) + (byCat.retard || 0), z = (byCat.tropAvance || 0) + (byCat.tresRetard || 0);
@@ -1705,7 +1727,7 @@ A.delLesson = async () => {
   const c = CL(S.cid); const upd = { ['lessons/' + S.lid]: null, ['attendance/' + S.lid]: null, };
   for (const k of [S.lid, ...warmKeys(S.cid, S.lid)]) for (const n of ['warmups', 'warmStops', 'warmAdj', 'warmLaps', 'warmState', 'warmAsth']) upd[n + '/' + k] = null;
   for (const [rid, r] of Object.entries(c.races || {})) if (r.lid === S.lid) { upd['races/' + rid] = null; upd['passages/' + rid] = null; upd['abandons/' + rid] = null; }
-  for (const [fid, f] of Object.entries(c.frac || {})) if (f.lid === S.lid) { upd['frac/' + fid] = null; upd['fracChecks/' + fid] = null; upd['fracMoves/' + fid] = null; }
+  for (const [fid, f] of Object.entries(c.frac || {})) if (f.lid === S.lid) { upd['frac/' + fid] = null; upd['fracChecks/' + fid] = null; upd['fracMoves/' + fid] = null; upd['fracOver/' + fid] = null; }
   DB.update(P(S.cid), upd); go('class', { tab: 'lessons' });
 };
 /* =====================================================================
@@ -2679,7 +2701,13 @@ function obsFicheLine(cid, s) {
    ===================================================================== */
 const DISTS = [100, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1200, 1600];
 const newGroup = (i, extra = {}) => ({ name: 'Groupe ' + (i + 1), color: TEAM_COLORS[i % TEAM_COLORS.length][0], order: i, dist: 200, reps: 8, mode: 'time', target: 60, speed: 12, rest: 30, restType: 'passive', members: {}, ...extra });
-const planLine = (g) => `${g.reps} × ${g.dist} m en ${fmtT(repSec(g), true)} (${fr(repSpeed(g))} km/h) · récup ${fmtT(g.rest || 0)} ${g.restType === 'active' ? 'active' : 'passive'}`;
+const restTxt = (g) => g.restType === 'active' ? `active${jogOf(g) ? `, ${jogOf(g)} m trottinés` : ''}` : 'passive';
+const planLine = (g) => `${g.reps} × ${g.dist} m en ${fmtT(repSec(g), true)} (${fr(repSpeed(g))} km/h) · récup ${fmtT(g.rest || 0)} ${restTxt(g)}`;
+/** Distance trottinée proposée quand on passe en récup active : environ 7 km/h pendant la récup, arrondi à 10 m */
+const jogGuess = (g) => Math.round((g.rest || 0) * 2 / 10) * 10;
+/** Champ « distance trottinée » (récup active) */
+const jogField = (g, attrs, id) => g.restType === 'active' ? `<label class="f"><span>Trottiné pendant la récup (m)</span><input id="${id}" type="number" min="0" max="800" step="10" value="${+g.jog || 0}" ${attrs} data-f="jog"></label>` : '';
+const jogNote = `<span class="small muted">Récup active : indique la distance trottinée pendant chaque récupération. L'appli calcule alors les passages devant la tablette sur la distance réelle (course + trot). 0 m = le groupe repart de là où il s'est arrêté, comme en récup passive.</span>`;
 const groupsSorted = (fs) => Object.entries(fs.groups).sort((a, b) => (a[1].order ?? 0) - (b[1].order ?? 0));
 
 A.newFrac = () => {
@@ -2744,7 +2772,8 @@ function fracSetup(cid, fs) {
             : `<label class="f"><span>Temps par répétition</span><input id="gt-${gid}" value="${fmtT(g.target)}" data-c="gField" data-g="${gid}" data-f="target" placeholder="1'00"></label>`}
           <label class="f"><span>Récupération</span><input id="gre-${gid}" value="${fmtT(g.rest || 0)}" data-c="gField" data-g="${gid}" data-f="rest" placeholder="30&quot;"></label>
           <label class="f"><span>Type de récup</span><select id="grt-${gid}" data-c="gField" data-g="${gid}" data-f="restType"><option value="passive" ${g.restType !== 'active' ? 'selected' : ''}>Passive</option><option value="active" ${g.restType === 'active' ? 'selected' : ''}>Active</option></select></label>
-        </div>
+          ${jogField(g, `data-c="gField" data-g="${gid}"`, 'gj-' + gid)}
+        </div>${g.restType === 'active' ? jogNote : ''}
         <p class="small"><b>${planLine(g)}</b><br>Durée totale <b>${fmtT(groupDuration(g))}</b> · ${g.reps * g.dist} m · ${sched.length} passage${sched.length > 1 ? 's' : ''} devant la tablette (${sched.map(s => fmtT(s.e)).join(', ')})</p>
         <div class="row small"><span class="label">${mem.length} élève${mem.length > 1 ? 's' : ''}</span>${spread ? `<span class="pill ${spread > 60 ? 'bad' : 'ok'}">écart ${fmtT(spread)} sur 1600 m</span>` : ''}</div>
         <div class="chips">${mem.map(s => fchip(cid, sm[s], gid)).join('') || '<span class="muted small">Dépose des élèves ici</span>'}</div>
@@ -2773,8 +2802,10 @@ const updFs = (rest, v) => DB.set(P(S.cid, `frac/${S.fsid}/${rest}`), v);
 CH.fsName = (el) => updFs('name', el.value.trim());
 CH.gField = (el, d) => {
   let v = el.value;
-  if (['dist', 'reps', 'speed'].includes(d.f)) v = parseFloat(v) || 0;
-  if (['target', 'rest'].includes(d.f)) { v = parseT(v); if (d.f === 'rest' && v != null && !/['’:]/.test(el.value) && parseFloat(el.value) > 30) v = parseFloat(el.value); if (v == null) { toast('Durée non reconnue : écris par exemple 1\'30 ou 45".'); render(); return; } }
+  if (['dist', 'reps', 'speed', 'jog'].includes(d.f)) v = parseFloat(String(v).replace(',', '.')) || 0;
+  if (['target', 'rest'].includes(d.f)) { v = d.f === 'rest' ? parseRest(v) : parseT(v); if (v == null) { toast('Durée non reconnue : écris par exemple 1\'30 ou 45".'); render(); return; } }
+  const g = fracOf(S.cid, S.fsid)?.groups[d.g];
+  if (d.f === 'restType' && v === 'active' && g && !(+g.jog > 0)) updFs(`groups/${d.g}/jog`, jogGuess(g));
   updFs(`groups/${d.g}/${d.f}`, v);
 };
 CH.fMember = (el, d) => {
@@ -2808,7 +2839,7 @@ TICK.fracPlan = (d) => {
 };
 A.gAdd = () => { const fs = fracOf(S.cid, S.fsid); const n = Object.keys(fs.groups).length; updFs('groups/' + uid(), newGroup(n)); };
 A.gDel = async (d) => { if (await ask('Supprimer ce groupe ?', 'Ses élèves repassent sans groupe.', 'Supprimer', true)) updFs('groups/' + d.g, null); };
-A.fracDel = async () => { if (!await ask('Supprimer la séance ?', 'Les pointages seront effacés.', 'Supprimer', true)) return; DB.update(P(S.cid), { ['frac/' + S.fsid]: null, ['fracChecks/' + S.fsid]: null, ['fracMoves/' + S.fsid]: null }); go('lesson'); };
+A.fracDel = async () => { if (!await ask('Supprimer la séance ?', 'Les pointages seront effacés.', 'Supprimer', true)) return; DB.update(P(S.cid), { ['frac/' + S.fsid]: null, ['fracChecks/' + S.fsid]: null, ['fracMoves/' + S.fsid]: null, ['fracOver/' + S.fsid]: null }); go('lesson'); };
 A.fracSavePlan = () => {
   const fs = fracOf(S.cid, S.fsid); const groups = {};
   groupsSorted(fs).forEach(([, g], i) => { const { members, startedAt, ...rest } = g; groups['g' + i] = { ...rest, order: i }; });
@@ -2845,6 +2876,7 @@ function fracLive(cid, fs) {
     return `<div class="fg"><div class="fg-h" style="background:${colorHex(g.color)};color:${inkOn(colorHex(g.color))}">
         <span style="font-weight:800;font-size:18px">${esc(g.name)}</span>
         <span class="small" style="font-weight:600">${planLine(g)}</span>
+        <button class="btn sm ghost" data-a="fracWork" data-g="${gid}" title="Corriger le travail prévu (distance, temps, récup) : les jugements sont recalculés">Modifier</button>
         <span class="grow"></span>${g.startedAt ? `<span class="clock" style="background:var(--ink);color:var(--brand);padding:2px 8px;border-radius:4px" data-tick="fracEl" data-g="${gid}">00:00</span>` : `<button class="btn sm pri" data-a="fracStartOne" data-g="${gid}">Départ</button>`}</div>
       <div class="fg-b"><div class="count" style="font-size:18px;line-height:24px" data-tick="fracNext" data-g="${gid}"></div>
         <div class="small" style="font-weight:600" data-tick="fracPlan" data-g="${gid}"></div>
@@ -2853,7 +2885,7 @@ function fracLive(cid, fs) {
           const mine = st.checks.filter(c => c.sid === s); const lc = mine[mine.length - 1];
           return `<button data-a="fCheck" data-g="${gid}" data-sid="${s}" ${!g.startedAt ? 'disabled' : ''}>
             <span class="nm">${sm[s].num} · ${esc(sname(sm[s]))}${hx(cid, s)}</span>
-            <span class="small">${mine.length}/${st.sched.length} ${lc ? ponctPill(lc.cat) : ''}</span>
+            <span class="small">${mine.length}/${st.sched.length} ${lc?.cat ? ponctPill(lc.cat) : ''}</span>
             ${a.pending ? `<span class="pc p-retard">→ ${esc(fs.groups[a.pending]?.name)} au prochain passage</span>` : ''}</button>`;
         }).join('') || '<span class="muted small">Aucun élève</span>'}</div>
         ${incoming.length ? `<p class="small muted">Arrivent au prochain passage : ${incoming.map(s => esc(sname(sm[s]))).join(', ')}</p>` : ''}
@@ -2904,10 +2936,14 @@ function fracRecap(cid, fs) {
   const sm = stuMap(cid); const gs = groupsSorted(fs); const cats = Object.keys(PONCT);
   const all = []; const blocks = gs.map(([gid, g]) => {
     const st = fracGroupState(cid, fs, gid); const sids = [...new Set(st.checks.map(c => c.sid))].filter(s => sm[s]).sort((a, b) => sm[a].num - sm[b].num);
-    st.checks.forEach(c => all.push(c));
+    st.checks.forEach(c => { if (c.cat) all.push(c); });
+    const nOver = st.checks.filter(c => c.over).length;
+    const warnActive = g.restType === 'active' && !jogOf(g);
     return `<section class="card"><div class="row"><span class="dot" style="background:${colorHex(g.color)};width:20px;height:20px"></span><h3 class="grow">${esc(g.name)}</h3><span class="small muted">${planLine(g)}</span></div>
+      ${warnActive ? `<p class="small" style="background:var(--warn-soft);padding:6px 8px;border-radius:6px">Récup active sans distance trottinée : l'appli a calculé les passages comme si le groupe repartait de l'endroit où il s'était arrêté. S'il a trottiné, touche « Modifier le travail du groupe » et indique la distance : les jugements seront recalculés.</p>` : ''}
       ${sids.length ? `<div class="tw"><table><thead><tr><th>Élève</th><th class="n">Pointages</th>${cats.map(k => `<th class="n">${PONCT[k].label}</th>`).join('')}<th class="n">Ponctualité</th></tr></thead><tbody>
-      ${sids.map(s => { const mine = st.checks.filter(c => c.sid === s); const sc = avg(mine.map(c => PONCT[c.cat].score)); return `<tr><td>${esc(sfull(sm[s]))}</td><td class="n">${mine.length}/${st.sched.length}</td>${cats.map(k => `<td class="n">${mine.filter(c => c.cat === k).length || ''}</td>`).join('')}<td class="n"><b>${fr(sc * 100, 0)} %</b></td></tr>`; }).join('')}</tbody></table></div>` : empty('Aucun pointage pour ce groupe.')}</section>`;
+      ${sids.map(s => { const mine = st.checks.filter(c => c.sid === s); const ok = mine.filter(c => c.cat); const sc = ok.length ? avg(ok.map(c => PONCT[c.cat].score)) : null; const nx = mine.length - ok.length; return `<tr><td>${esc(sfull(sm[s]))}${hx(cid, s)}</td><td class="n">${mine.length}/${st.sched.length}${nx ? ` <span class="small muted">(${nx} ne compte${nx > 1 ? 'nt' : ''} pas)</span>` : ''}</td>${cats.map(k => `<td class="n">${ok.filter(c => c.cat === k).length || ''}</td>`).join('')}<td class="n"><b>${sc != null ? fr(sc * 100, 0) + ' %' : '–'}</b></td></tr>`; }).join('')}</tbody></table></div>` : empty('Aucun pointage pour ce groupe.')}
+      <div class="row"><button class="btn sm" data-a="fracWork" data-g="${gid}">Modifier le travail du groupe</button>${st.checks.length ? `<button class="btn sm" data-a="fracJudge" data-g="${gid}">Rectifier les jugements</button>` : ''}${nOver ? `<span class="pill">${nOver} jugement${nOver > 1 ? 's' : ''} rectifié${nOver > 1 ? 's' : ''}</span>` : ''}</div></section>`;
   }).join('');
   const dist = cats.map(k => [k, all.filter(c => c.cat === k).length]);
   return `
@@ -2920,6 +2956,82 @@ function fracRecap(cid, fs) {
     <div class="row"><button class="btn" data-a="fracReopen">Rouvrir la séance</button><button class="btn" data-a="fracPrint" data-k="groups">Fiches des groupes</button><button class="btn" data-a="fracSavePlan">Enregistrer comme modèle</button><button class="btn danger" data-a="fracDel">Supprimer</button></div>`;
 }
 
+/* ---------- Rectifier une séance (V34) ----------
+   Les pointages sont gardés tels quels (heure de passage) : changer le travail d'un groupe
+   recalcule tous les jugements. On peut aussi forcer un jugement, ou dire qu'un pointage ne compte pas. */
+A.fracWork = (d) => {
+  const fs = fracOf(S.cid, S.fsid); const g0 = fs?.groups[d.g]; if (!g0) return;
+  const g = { ...g0 };
+  const body = () => {
+    const sched = fracSched(g);
+    return `<h2>Modifier le travail · ${esc(g.name)}</h2>
+    <p class="small muted">Les heures de passage touchées pendant la séance sont gardées. Les jugements (à l'heure, en retard…) sont recalculés avec ces réglages.</p>
+    <div class="fgrid">
+      <label class="f"><span>Distance</span><select data-w="dist">${DISTS.map(x => `<option value="${x}" ${x === +g.dist ? 'selected' : ''}>${x} m</option>`).join('')}</select></label>
+      <label class="f"><span>Répétitions</span><input data-w="reps" type="number" min="1" max="40" value="${g.reps}"></label>
+      <label class="f"><span>Cible</span><select data-w="mode"><option value="time" ${g.mode !== 'speed' ? 'selected' : ''}>Temps cible</option><option value="speed" ${g.mode === 'speed' ? 'selected' : ''}>Vitesse cible</option></select></label>
+      ${g.mode === 'speed' ? `<label class="f"><span>Vitesse (km/h)</span><input data-w="speed" type="number" step="0.5" min="5" max="25" value="${g.speed}"></label>` : `<label class="f"><span>Temps par répétition</span><input data-w="target" value="${fmtT(g.target)}"></label>`}
+      <label class="f"><span>Récupération</span><input data-w="rest" value="${fmtT(g.rest || 0)}"></label>
+      <label class="f"><span>Type de récup</span><select data-w="restType"><option value="passive" ${g.restType !== 'active' ? 'selected' : ''}>Passive</option><option value="active" ${g.restType === 'active' ? 'selected' : ''}>Active</option></select></label>
+      ${g.restType === 'active' ? `<label class="f"><span>Trottiné pendant la récup (m)</span><input data-w="jog" type="number" min="0" max="800" step="10" value="${+g.jog || 0}"></label>` : ''}
+    </div>${g.restType === 'active' ? `<p>${jogNote}</p>` : ''}
+    <p class="small"><b>${planLine(g)}</b><br>Passages prévus devant la tablette : ${sched.map(x => `${x.x} m à ${fmtT(x.e)}`).join(' · ')}</p>
+    <div class="row end"><button class="btn" data-close>Annuler</button><button class="btn pri" id="fw-ok">Enregistrer et recalculer</button></div>`;
+  };
+  modal(body(), (box, close) => {
+    const mount = () => {
+      box.querySelectorAll('[data-w]').forEach(el => el.addEventListener('change', () => {
+        const f = el.dataset.w; let v = el.value;
+        if (['dist', 'reps', 'speed', 'jog'].includes(f)) v = parseFloat(String(v).replace(',', '.')) || 0;
+        if (f === 'target' || f === 'rest') { v = f === 'rest' ? parseRest(v) : parseT(v); if (v == null) { toast('Durée non reconnue : écris par exemple 1\'30 ou 45".'); v = g[f]; } }
+        if (f === 'restType' && v === 'active' && !(+g.jog > 0)) g.jog = jogGuess(g);
+        g[f] = v; box.innerHTML = body(); mount();
+      }));
+      box.querySelector('#fw-ok').onclick = () => {
+        const upd = {}; for (const f of ['dist', 'reps', 'mode', 'target', 'speed', 'rest', 'restType', 'jog']) if (g[f] !== undefined) upd[f] = g[f];
+        DB.update(P(S.cid, `frac/${S.fsid}/groups/${d.g}`), upd); close();
+        toast(`${esc(g.name)} : travail modifié, jugements recalculés.`);
+      };
+    };
+    mount();
+  });
+};
+A.fracJudge = (d) => {
+  const cid = S.cid; const sm = stuMap(cid); const base = `fracOver/${S.fsid}/${d.g}`;
+  const opts = (cur, auto) => `<option value="" ${!cur ? 'selected' : ''}>Auto</option>${Object.keys(PONCT).map(k => `<option value="${k}" ${cur === k ? 'selected' : ''}>${PONCT[k].label}</option>`).join('')}<option value="x" ${cur === 'x' ? 'selected' : ''}>Ne compte pas</option>`;
+  const body = () => {
+    const fs = fracOf(cid, S.fsid); const g = fs.groups[d.g]; const st = fracGroupState(cid, fs, d.g); const ov = CL(cid).fracOver?.[S.fsid]?.[d.g] || {};
+    const t0 = g.startedAt || st.checks[0]?.at || 0;
+    const sids = [...new Set(st.checks.map(c => c.sid))].filter(s => sm[s]).sort((a, b) => sm[a].num - sm[b].num);
+    const rows = st.cps.map(cp => {
+      const prev = cp.idx ? st.cps[cp.idx - 1].firstAt : t0;
+      return `<tr><td><b>${cp.idx + 1}</b><br><span class="small muted">${cp.sch.x} m</span></td>
+        <td class="small" style="white-space:nowrap">prévu ${fmtT((cp.expected - t0) / 1000)}<br>passé ${fmtT((cp.firstAt - t0) / 1000)}</td>
+        <td style="min-width:140px"><select style="width:100%" data-cp="${cp.idx}" aria-label="Tout le passage ${cp.idx + 1}"><option value="">—</option>${Object.keys(PONCT).map(k => `<option value="${k}">${PONCT[k].label}</option>`).join('')}<option value="x">Ne compte pas</option><option value="auto">Remettre en auto</option></select></td>
+        ${sids.map(s => { const c = cp.checks.find(x => x.sid === s); if (!c) return '<td class="muted small">–</td>';
+          return `<td style="min-width:128px"><div class="small">${c.delta > 0 ? '+' : ''}${Math.round(c.delta)} s ${c.cat ? ponctPill(c.cat) : '<span class="pc">Ne compte pas</span>'}${c.over ? ` <span class="muted">✎ (auto : ${PONCT[c.auto].label.toLowerCase()})</span>` : ''}</div><select style="width:100%" data-ck="${c.id}" aria-label="${esc(sname(sm[s]))}, passage ${cp.idx + 1}">${opts(ov[c.id], c.auto)}</select></td>`; }).join('')}</tr>`;
+    }).join('');
+    return `<h2>Rectifier les jugements · ${esc(g.name)}</h2>
+      <p class="small muted">Temps comptés depuis le départ du groupe. Chaque case montre l'écart au temps prévu (depuis le passage précédent du groupe) et le jugement. Choisis un autre jugement, ou « Ne compte pas » pour un passage mal pointé : il sort du calcul de la ponctualité. « Tout le passage » s'applique à tous les élèves de la ligne. Si c'est le travail prévu qui était faux (récup active, temps cible), corrige plutôt le travail du groupe : tout est recalculé.</p>
+      <div class="tw"><table><thead><tr><th>Passage</th><th>Temps</th><th>Tout le passage</th>${sids.map(s => `<th>${esc(sname(sm[s]))}${hx(cid, s)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="row end"><button class="btn" id="fj-reset">Tout remettre en automatique</button><button class="btn" id="fj-work">Modifier le travail du groupe</button><button class="btn pri" data-close>Terminé</button></div>`;
+  };
+  modal(body(), (box, close) => {
+    box.style.maxWidth = 'min(1200px, 96vw)'; box.style.width = '96vw';
+    const mount = () => {
+      const redo = () => { box.innerHTML = body(); mount(); };
+      box.querySelectorAll('[data-ck]').forEach(el => el.addEventListener('change', () => { DB.set(P(cid, `${base}/${el.dataset.ck}`), el.value || null); redo(); }));
+      box.querySelectorAll('[data-cp]').forEach(el => el.addEventListener('change', () => {
+        if (!el.value) return; const st = fracGroupState(cid, fracOf(cid, S.fsid), d.g); const cp = st.cps[+el.dataset.cp]; const upd = {};
+        cp.checks.forEach(c => { upd[c.id] = el.value === 'auto' ? null : el.value; }); DB.update(P(cid, base), upd); redo();
+      }));
+      box.querySelector('#fj-reset').onclick = () => { DB.set(P(cid, base), null); redo(); };
+      box.querySelector('#fj-work').onclick = () => { close(); A.fracWork(d); };
+    };
+    mount();
+  });
+};
+
 /* ---------- Fiches imprimables du fractionné ---------- */
 A.fracPrint = (d) => {
   const cid = S.cid; const fs = fracOf(cid, S.fsid); const sm = stuMap(cid); const gs = groupsSorted(fs); const info = CL(cid).info; const l = CL(cid).lessons?.[fs.lid] || {};
@@ -2931,7 +3043,7 @@ A.fracPrint = (d) => {
       return `<div class="half"><div class="band"><b>${esc(g.name)} · ${esc(g.color)}</b><span>${esc(info.name)} · ${lessonName(l)} · ${esc(fs.name || 'Fractionné')}</span></div>
         <div class="cols"><div><h2>${g.reps} × ${g.dist} m</h2>
           <p><b>Allure :</b> ${fmtT(repSec(g), true)} par ${g.dist} m, soit ${fr(repSpeed(g))} km/h</p>
-          <p><b>Récupération :</b> ${fmtT(g.rest || 0)} ${g.restType === 'active' ? 'active (trottiner)' : 'passive (marcher, rester sur place)'}</p>
+          <p><b>Récupération :</b> ${fmtT(g.rest || 0)} ${g.restType === 'active' ? `active (trottiner${jogOf(g) ? ` environ ${jogOf(g)} m` : ''})` : 'passive (marcher, rester sur place)'}</p>
           <p><b>Durée totale :</b> ${fmtT(groupDuration(g))} · ${g.reps * g.dist} m</p>
           <p><b>Élèves :</b> ${memOf(g).map(s => esc(sname(sm[s]))).join(', ') || '…'}</p>
           <p class="small">Passe devant l'enseignant à chaque temps de la grille : ± 10 s = à l'heure.</p></div>
@@ -2975,8 +3087,10 @@ CH.pLevel = (el) => updPlan('level', el.value);
 CH.pField = (el, d) => {
   let v = el.value;
   if (d.f === 'name') v = v.trim() || 'Groupe';
-  if (['dist', 'reps', 'speed'].includes(d.f)) v = parseFloat(String(v).replace(',', '.')) || 0;
-  if (['target', 'rest'].includes(d.f)) { v = parseT(v); if (d.f === 'rest' && v != null && !/['’:]/.test(el.value) && parseFloat(el.value) > 30) v = parseFloat(el.value); if (v == null) { toast('Durée non reconnue : écris par exemple 1\'30 ou 45".'); render(); return; } }
+  if (['dist', 'reps', 'speed', 'jog'].includes(d.f)) v = parseFloat(String(v).replace(',', '.')) || 0;
+  if (['target', 'rest'].includes(d.f)) { v = d.f === 'rest' ? parseRest(v) : parseT(v); if (v == null) { toast('Durée non reconnue : écris par exemple 1\'30 ou 45".'); render(); return; } }
+  const pg = planOf(S.pid)?.groups?.[d.gk];
+  if (d.f === 'restType' && v === 'active' && pg && !(+pg.jog > 0)) updPlan(`groups/${d.gk}/jog`, jogGuess(pg));
   updPlan(`groups/${d.gk}/${d.f}`, v);
 };
 A.pSwatch = (d) => {
@@ -3003,7 +3117,8 @@ VIEWS.planEdit = () => {
             : `<label class="f"><span>Temps par répétition</span><input id="pt-${gk}" value="${fmtT(g.target)}" data-c="pField" data-gk="${gk}" data-f="target" placeholder="1'00"></label>`}
           <label class="f"><span>Récupération</span><input id="pre-${gk}" value="${fmtT(g.rest || 0)}" data-c="pField" data-gk="${gk}" data-f="rest" placeholder="30&quot;"></label>
           <label class="f"><span>Type de récup</span><select id="prt-${gk}" data-c="pField" data-gk="${gk}" data-f="restType"><option value="passive" ${g.restType !== 'active' ? 'selected' : ''}>Passive</option><option value="active" ${g.restType === 'active' ? 'selected' : ''}>Active</option></select></label>
-        </div>
+          ${jogField(g, `data-c="pField" data-gk="${gk}"`, 'pj-' + gk)}
+        </div>${g.restType === 'active' ? jogNote : ''}
         <p class="small"><b>${planLine(g)}</b><br>Durée totale <b>${fmtT(groupDuration(g))}</b> · ${g.reps * g.dist} m · passages devant la tablette à ${sched.map(x => fmtT(x.e)).join(', ')}</p>
       </div></div>`;
   };
@@ -3655,7 +3770,7 @@ function fracBoxP(p, fg, ids, who = 'Je passe') {
         <div><span>À faire</span><b>${fg.reps} × ${fg.dist} m</b></div>
         <div><span>Chaque ${fg.dist} m en</span><b>${fmtT(repSec(fg), true)}</b></div>
         <div><span>Vitesse</span><b>${fr(repSpeed(fg))} km/h</b></div>
-        <div><span>Récupération</span><b>${fmtT(fg.rest || 0)}</b><span>${fg.restType === 'active' ? 'en trottinant' : 'en marchant'}</span></div>
+        <div><span>Récupération</span><b>${fmtT(fg.rest || 0)}</b><span>${fg.restType === 'active' ? `en trottinant${jogOf(fg) ? ` (${jogOf(fg)} m)` : ''}` : 'en marchant'}</span></div>
         <div><span>Temps total</span><b>${fmtT(groupDuration(fg))}</b></div>
       </div>
       <div class="lp-pass ${fracSched(fg).length > 10 ? 'many' : ''}"><span>${who} devant la tablette à :</span> ${fracSched(fg).map((x, i, a) => `<b>${fmtT(x.e)}${i === a.length - 1 ? ' (fin)' : ''}</b>`).join('<i>›</i>')}</div>
