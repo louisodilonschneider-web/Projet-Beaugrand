@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 34 · 07/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 35 · 07/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -135,6 +135,9 @@ Pour confier l'échauffement à un ou plusieurs élèves sur la tablette tout en
 - Le bouton **Supprimer la classe**, en bas de l'onglet Leçons, efface la classe, ses élèves, leçons, courses et notes, sur tous les appareils synchronisés. Une confirmation est demandée, puis le bouton **Annuler** du message permet de la restaurer pendant quelques secondes. Pour garder une trace, exporter d'abord les données dans Réglages.
 
 ## Leçons (V31 : renommer)
+- **Ordre des situations** (V35) : quel que soit l'ordre d'ajout, la leçon affiche toujours l'échauffement, (les tests de la leçon 1 en 3e), le 4/5 tours, le 3000 m (3e seulement), le fractionné, puis le 800 m (6e à 4e seulement). Même ordre sur la fiche imprimée.
+- **Absents et inaptes** (V35) : l'appel compte partout. Échauffement : seuls les présents sont notés. 4/5 tours : tant que la course n'est pas partie, un élève marqué absent ou inapte est retiré de la liste, et un élève repassé présent y est ajouté. 800 m et 3000 m : les équipes sont refaites avec les présents au moment d'« Aller au chrono », et un relayeur marqué absent ensuite est retiré au départ. Fractionné : un élève absent ou inapte n'apparaît plus dans son groupe ni dans le chrono.
+- **Distance de chacun au 800 m** : distance de l'équipe ÷ nombre de relayeurs, soit 400 m ÷ nombre d'élèves × 2 tours. Même calcul pour le temps.
 - Bouton **✏️ Renommer la leçon**, en bas de la page de la leçon (à côté de « Supprimer la leçon ») : on lui donne un nom (ex. « Test VMA »), jusqu'à 60 caractères. Le nom remplace « Leçon N » dans la liste des leçons, l'en-tête de la leçon, l'échauffement, les courses, le fractionné et les fiches imprimées ; le numéro reste affiché à côté et ne change pas (ordre, statistiques, « L3 » des tableaux). Laisser vide pour revenir à « Leçon N ». Donnée : `classes/<id>/lessons/<leçon>/name`.
 
 ## Équipes
@@ -361,7 +364,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 34 (fractionné : récup active = distance à parcourir pendant la récup, marche permise pour rejoindre la ligne, passage à l'heure s'il a lieu dans le temps de récup ; modifier le travail d'un groupe après coup avec recalcul ; rectifier les jugements passage par passage ou « ne compte pas » ; « 30 » en récupération = 30 s).
+- Version actuelle : 35 (ordre des situations imposé dans la leçon ; absents et inaptes retirés automatiquement du 4/5 tours pas encore parti, des relais au départ et des groupes de fractionné).
+- V34 (fractionné : récup active = distance à parcourir pendant la récup, marche permise pour rejoindre la ligne, passage à l'heure s'il a lieu dans le temps de récup ; modifier le travail d'un groupe après coup avec recalcul ; rectifier les jugements passage par passage ou « ne compte pas » ; « 30 » en récupération = 30 s).
 - V33 (plusieurs élèves observateurs pour une même tablette ; observateurs de la situation nommés avant le tableau ; colonnes « Prof » et « Observateurs »).
 - V32 (double saisie de l'échauffement : tablette confiée à un élève observateur et verrouillée, saisie de l'enseignant en parallèle sur le téléphone, tableau comparatif avec écarts surlignés et choix de la saisie qui compte, précision de l'élève observateur sur sa fiche).
 - V31 (bouton « Renommer la leçon » : un nom au choix à la place de « Leçon N », partout dans l'application et sur les fiches).
