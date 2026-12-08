@@ -544,6 +544,84 @@ label.est-cb > input{margin-top:3px;flex:none}
 .sheet.fs .fs-q{table-layout:fixed}
 .sheet.fs .fs-t th{white-space:normal}
 .sheet.fs .fs-t td{height:8.2mm}
+.fa-goal rect{fill:#fff;stroke:var(--ink);stroke-width:1.2}
+/* ---------- V39 : fiche élève demi-page (A5 paysage) ---------- */
+.sheet.dm,.dmh{width:210mm;height:148.5mm;overflow:hidden;font-size:9pt;line-height:1.25}
+.sheet.dm4{height:296.8mm;overflow:hidden}
+.dmh{position:relative}.dm-cut::after{content:'✂';position:absolute;left:1mm;bottom:-1.6mm;font-size:8pt;color:#999;line-height:1}
+.dm-cut{border-bottom:.2mm dashed #999;box-sizing:border-box}
+.dm-p{padding:5mm 6mm;height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:2.2mm}
+.dm-h{display:flex;align-items:baseline;gap:4mm;border-bottom:.6mm solid #000;padding-bottom:1.2mm}
+.dm-h b{font-size:11pt;white-space:nowrap}
+.dm-h > span{flex:1;font-size:9.5pt}
+.dm-h .dm-side{flex:none;font-size:8pt;color:#555;text-transform:uppercase;letter-spacing:.05em}
+.dm-line{display:inline-block;min-width:48mm;border-bottom:.3mm dotted #000;font-style:normal;font-weight:700;padding:0 1mm}
+.dm-line.sm{min-width:16mm}
+.dm-sec{display:flex;flex-direction:column;gap:1mm;min-width:0}
+.dm-sec h3{font-size:10pt;line-height:1.2;margin:0;padding:.6mm 2mm;border-left:2.2mm solid #D9A400;background:#FBF5E2}
+.dm-tr h3{border-color:#2E8B3A;background:#EAF4EC}.dm-fr h3{border-color:#A0457E;background:#F6ECF3}.dm-c3 h3{border-color:#1D5FBF;background:#EAF1F9}
+.dm-ic{font-size:9pt}
+.sheet .dm-t{width:100%;border-collapse:collapse;table-layout:fixed}
+.sheet .dm-t th{font-size:7.5pt;line-height:1.1;padding:1px 2px;background:#f1f1f1;text-align:center;white-space:normal}
+.sheet .dm-t td{height:7mm;padding:0 2px;text-align:center;font-size:10pt;font-weight:700;border:.3mm solid #555}
+.sheet .dm-t th.dm-rh{text-align:left;width:34mm;font-size:8pt}
+.sheet .dm-t .dm-n{width:7mm;font-weight:400;color:#555}
+.dm-wt td{height:8mm}
+.dm-row{display:flex;gap:4mm}
+.dm-row > .dm-tr{flex:0 0 62mm}
+.dm-row > .dm-c3{flex:1}
+.sheet .dm-t td.dm-cc{font-weight:400}
+.dm-c{display:inline-flex;width:6.5mm;height:6.5mm;align-items:center;justify-content:center;font-size:11pt;font-weight:800;margin:0 1mm;border-radius:50%}
+.dm-c.on{border:.5mm solid #000}
+.dm-u{font-size:7.5pt;color:#555}
+.sheet .dm-t td.dm-pn{font-size:8.5pt}
+.sheet .dm-t .dm-tt{width:18mm}
+.sheet .dm-t .dm-or{width:84mm}
+.sheet .dm-t td.dm-or{font-weight:400;font-size:7.5pt;line-height:1;white-space:nowrap}
+.dm-w5{display:inline-block;padding:1mm 1mm;margin:0 .3mm;border-radius:3mm}
+.dm-w5.on{border:.4mm solid #000;font-weight:800}
+.dm-s{font-size:7pt;color:#555;font-weight:400}
+.dm-bh{font-size:10pt;margin:0}
+.dm-bars{display:flex;gap:3mm;align-items:flex-start;flex:1;min-height:0}
+.dm-bars > *{flex:1}
+.sheet .dm-bt{width:100%;border-collapse:collapse}
+.sheet .dm-bt th,.sheet .dm-bt td{font-size:7.5pt;line-height:1.05;padding:.35mm 1.2mm;text-align:center;border:.25mm solid #888;font-variant-numeric:tabular-nums}
+.sheet .dm-bt th{background:#eee}
+.sheet .dm-bt .dm-dim{color:#999}
+.sheet.dm th,.dmh th{text-transform:none;letter-spacing:0}
+.dm-rules{border:.3mm solid #888;border-radius:1.5mm;padding:1.5mm 2mm;margin-top:2mm;display:flex;flex-direction:column;gap:.6mm}
+.dm-rules h4{font-size:8pt;margin:0}
+.dm-rules p{font-size:7.5pt;line-height:1.2;margin:0}
+.dm-rules .dm-note{font-size:9pt;margin-top:1mm}
+.dm-col3{display:flex;flex-direction:column}
+.dm-pj p{font-size:10pt;margin:2mm 0 0 1mm}
+.dm-row > .dm-pj{flex:1}
+.dm-wt td{height:9mm}
+.dm-tr .dm-t td,.dm-c3 .dm-t td{height:7.4mm}
+.dm-fr .dm-t td{height:7.4mm}
+.dm-bars > .dm-bb{flex:2}
+.sheet .dm-bb td,.sheet .dm-bb th{padding:.15mm 1mm;font-size:7pt;line-height:1}
+.dm-w5{border:.4mm solid transparent}
+.dm-w5.on{border-color:#000}
+.dm-big .dm-wt td{height:12mm}
+.dm-big .dm-tr .dm-t td,.dm-big .dm-c3 .dm-t td{height:11mm}
+.dm-big .dm-sec h3{font-size:11pt}
+.dm-big .dm-p{gap:4mm}
+.dm-w5{padding:.8mm .7mm;margin:0}
+.sheet .dm-t .dm-or{width:88mm}
+.dm-big .dm-pj p{margin-top:1.5mm}
+.dm-big .dm-tr .dm-t td,.dm-big .dm-c3 .dm-t td{height:10mm}
+
+/* V40 : projet de course intégré au tableau du 4/5 tours */
+.sheet .dm-t th.dm-pjh{background:#EAF4EC;font-size:8.5pt}
+.sheet .dm-t .dm-ce{width:30mm}.sheet .dm-t .dm-mt{width:24mm}
+.sheet .dm-t td.dm-pjc{background:#F7FBF7;text-align:right;padding-right:2mm}
+.dm-trp .dm-t td{height:6.6mm}
+.dm-c3 .dm-t td{height:6.6mm}
+.dm-3 .dm-p{gap:1.6mm}.dm-3 .dm-wt td{height:7.5mm}.dm-3 .dm-fr .dm-t td,.dm-3 .dm-trp .dm-t td,.dm-3 .dm-c3 .dm-t td{height:6.4mm}
+.dm-qr{display:flex;align-items:center;gap:2.5mm;margin-top:1.5mm;padding-top:1.5mm;border-top:.2mm dashed #999}
+.dm-qrsvg{width:19mm;height:19mm;flex:none}
+.dm-qr p{margin:0;font-size:8pt;line-height:1.2}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -668,6 +746,7 @@ const DEFAULT_SETTINGS = {
   medalsF: [72, 78, 84, 90], // Filles
   medalsX: [69, 74, 80, 85], // Duos et équipes mixtes
   rate80: 80,
+  siteUrl: 'https://louisodilonschneider-web.github.io/Projet-Beaugrand/', // adresse du site (QR code de la fiche de suivi, V41)
   ponctMargin: 20,     // % de passages à 10-20 s tolérés (aucun au-delà de 20 s) pour garder tous les points de ponctualité          // % des élèves retenus pour la vitesse moyenne de classe
 };
 const settings = () => Object.assign({}, DEFAULT_SETTINGS, DB.get('settings') || {});
@@ -3457,7 +3536,7 @@ VIEWS.student = () => {
     <section class="card"><h2>Distances et diplôme</h2>
       <p>${km(dist.total)} en ${fmtT(dist.time)} de course cumulée${city.reached ? ` : parti de Villemomble, ${s.first} serait arrivé${s.sex === 'F' ? 'e' : ''} à <b>${esc(city.reached.n)}</b>` : ''}${city.next ? ` (prochaine ville : ${esc(city.next.n)}, encore ${fr(city.toNext, 1)} km)` : ''}.</p>
       <p class="small muted">${marathonText(cid, s.id)}</p></section>
-    <div class="row"><button class="btn pri" data-a="printFiche" data-sid="${s.id}">Fiche élève (demi-page)</button><button class="btn" data-a="printDip" data-sid="${s.id}">Diplôme</button><button class="btn" data-a="editStu" data-sid="${s.id}">Modifier l'élève</button></div>`
+    <div class="row"><button class="btn pri" data-a="printFiche" data-sid="${s.id}">Fiche élève (demi-page)</button><button class="btn" data-a="printDemi" data-sid="${s.id}">📝 Fiche de suivi préremplie</button><button class="btn" data-a="printDip" data-sid="${s.id}">Diplôme</button><button class="btn" data-a="editStu" data-sid="${s.id}">Modifier l'élève</button></div>`
   };
 };
 A.pjLaps = (d) => DB.set(P(S.cid, `projects/${S.sid}/laps`), +d.val);
@@ -3502,7 +3581,7 @@ function classStats(cid) {
   <section class="sec"><div class="sec-h"><h2>Distances par élève</h2></div><div class="tw"><table><thead><tr><th class="n">N°</th><th>Élève</th><th class="n">Distance</th><th class="n">Temps cumulé</th><th>Ville atteinte</th><th>Marathon</th></tr></thead><tbody>
   ${st.map(s => { const d = distancesOf(cid, s.id); const c = cityReached(d.total); const m = marathonInfo(cid, s.id); return `<tr class="click" data-a="go" data-v="student" data-sid="${s.id}" data-from="class"><td class="n">${s.num}</td><td>${esc(sfull(s))}${hx(cid, s.id)}</td><td class="n">${km(d.total)}</td><td class="n">${fmtT(d.time)}</td><td>${c.reached ? esc(c.reached.n) : '–'}</td><td class="small">${m.at ? `atteint en L${m.at}` : m.need ? `≈ ${m.need} leçons` : '–'}</td></tr>`; }).join('')}</tbody></table></div>
   <p class="small muted">${settings().countWarm ? `L'échauffement est compté avec les tours saisis dans son bilan ; sinon à la vitesse moyenne de l'élève sur ses échauffements comptés, ou à défaut à ${fr(settings().warmKmh, 0)} km/h (réglable).` : 'L\'échauffement n\'est pas compté.'} Les relais sont partagés entre les coureurs de l'équipe. Villes à vol d'oiseau depuis Villemomble.</p></section>
-  <div class="row"><button class="btn pri" data-a="printFiche" data-sid="all">Fiches élèves (2 par page)</button><button class="btn" data-a="printDip" data-sid="all">Diplômes de la classe</button></div>`;
+  <div class="row"><button class="btn pri" data-a="printFiche" data-sid="all">Fiches élèves (2 par page)</button><button class="btn" data-a="printDemi" data-sid="all">📝 Fiches de suivi préremplies</button><button class="btn" data-a="printDip" data-sid="all">Diplômes de la classe</button></div>`;
 }
 
 /* ---------- Relais dans les statistiques (V38) ---------- */
@@ -3777,6 +3856,7 @@ VIEWS.settings = () => {
       <label class="f"><span>Vitesse par défaut sans tours comptés (km/h)</span><input id="st-wk" type="number" step="0.5" value="${st.warmKmh}" data-c="setNum" data-k="warmKmh"></label>
       <label class="chk"><input type="checkbox" id="st-cw" ${st.countWarm ? 'checked' : ''} data-c="setBool" data-k="countWarm">Compter l'échauffement dans les distances</label></div></section>
     <section class="card"><h2>Leçon 1 : médailles (temps au tour)</h2><p class="small muted">Seuils séparés : garçons, filles, et mixtes pour les duos ou équipes qui mélangent filles et garçons.</p>${MEDAL_CATS.map(([k, l, key]) => `<h3 style="margin:10px 0 4px">${l}</h3><div class="fgrid">${['Or', 'Argent', 'Bronze', 'Chocolat'].map((m, i) => `<label class="f"><span>${m} jusqu'à</span><input id="st-m${k}${i}" value="${fmtT(st[key][i])}" data-c="setMedal" data-k="${key}" data-i="${i}"></label>`).join('')}</div>`).join('')}</section>
+    <section class="card"><h2>Adresse du site pour les élèves</h2><p class="small muted">Le QR code de la fiche de suivi ouvre cette adresse, directement sur l'espace élèves.</p><div class="fgrid"><label class="f"><span>Adresse (https://…)</span><input id="st-url" type="url" value="${esc(st.siteUrl || '')}" data-c="setSiteUrl"></label></div></section>
     <section class="card"><h2>Fractionné : ponctualité</h2><p class="small muted">Marge d'adaptation : si un élève n'a aucun passage à plus de 20 s d'écart et que ses passages entre 10 et 20 s ne dépassent pas ce pourcentage, il garde tous les points de ponctualité (ex. à 20 % : 8 à l'heure et 2 entre 10 et 20 s sur 10 passages = tous les points). Sinon, calcul de base.</p><div class="fgrid"><label class="f"><span>Marge d'adaptation (%)</span><input id="st-pm" type="number" min="0" max="100" step="5" value="${st.ponctMargin}" data-c="setNum" data-k="ponctMargin"></label></div></section>
     <section class="card"><h2>Comparaison des classes</h2><div class="fgrid"><label class="f"><span>Élèves retenus (%)</span><input id="st-r80" type="number" min="50" max="100" value="${st.rate80}" data-c="setNum" data-k="rate80"></label></div></section>
     <section class="card"><h2>Barème du 3000 m collectif (3e)</h2><p class="small muted">Temps strictement inférieur à la limite → points. Au-delà de la dernière limite : 0 point. Référence : ${RECORD_LABEL}.</p>
@@ -3789,6 +3869,7 @@ VIEWS.settings = () => {
   };
 };
 CH.setNum = (el, d) => DB.set('settings/' + d.k, parseFloat(el.value));
+CH.setSiteUrl = (el) => { const v = el.value.trim(); if (v && !/^https?:\/\//i.test(v)) return toast('L\'adresse doit commencer par https://'); DB.set('settings/siteUrl', v || null); toast('Adresse du site enregistrée'); };
 CH.setBool = (el, d) => DB.set('settings/' + d.k, el.checked);
 CH.setMedal = (el, d) => { const key = d.k || 'medals'; const m = settings()[key].slice(); const v = parseT(el.value); if (v == null) return; m[+d.i] = v; DB.set('settings/' + key, m); };
 CH.setColl = (el, d) => { const cs = collSteps().map(x => x.slice()); const v = d.f === '0' ? parseT(el.value) : parseFloat(el.value); if (v == null || isNaN(v)) return; cs[+d.i][+d.f] = v; DB.set('settings/collSteps', cs); };
@@ -4279,20 +4360,14 @@ const num = (v) => { const x = parseFloat(String(v ?? '').replace(',', '.')); re
 
 /** Aménagement pour raison(s) médicale(s) côté élève : ce qu'il a décidé avec son professeur */
 const amEstTxt = (a, E) => [a.on ? 'échauffement : même durée, zone de marche autorisée' : '', a.asthma ? 'asthme : à l\'échauffement, arrêts autorisés ou effort réduit selon le professeur' : '', `4/5 tours : moitié performance, moitié projet (½ point par ${AM_GAP} s d'écart)`, E.coll && a.on ? `3000 m : relais réduits de ${AM_RED * 100} %, regagnés en marchant` : ''].filter(Boolean);
-const estAm = (est) => est.am?.on || est.am?.asthma ? est.am : null;
+// V40 : le bloc aménagement a été retiré de l'espace élèves ; l'estimation ne le prend plus en compte
+const estAm = () => null;
 const estProjOn = (lvl, est) => est.projOn != null ? !!est.projOn : !!levelEvalCfg(lvl).projet;
 const svg1 = (x) => x.replace('<svg', '<svg style="width:1em;height:1em;vertical-align:-.12em"');
 function amSection(est, E) {
   const a = { on: false, asthma: false, ...(est.am || {}) };
-  return `<h3 class="est-h">${svg1(HX_SVG)} Aménagement pour raison(s) médicale(s)</h3>
-      <label class="row small est-cb"><input type="checkbox" data-est="am.on" id="est-am-on" ${a.on ? 'checked' : ''}> ${svg1(HX_SVG)} J'ai un aménagement pour raison(s) médicale(s), décidé avec mon professeur (blessure, suivi médical…)</label>
-      <label class="row small est-cb"><input type="checkbox" data-est="am.asthma" id="est-am-asthma" ${a.asthma ? 'checked' : ''}> ${svg1(HX_RED)} J'ai de l'asthme (signalé à mon professeur)</label>
-      ${a.on || a.asthma ? `<ul class="small am-list">
-        ${a.on ? `<li><b>Échauffement</b> : même durée que la classe ; tu peux marcher dans la zone de marche convenue sans que ça compte comme un arrêt.</li>` : ''}
-        ${a.asthma ? `<li><b>Échauffement (asthme)</b> : selon ton état, ton professeur peut autoriser tes arrêts ou réduire ton temps d'effort. Il le décide à chaque échauffement. Dans l'estimation, écris la durée retenue.</li>` : ''}
-        <li><b>4 ou 5 tours</b> : ta note = la moitié de ta note au barème + ton projet sur 10. Tu perds ½ point toutes les ${AM_GAP} s d'écart entre ton temps et ton <b>temps prévu</b> (en avance ou en retard) : écris ton temps prévu pour chaque course.</li>
-        ${E.coll && a.on ? `<li><b>3000 m</b> : à chaque relais, tu cours 80 % de la distance puis tu marches les 20 % restants (ex. 100 m → 80 m en courant + 20 m en marchant).</li>` : ''}
-      </ul>` : ''}`;
+  return `<label class="row small est-cb"><input type="checkbox" data-est="am.on" id="est-am-on" ${a.on ? 'checked' : ''}> ${svg1(HX_SVG)} J'ai un aménagement pour raison(s) médicale(s), décidé avec mon professeur</label>
+      <label class="row small est-cb"><input type="checkbox" data-est="am.asthma" id="est-am-asthma" ${a.asthma ? 'checked' : ''}> ${svg1(HX_RED)} J'ai de l'asthme (signalé à mon professeur)</label>`;
 }
 /* =====================================================================
    ESTIMATION DE LA NOTE (V38) : grandes cases-boutons, une par partie de l'évaluation
@@ -4321,7 +4396,8 @@ const FQ = [
   ['q', 'À l\'heure, quelques fois en retard ou en avance', '1 ou 2 passages sur 10 entre 10 et 20 s d\'écart', [8, 2, 0], 'p-avance'],
   ['i', 'Irrégulièrement à l\'heure', 'souvent en retard ou en avance de 10 à 20 s', [5, 5, 0], 'p-retard'],
   ['r', 'Quelques fois très en retard ou très en avance', '2 ou 3 passages sur 10 à plus de 20 s d\'écart', [5, 2, 3], 'p-tresRetard'],
-  ['z', 'Souvent très en retard ou très en avance', 'la moitié des passages ou plus à plus de 20 s d\'écart', [2, 2, 6], 'p-tropAvance'],
+  ['z', 'Souvent très en retard ou très en avance', 'la moitié des passages ou plus à plus de 20 s d\'écart', [2, 2, 6], 'p-tresRetard'],
+  ['c', 'Constamment très en retard ou très en avance', 'à chaque passage, plus de 20 s d\'écart', [0, 0, 10], 'p-tropAvance'],
 ];
 const fqOf = (k) => FQ.find(f => f[0] === k);
 function fracEst(est) {
@@ -4361,11 +4437,8 @@ function estCompute(lvl, est) {
 function toursRowOut(x, lvl) {
   if (!x) return '–';
   if (!x.g) return '<span class="muted">Choisis fille ou garçon</span>';
-  const proj = x.g.proj != null && lvl === '6e' ? ` <span class="small muted">(${frN(x.g.proj)} sur 5 tours)</span>` : '';
-  const nx = x.nx && x.nx.g > x.g.note ? `<span class="small muted">Palier suivant : moins de <b>${fmtT(x.nx.t)}</b> (${fmtT(x.nx.t / x.l)} au tour) pour <b>${frN(x.nx.g)}</b>.</span>` : '';
-  const sw = x.l === 4 && (x.g.perf ?? x.g.proj ?? x.g.note) >= SWITCH5_NOTE ? `<span class="small muted">${SWITCH5_NOTE}/20 atteint au 4 tours : passe au 5 tours !</span>` : '';
-  const amT = x.g.am || x.g.pj ? `<span class="small muted">${x.g.noProj ? 'Écris ton temps prévu : sans lui, seule la note du barème compte.' : x.g.pj ? `Barème ${frN(x.g.perf)}/20 × 0,8 + projet ${frN(x.g.projPts)}/${PROJ_STD} (écart ${x.g.gap >= 0 ? '+' : '−'}${Math.round(Math.abs(x.g.gap))} s)` : `Aménagé : ${frN(x.g.perf)}/20 ÷ 2 + projet ${frN(x.g.projPts)}/10 (écart ${x.g.gap >= 0 ? '+' : '−'}${Math.round(Math.abs(x.g.gap))} s)`}</span>` : '';
-  return `<b>${x.g.am || x.g.pj ? fr2(x.g.note) : frN(x.g.note)}/20</b>${proj}${amT ? '<br>' + amT : ''}${nx ? '<br>' + nx : ''}${sw ? '<br>' + sw : ''}`;
+  const nx = x.nx && x.nx.g > (x.g.perf ?? x.g.note) ? `<span class="small muted">Palier suivant : <b>${frN(x.nx.g)}</b> en moins de <b>${fmtT(x.nx.t)}</b></span>` : '';
+  return `<b>${x.g.am || x.g.pj ? fr2(x.g.note) : frN(x.g.note)}/20</b>${nx ? '<br>' + nx : ''}`;
 }
 /* ---------- Les 4 cases : titre, résumé, points ---------- */
 const EL_PARTS = (E) => [['warm', 'Échauffement', '🔥', 'gA'], ['tours', '4 ou 5 tours', '⏱️', 'gC'], ['frac', 'Fractionné · ponctualité', '🎯', 'gD'], ...(E.coll ? [['c3', 'Projet Beaugrand · 3000 m collectif', '🏃‍♀️', 'gB']] : [])];
@@ -4395,40 +4468,24 @@ const elInp = (path, val, ph, type = 'text', extra = '') => `<input id="est-${pa
 const WARM_RULE = `<div class="el-rule"><span><b>0 arrêt</b> 20/20</span><span><b>1 arrêt</b> 15/20</span><span><b>2 arrêts</b> 10/20</span><span><b>3 arrêts</b> 5/20</span><span><b>4 arrêts</b> 2,5/20</span><span>… divisé par 2 à chaque arrêt de plus</span></div>`;
 function warmDetHtml(est, r) {
   const wz = r.wz; if (!wz) return '';
-  return `<p class="small"><b>Si tu t'en souviens</b>, précise le nombre d'arrêts à chaque leçon (laisse vide sinon) :</p>
+  return `<p class="small muted">Arrêts à chaque leçon (si tu t'en souviens)</p>
     <div class="el-det">${wz.lessons.map((L, i) => `<label class="f el-dl"><span>Leçon ${i + 1}</span>${elInp(`wz.det.${i}`, est.wz?.det?.[i], L.given ? '' : String(L.k), 'number')}<span class="el-dn" id="el-wn-${i}">${warmLessonOut(L)}</span></label>`).join('')}</div>`;
 }
 const warmLessonOut = (L) => `<b>${fr2(L.note)}</b>/20${L.given ? '' : ' <span class="muted">estimé</span>'}`;
-function warmMsg(r) {
-  const wz = r.wz; if (!wz) return '<span class="muted">Indique le nombre de leçons effectuées.</span>';
-  const msgs = [];
-  if (wz.free && !wz.over && wz.tot - wz.sumK > 0) msgs.push(`Sans détail, on compte <b>un seul arrêt par leçon, à la moitié du temps</b>, avec le coup de pouce : 15/20 pour chaque leçon avec un arrêt.`);
-  if (wz.over) msgs.push(`Tu as plus d'arrêts que de leçons : les arrêts sont répartis entre les leçons <b>sans le coup de pouce</b> (1 arrêt = 10/20). Précise tes leçons si tu t'en souviens.`);
-  if (wz.lost) msgs.push(`Ton détail compte ${wz.sumK} arrêt${wz.sumK > 1 ? 's' : ''}, mais tu en as indiqué ${wz.tot} au total : vérifie ton détail.`);
-  if (wz.more) msgs.push(`Ton détail compte ${wz.sumK} arrêts, plus que les ${wz.tot} indiqués : c'est le détail qui compte.`);
-  return msgs.join('<br>');
-}
 function warmPanel(lvl, est, r) {
-  const a = estAm(est);
-  return `<p class="small">Chaque leçon a une note d'échauffement. On compte que tu t'es arrêté·e <b>à la moitié du temps</b> : un arrêt vaut 15/20 (la moitié des points, plus le coup de pouce), deux arrêts 10/20, puis la note est divisée par 2 à chaque arrêt de plus dans la même leçon.</p>
-    ${WARM_RULE}
-    <div class="est-prep">
+  return `<div class="est-prep">
       <label class="f"><span>Leçons effectuées</span>${elInp('wz.n', est.wz?.n, 'ex. 4', 'number', `max="${WZ_MAX}"`)}</label>
-      <label class="f"><span>Arrêts au total depuis le début</span>${elInp('wz.s', est.wz?.s, '0', 'number')}</label>
+      <label class="f"><span>Arrêts au total</span>${elInp('wz.s', est.wz?.s, '0', 'number')}</label>
     </div>
-    <div id="el-wdet" data-n="${r.wz?.n || 0}">${warmDetHtml(est, r)}</div>
-    <p class="small" id="el-wmsg">${warmMsg(r)}</p>
-    ${a ? `<p class="small muted">${a.on ? 'Avec ton aménagement, marcher dans la zone convenue ne compte pas comme un arrêt. ' : ''}${a.asthma ? 'Asthme : si ton professeur a autorisé tes arrêts, ne les compte pas.' : ''}</p>` : ''}
-    <p class="small muted">Ta note d'échauffement = ${MOD_TXT.warm[r.cfg.warmMode] || MOD_TXT.warm.all}, ramenée sur ${r.E.warm} points.</p>`;
+    <div id="el-wdet" data-n="${r.wz?.n || 0}">${warmDetHtml(est, r)}</div>`;
 }
 
 /* ---------- 4 ou 5 tours (avec le projet de course) ---------- */
 function toursPanel(lvl, est, r) {
   const goalNotes = [...new Set([...(BAREME[lvl]?.[+est.goalL || 5]?.F || []), ...(BAREME[lvl]?.[+est.goalL || 5]?.G || [])].map(x => x[1]).filter(g => (+est.goalL === 4 ? g <= 13 : true)))].sort((a, b) => b - a);
   const pj = estAm(est) || estProjOn(lvl, est);
-  return `<p class="small">Pour chaque course : le <b>nombre de tours</b> (4 tours = 1600 m, 5 tours = 2000 m) et <b>ton temps</b>, comme 8'30. Les 4 et 5 tours comptent ensemble ; au 4 tours la note est plafonnée à 13/20 : dès ${SWITCH5_NOTE}/20, passe au 5 tours.</p>
-    <div class="f"><span>Ma note de 4 ou 5 tours, c'est…</span>${seg(estToursMode(lvl, est), TOURS_MODES, 'estToursMode')}</div>
-    ${estAm(est) ? '' : `<label class="row small est-cb"><input type="checkbox" data-est="projOn" id="est-projon" ${estProjOn(lvl, est) ? 'checked' : ''}><span>Mon professeur compte la <b>note de projet</b> : 2 points sur 10 pour le respect de mon temps prévu (½ point de moins toutes les ${AM_GAP} s d'écart)</span></label>`}
+  return `<div class="f"><span>Ma note de 4 ou 5 tours, c'est…</span>${seg(estToursMode(lvl, est), TOURS_MODES, 'estToursMode')}</div>
+    ${estAm(est) ? '' : `<label class="row small est-cb"><input type="checkbox" data-est="projOn" id="est-projon" ${estProjOn(lvl, est) ? 'checked' : ''}><span>Mon professeur compte la <b>note de projet</b> (temps prévu)</span></label>`}
     <div class="est-rows">${est.tours.map((t, i) => `<div class="est-row${pj ? ' pj' : ''}">
       <span class="est-n">${i + 1}</span>
       <label class="f"><span>Tours</span><select id="est-tours-${i}-l" data-est="tours.${i}.l"><option value="4" ${+t.l === 4 ? 'selected' : ''}>4 tours</option><option value="5" ${+t.l !== 4 ? 'selected' : ''}>5 tours</option></select></label>
@@ -4449,7 +4506,7 @@ function toursPanel(lvl, est, r) {
 function fracPanel(lvl, est, r) {
   const fe = r.fe; const E = r.E;
   const opt = (f) => { const ps = ponctScore(...f[3]); const on = est.fqMode !== 'count' && est.fq === f[0]; return `<button class="el-fq ${f[4]}${on ? ' on' : ''}" data-a="estFq" data-val="${f[0]}" aria-pressed="${on}"><span class="el-fq-t">${f[1]}</span><span class="el-fq-s">${f[2]}</span><span class="el-fq-p"><b>${fr2(ps.score * E.ponct)}</b> / ${E.ponct}</span></button>`; };
-  return `<p class="small">Au fractionné, ton groupe doit passer devant la tablette <b>à l'heure prévue</b> (à 10 s près). Choisis ce qui te ressemble le plus sur l'ensemble de tes séances :</p>
+  return `<p class="small">Sur l'ensemble de tes séances, tu es…</p>
     <div class="el-fqs">${FQ.map(opt).join('')}</div>
     <details ${est.fqMode === 'count' ? 'open' : ''}><summary class="small">Je préfère compter mes passages</summary>
       <label class="row small est-cb"><input type="checkbox" id="est-fqcount" data-est="fqMode" ${est.fqMode === 'count' ? 'checked' : ''}><span>Utiliser mes comptes plutôt que le choix ci-dessus</span></label>
@@ -4458,7 +4515,6 @@ function fracPanel(lvl, est, r) {
         <label class="f"><span>10 à 20 s d'écart</span>${elInp('pc.m', est.pc.m, '0', 'number')}</label>
         <label class="f"><span>Plus de 20 s</span>${elInp('pc.z', est.pc.z, '0', 'number')}</label>
       </div></details>
-    <p class="small muted">Marge d'adaptation : aucun passage à plus de 20 s et au plus ${settings().ponctMargin} % de passages entre 10 et 20 s = tous les points.${E.ponctBonus ? ' En 3e, c\'est un bonus ajouté si ton professeur le décide.' : ''}</p>
     ${frAnimSection(est)}`;
 }
 /* Animation : un fractionné, temps accéléré (on ne fait pas attendre 1 min ni 30 s) */
@@ -4474,11 +4530,11 @@ function faPlan(fa) {
 function frAnimSection(est) {
   const fa = faOf(est); const p = faPlan(fa);
   return `<h3 class="est-h">C'est quoi, un fractionné ?</h3>
-    <p class="small">On court une distance en un <b>temps fixé</b>, on récupère, puis on recommence. Programme de base : <b>8 répétitions de 200 m en 1 min, avec 30 s de récupération</b>. Change les réglages et regarde l'animation : le temps défile en accéléré.</p>
+    <p class="small">On court une distance en un <b>temps fixé</b>, on récupère, puis on recommence. Exemple : <b>8 × 200 m en 1 min, 30 s de récup</b>. Le terrain est coupé en 4 : <b>100 m</b> = jusqu'aux cages de foot, <b>200 m</b> = en face, <b>300 m</b> = les autres cages, <b>400 m</b> = un tour.</p>
     <div class="c3-wrap"><div class="c3-l">
       <div class="est-prep">
         <label class="f"><span>Répétitions</span>${elInp('fa.reps', fa.reps, '8', 'number', 'max="30"')}</label>
-        <label class="f"><span>Distance (m)</span><select id="est-fa-dist" data-est="fa.dist">${[100, 150, 200, 250, 300, 400, 500, 600, 800, 1000].map(d => `<option value="${d}" ${+fa.dist === d ? 'selected' : ''}>${d} m</option>`).join('')}</select></label>
+        <label class="f"><span>Distance (m)</span><select id="est-fa-dist" data-est="fa.dist">${[100, 200, 300, 400, 500, 600, 700, 800].map(d => `<option value="${d}" ${+fa.dist === d ? 'selected' : ''}>${d} m</option>`).join('')}</select></label>
         <div class="f"><span>Je règle</span>${seg(fa.mode === 'speed' ? 'speed' : 'time', [['time', 'le temps'], ['speed', 'la vitesse']], 'faMode')}</div>
         ${fa.mode === 'speed' ? `<label class="f"><span>Vitesse (km/h)</span>${elInp('fa.v', fa.v, '12', 'text', 'inputmode="decimal"')}</label>` : `<label class="f"><span>Temps par répétition</span>${elInp('fa.t', fa.t, '1\'00')}</label>`}
         <label class="f"><span>Récupération</span>${elInp('fa.rest', fa.rest, '30 ou 1\'30')}</label>
@@ -4499,8 +4555,10 @@ function faOut(p) {
 }
 function faSvg() {
   return `<svg class="c3-svg" viewBox="0 0 300 170" role="img" aria-label="Schéma animé d'un fractionné">
-    <path id="fa-track" d="${C3_PATH}" fill="none" stroke="var(--line)" stroke-width="14"/>
-    <path d="${C3_PATH}" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="3 4"/>
+    <path id="fa-track" d="${FA_PATH}" fill="none" stroke="var(--line)" stroke-width="14"/>
+    <path d="${FA_PATH}" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="3 4"/>
+    <g class="fa-goal"><rect x="286" y="76" width="6" height="18" rx="1"/><rect x="8" y="76" width="6" height="18" rx="1"/></g>
+    <g id="fa-land"></g>
     <path id="fa-done" d="" fill="none" stroke="var(--brand)" stroke-width="5" stroke-linecap="round" opacity=".55"/>
     <g id="fa-marks"></g><g id="fa-run"></g>
     <text x="150" y="70" text-anchor="middle" class="c3-t2" id="fa-rep">Répétition 1/8</text>
@@ -4508,6 +4566,8 @@ function faSvg() {
     <text x="150" y="106" text-anchor="middle" class="c3-t2" id="fa-phase">Prêt</text>
   </svg>`;
 }
+/* Piste coupée en 4 (V39) : départ au milieu d'une ligne droite (tablette), cages de foot = 100 m et 300 m, en face = 200 m */
+const FA_PATH = 'M150 145 L219 145 A60 60 0 0 0 219 25 L82 25 A60 60 0 0 0 82 145 L150 145';
 const FA = { raf: 0, run: false, s: 0, speed: 15, last: 0 };
 const faT = (v) => fmtT(v, Math.abs(v - Math.round(v)) > 0.05);
 /** État à la seconde s de la séance : répétition, phase (course / récup), position sur la piste */
@@ -4523,8 +4583,10 @@ function faDraw() {
   const L = path.getTotalLength(); const pt = (m) => path.getPointAtLength(((m % 400 + 400) % 400) / 400 * L);
   const start = st.i * p.dist; const end = start + p.dist;
   const a = pt(start), b = pt(end), q = pt(st.m), tb = pt(0);
-  document.getElementById('fa-marks').innerHTML = `<rect x="${tb.x - 3}" y="${tb.y - 13}" width="6" height="26" fill="var(--ink)"/><text x="${tb.x}" y="${tb.y + 24}" text-anchor="middle" class="c3-lab">Tablette</text>
-    <circle cx="${a.x}" cy="${a.y}" r="3.5" fill="#fff" stroke="var(--ink)" stroke-width="1.2"/><circle cx="${b.x}" cy="${b.y}" r="4" fill="var(--ink)"/><text x="${b.x}" y="${b.y + (b.y > 85 ? 22 : -12)}" text-anchor="middle" class="c3-lab">Arrivée de la répétition</text>`;
+  const land = document.getElementById('fa-land');
+  if (land && !land.innerHTML) land.innerHTML = [[100, 'Cages · 100 m', -40, 3], [200, '200 m (en face)', 0, -11], [300, 'Cages · 300 m', 40, 3]].map(([m, t, dx, dy]) => { const q = pt(m); return `<line x1="${q.x - (m === 200 ? 0 : 7)}" y1="${q.y - (m === 200 ? 7 : 0)}" x2="${q.x + (m === 200 ? 0 : 7)}" y2="${q.y + (m === 200 ? 7 : 0)}" stroke="var(--ink)" stroke-width="1.5"/><text x="${q.x + dx}" y="${q.y + dy}" text-anchor="middle" class="c3-lab">${t}</text>`; }).join('');
+  document.getElementById('fa-marks').innerHTML = `<rect x="${tb.x - 3}" y="${tb.y - 13}" width="6" height="26" fill="var(--ink)"/><text x="${tb.x}" y="${tb.y + 24}" text-anchor="middle" class="c3-lab">Départ · tablette</text>
+    <circle cx="${a.x}" cy="${a.y}" r="3.5" fill="#fff" stroke="var(--ink)" stroke-width="1.2"/><circle cx="${b.x}" cy="${b.y}" r="4" fill="var(--ink)"/><text x="${b.x + (b.x > 270 ? -26 : b.x < 30 ? 26 : 0)}" y="${b.y + (b.x > 270 || b.x < 30 ? 14 : b.y > 85 ? -12 : 16)}" text-anchor="middle" class="c3-lab" style="fill:var(--ink);font-weight:800">Arrivée</text>`;
   // portion courue pendant la répétition en cours
   const k = 24; let dd = ''; const from = start, to = st.m; if (to > from) for (let j = 0; j <= k; j++) { const r = pt(from + (to - from) * j / k); dd += (j ? 'L' : 'M') + r.x.toFixed(1) + ' ' + r.y.toFixed(1); }
   document.getElementById('fa-done').setAttribute('d', dd);
@@ -4619,7 +4681,6 @@ VIEWS.eleves = () => {
 
     <section class="card"><h2>Ma note estimée</h2>
       <div id="est-res">${estResult(lvl, r)}</div>
-      <details class="el-am" ${estAm(est) ? 'open' : ''}><summary class="small">Aménagement pour raison(s) médicale(s)</summary>${amSection(est, E)}</details>
       <div class="row end"><button class="btn sm" data-a="estReset">Tout effacer</button><button class="btn pri" data-a="estPrint">🖨 Imprimer ma page</button></div>
     </section>`
   };
@@ -4630,7 +4691,6 @@ function estRefresh() {
   for (const [k] of EL_PARTS(r.E)) { const i = partInfo(k, lvl, est, r); const s = document.getElementById('el-sum-' + k); if (s) s.innerHTML = i.sum; const p = document.getElementById('el-pts-' + k); if (p) p.innerHTML = `${i.pts != null ? `<b>${fr2(i.pts)}</b>` : '<span class="muted">–</span>'} / ${i.max}`; }
   const wd = document.getElementById('el-wdet');
   if (wd) { if (+wd.dataset.n !== (r.wz?.n || 0)) { wd.dataset.n = r.wz?.n || 0; wd.innerHTML = warmDetHtml(est, r); } else r.wz?.lessons.forEach((L, i) => { const el = document.getElementById('el-wn-' + i); if (el) el.innerHTML = warmLessonOut(L); const inp = document.getElementById(`est-wz-det-${i}`); if (inp) inp.placeholder = L.given ? '' : String(L.k); }); }
-  const wm = document.getElementById('el-wmsg'); if (wm) wm.innerHTML = warmMsg(r);
   r.tours.forEach((x, i) => { const el = document.getElementById('est-to-' + i); if (el) el.innerHTML = toursRowOut(x, lvl); });
   const co = document.getElementById('est-co'); if (co) co.innerHTML = collOut(r);
   const g = document.getElementById('est-goal-out'); if (g) g.innerHTML = goalOut(lvl, est);
@@ -4846,6 +4906,8 @@ A.estPrint = () => {
 };
 
 /* Premier affichage : stats.js a déjà dessiné l'écran avant le chargement de ce fichier, on redessine avec le verrou */
+// V41 : le QR code de la fiche ouvre le site sur l'espace élèves (adresse terminée par #eleves)
+if (/^#eleves/i.test(location.hash)) S.v = 'eleves';
 render();
 
 /* =====================================================================
@@ -4893,7 +4955,142 @@ function ficheSuiviSheets(lvl) {
   </div></div>`;
   return recto + verso;
 }
-A.elFiche = () => { const lvl = elLevel(); printPreview(ficheSuiviSheets(lvl), `Ma fiche de suivi · ${lvl} (recto-verso)`, `Demi-fond ${lvl} - Ma fiche de suivi`); };
+A.elFiche = () => { const lvl = elLevel(); const sx = estState(lvl).sex; printPreview(demiA4([{ lvl, d: sx ? { sex: sx } : null }]), `Ma fiche de suivi · ${lvl} · 2 exemplaires par feuille A4, recto-verso bord long, à couper au milieu`, `Demi-fond ${lvl} - Ma fiche de suivi`); };
+/* QR Code Generator for JavaScript — Copyright (c) 2009 Kazuhiko Arase — MIT license (http://www.opensource.org/licenses/mit-license.php). "QR Code" est une marque déposée de DENSO WAVE INCORPORATED. Utilisé pour le QR code de la fiche de suivi (V41). */
+var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});
+/* =====================================================================
+   FICHE ÉLÈVE DEMI-PAGE (A5 paysage, recto-verso) — V39, propositions
+   Deux mises en page : 'A' (tout au recto, barèmes au verso) et 'B' (recto : échauffement,
+   4/5 tours, 3000 m ; verso : fractionné et barèmes). d = données déjà connues (impression enseignant).
+   ===================================================================== */
+const DM_CATS = [['TA', 'très en avance'], ['A', 'en avance'], ['H', 'à l\'heure'], ['R', 'en retard'], ['TR', 'très en retard']];
+function dmBareme(lvl, laps, sx) {
+  const B = BAREME[lvl]?.[laps]; if (!B) return '';
+  const cap = laps === 4 ? 13 : 20; const by = { F: {}, G: {} };
+  for (const k of ['F', 'G']) for (const [t, g] of B[k]) if (g <= cap) by[k][g] = t;
+  const notes = [...new Set([...Object.keys(by.F), ...Object.keys(by.G)].map(Number))].sort((a, b) => b - a);
+  const c = (t) => t == null ? '<td>–</td>' : `<td>${fmtT(t)}</td>`;
+  const hl = (k) => sx && sx !== k ? ' class="dm-dim"' : '';
+  return `<table class="dm-bt"><thead><tr><th colspan="3">${laps} tours · ${laps * 400} m${laps === 4 ? ' (max 13)' : ''}</th></tr><tr><th>Note</th><th${hl('F')}>Filles</th><th${hl('G')}>Garçons</th></tr></thead><tbody>
+    ${notes.map(g => `<tr><td><b>${frN(g)}</b></td>${c(by.F[g])}${c(by.G[g])}</tr>`).join('')}</tbody></table>`;
+}
+/** 4 et 5 tours dans un seul tableau (mise en page B, plus compacte) */
+function dmBaremeBoth(lvl, sx) {
+  const by = {}; for (const laps of [4, 5]) { const B = BAREME[lvl]?.[laps]; if (!B) continue; const cap = laps === 4 ? 13 : 20; for (const k of ['F', 'G']) for (const [t, g] of B[k]) if (g <= cap) (by[g] = by[g] || {})[laps + k] = t; }
+  const notes = Object.keys(by).map(Number).sort((a, b) => b - a); const c = (t) => `<td>${t == null ? '<span class="dm-dim">·</span>' : fmtT(t)}</td>`;
+  const hl = (k) => sx && sx !== k ? ' class="dm-dim"' : '';
+  return `<table class="dm-bt dm-bb"><thead><tr><th rowspan="2">Note</th><th colspan="2">4 tours · 1600 m</th><th colspan="2">5 tours · 2000 m</th></tr><tr><th${hl('F')}>Filles</th><th${hl('G')}>Garçons</th><th${hl('F')}>Filles</th><th${hl('G')}>Garçons</th></tr></thead><tbody>
+    ${notes.map(g => `<tr><td><b>${frN(g)}</b></td>${c(by[g]['4F'])}${c(by[g]['4G'])}${c(by[g]['5F'])}${c(by[g]['5G'])}</tr>`).join('')}</tbody></table>`;
+}
+function dmColl() {
+  return `<table class="dm-bt"><thead><tr><th colspan="2">3000 m collectif · /4</th></tr><tr><th>Temps de l'équipe</th><th>Points</th></tr></thead><tbody>
+    ${collSteps().map(([t, p]) => `<tr><td>moins de ${fmtT(t)}</td><td><b>${frN(p)}</b></td></tr>`).join('')}<tr><td>au-delà</td><td>0</td></tr></tbody></table>
+    <p class="dm-s">Record de France : C. Beaugrand, 8'32"86</p>`;
+}
+const dmV = (v) => v == null || v === '' ? '' : esc(String(v));
+function dmWarm(d, n) {
+  const w = d?.warm || [];
+  return `<section class="dm-sec dm-w"><h3><span class="dm-ic">🔥</span> Échauffement</h3>
+    <table class="dm-t dm-wt"><thead><tr><th class="dm-rh">Leçon</th>${Array.from({ length: n }, (_, i) => `<th>${i + 1}</th>`).join('')}</tr></thead><tbody>
+      <tr><th class="dm-rh">Minutes à courir</th>${Array.from({ length: n }, (_, i) => `<td>${dmV(w[i]?.min)}</td>`).join('')}</tr>
+      <tr><th class="dm-rh">Nombre de fois où j'ai marché</th>${Array.from({ length: n }, (_, i) => `<td>${dmV(w[i]?.walks)}</td>`).join('')}</tr></tbody></table></section>`;
+}
+function dmTours(d, n, proj = true) {
+  const t = d?.tours || [];
+  const circ = (l) => `<span class="dm-c${+l === 4 ? ' on' : ''}">4</span><span class="dm-c${+l === 5 ? ' on' : ''}">5</span>`;
+  const pj = proj ? '<th colspan="3" class="dm-pjh">🎯 Mon projet pour la prochaine course</th>' : '';
+  return `<section class="dm-sec dm-tr${proj ? ' dm-trp' : ''}"><h3><span class="dm-ic">⏱️</span> 4 ou 5 tours</h3>
+    <table class="dm-t"><thead><tr><th class="dm-n" rowspan="${proj ? 2 : 1}">N°</th><th rowspan="${proj ? 2 : 1}" class="dm-ce">J'entoure</th><th rowspan="${proj ? 2 : 1}" class="dm-mt">Mon temps</th>${pj}</tr>
+      ${proj ? '<tr><th class="dm-pjc">Note visée</th><th class="dm-pjc">Temps à faire</th><th class="dm-pjc">Temps au tour</th></tr>' : ''}</thead><tbody>
+      ${Array.from({ length: n }, (_, i) => `<tr><td class="dm-n">${i + 1}</td><td class="dm-cc">${circ(t[i]?.l)} <span class="dm-u">tours</span></td><td>${t[i]?.t != null ? fmtT(t[i].t) : ''}</td>${proj ? '<td class="dm-pjc"><span class="dm-u dm-r">/20</span></td><td class="dm-pjc"></td><td class="dm-pjc"></td>' : ''}</tr>`).join('')}</tbody></table></section>`;
+}
+function dmC3(d, n, cols) {
+  const c = d?.c3 || [];
+  return `<section class="dm-sec dm-c3"><h3><span class="dm-ic">🏃</span> 3000 m · Projet Beaugrand</h3>
+    <table class="dm-t"><thead><tr><th class="dm-n"></th>${Array.from({ length: cols }, (_, i) => `<th>Prénom ${i + 1}</th>`).join('')}<th class="dm-tt">Temps</th></tr></thead><tbody>
+      ${Array.from({ length: n }, (_, i) => `<tr><td class="dm-n">${i + 1}</td>${Array.from({ length: cols }, (_, k) => `<td class="dm-pn">${dmV(c[i]?.names?.[k])}</td>`).join('')}<td class="dm-tt">${c[i]?.t != null ? fmtT(c[i].t) : ''}</td></tr>`).join('')}</tbody></table></section>`;
+}
+function dmFrac(d, n) {
+  const f = d?.frac || [];
+  const circ = (cat) => DM_CATS.map(([k, l]) => `<span class="dm-w5${cat === k ? ' on' : ''}">${l}</span>`).join('');
+  return `<section class="dm-sec dm-fr"><h3><span class="dm-ic">🎯</span> Fractionné</h3>
+    <table class="dm-t"><thead><tr><th class="dm-n">N°</th><th>Répétitions</th><th>Distance</th><th>Temps d'exercice</th><th>Récup</th><th>% réussite<br><span class="dm-s">(professeur)</span></th><th class="dm-or">ou j'entoure ce que j'ai le plus souvent été</th></tr></thead><tbody>
+      ${Array.from({ length: n }, (_, i) => { const x = f[i] || {}; return `<tr><td class="dm-n">${i + 1}</td><td>${dmV(x.reps)}</td><td>${x.dist ? x.dist + ' m' : ''}</td><td>${x.t != null ? fmtT(x.t) : ''}</td><td>${x.rest != null ? fmtT(x.rest) : ''}</td><td>${x.pct != null ? Math.round(x.pct) + ' %' : ''}</td><td class="dm-or">${circ(x.cat)}</td></tr>`; }).join('')}</tbody></table></section>`;
+}
+const dmProj = () => `<section class="dm-sec dm-tr dm-pj"><h3><span class="dm-ic">🎯</span> Mon projet pour la prochaine course</h3>
+  <p>Je vise <i class="dm-line sm"></i> /20 au <span class="dm-c">4</span><span class="dm-c">5</span> tours <span class="dm-s">(j'entoure)</span>,</p><p>soit moins de <i class="dm-line sm"></i> , donc <i class="dm-line sm"></i> par tour.</p></section>`;
+function dmHead(lvl, d, side) {
+  return `<div class="dm-h"><b>Demi-fond · ${esc(lvl)}${EVAL(lvl).coll ? ' · Projet Beaugrand' : ''}</b><span>Prénom : <i class="dm-line">${dmV(d?.name)}</i> Classe : <i class="dm-line sm">${dmV(d?.cls)}</i></span><span class="dm-side">${side}</span></div>`;
+}
+function demiSides(lvl, variant = 'A', d = null) {
+  const E = EVAL(lvl); const is3 = !!E.coll; const sx = d?.sex || null;
+  const rules = `<div class="dm-rules"><h4>Échauffement</h4><p>Note du jour : marché <b>0 fois</b> = 20 · <b>1 fois</b> = 15 · <b>2</b> = 10 · <b>3</b> = 5 · <b>4</b> = 2,5</p>
+    <h4>Fractionné</h4><p>À l'heure = à moins de 10 s de l'heure prévue. Toujours (ou presque) à l'heure = 2/2.</p>
+    <h4>Ma note</h4><p>${is3 ? `Échauffement /${E.warm} + 4 ou 5 tours /${E.tours} + 3000 m /${E.coll} = /20, bonus ponctualité /${E.ponct}` : `Échauffement /${E.warm} + 4 ou 5 tours /${E.tours} + ponctualité /${E.ponct} = /20`}</p>
+    <p class="dm-note">Ma note estimée : <i class="dm-line sm"></i> /20</p>${dmQr()}</div>`;
+  const bar = `<div class="dm-bars">${dmBareme(lvl, 4, sx)}${dmBareme(lvl, 5, sx)}<div class="dm-col3">${is3 ? dmColl() : ''}${rules}</div></div>`;
+  let recto, verso;
+  if (variant === 'B') {
+    recto = `${dmHead(lvl, d, 'Recto')}${dmWarm(d, 10)}<div class="dm-row">${dmTours(d, is3 ? 5 : 6, false)}${is3 ? dmC3(d, 4, 6) : dmProj()}</div>${is3 ? dmProj() : ''}`;
+    verso = `${dmHead(lvl, d, 'Verso')}${dmFrac(d, 3)}<div class="dm-bars">${dmBaremeBoth(lvl, sx)}<div class="dm-col3">${is3 ? dmColl() : ''}${rules}</div></div>`;
+  } else {
+    recto = is3 ? `${dmHead(lvl, d, 'Recto')}${dmWarm(d, 10)}${dmTours(d, 4)}${dmC3(d, 3, 5)}${dmFrac(d, 3)}`
+      : `${dmHead(lvl, d, 'Recto')}${dmWarm(d, 10)}${dmTours(d, 5)}${dmFrac(d, 4)}`;
+    verso = `${dmHead(lvl, d, 'Verso')}<h3 class="dm-bh">Mes barèmes ${lvl}${sx ? ` · ${sx === 'F' ? 'fille' : 'garçon'}` : ''}</h3>${bar}`;
+  }
+  const cls = `dm${variant === 'B' ? ' dm-big' : ''}${is3 ? ' dm-3' : ''}`;
+  return { recto, verso, cls };
+}
+/** Une fiche seule, deux demi-pages A5 (aperçu / tests) */
+function demiSheets(lvl, variant = 'A', d = null) {
+  const f = demiSides(lvl, variant, d);
+  return `<div class="sheet ${f.cls}"><div class="dm-p">${f.recto}</div></div><div class="sheet ${f.cls}"><div class="dm-p">${f.verso}</div></div>`;
+}
+/** Impression sur A4 portrait : deux demi-fiches A5 paysage par feuille (trait de coupe au milieu).
+    Page 1 = rectos, page 2 = versos, dans le même ordre : en recto-verso « bord long », chaque verso tombe derrière son recto.
+    items = [{ lvl, d }] ; un seul élément = la même fiche en deux exemplaires. */
+function demiA4(items, variant = 'A') {
+  const list = items.length === 1 ? [items[0], items[0]] : items; let out = '';
+  for (let i = 0; i < list.length; i += 2) {
+    const pair = [list[i], list[i + 1]].map(x => x ? demiSides(x.lvl, variant, x.d) : null);
+    for (const side of ['recto', 'verso']) out += `<div class="sheet dm4">${pair.map((f, k) => f ? `<div class="dmh ${f.cls}${k ? '' : ' dm-cut'}"><div class="dm-p">${f[side]}</div></div>` : '<div class="dmh"></div>').join('')}</div>`;
+  }
+  return out;
+}
+/* ---------- V40 : données déjà connues de l'enseignant pour préremplir la fiche ---------- */
+const DM_PCAT = { tropAvance: 'TA', avance: 'A', heure: 'H', retard: 'R', tresRetard: 'TR' };
+function dmData(cid, sid) {
+  const C = CL(cid); const s = C.students?.[sid]; const sm = stuMap(cid);
+  const warm = warmList(cid).map(({ k, w }) => ({ w, r: warmRes(cid, k, sid) })).filter(x => x.r && warmEnded(x.w))
+    .map(({ w, r }) => ({ min: Math.round((r.dur || w.dur) / 60), walks: r.asth === 'stops' ? '' : r.stopsAll }));
+  const tours = toursOf(cid, sid).map(p => ({ l: p.laps, t: p.res.finished && !p.res.abandon ? p.res.time : null }));
+  const c3 = perfsOf(cid, sid).filter(p => p.race.type === 'collectif' && !p.solo).sort((a, b) => (a.race.startedAt || 0) - (b.race.startedAt || 0))
+    .map(p => ({ names: unitMembers(p.unit).map(id => sm[id]?.first || '').filter(Boolean), t: p.res.finished && !p.res.abandon ? p.res.time : null }));
+  const frac = [];
+  for (const fs of fracList(cid)) for (const gid of Object.keys(fs.groups)) {
+    const st = fracGroupState(cid, fs, gid); const mine = st.checks.filter(c => c.sid === sid && c.cat); if (!mine.length) continue;
+    const by = {}; for (const c of mine) by[c.cat] = (by[c.cat] || 0) + 1;
+    const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0][0]; const g = st.g;
+    frac.push({ reps: g.reps, dist: g.dist, t: Math.round(repSec(g)), rest: g.rest, pct: (by.heure || 0) / mine.length * 100, cat: DM_PCAT[top] });
+  }
+  return { name: s ? sname(s) : '', cls: C.info?.name || '', sex: s?.sex, warm, tours, c3, frac };
+}
+A.printDemi = (d) => {
+  const cid = S.cid; const lvl = CL(cid).info.level; const list = d.sid === 'all' ? studentsOf(cid) : [stuMap(cid)[d.sid]];
+  const items = list.map(s => ({ lvl, d: dmData(cid, s.id) })); if (items.length === 1) items.push({ lvl, d: { cls: CL(cid).info.name } });
+  printPreview(demiA4(items), 'Fiches de suivi préremplies · 2 demi-pages paysage par feuille A4, recto-verso bord long', `Demi-fond ${CL(cid).info.name} - Fiches de suivi`);
+};
+/* ---------- V41 : QR code vers le site (espace élèves), sous la note estimée ---------- */
+const dmUrl = () => { const u = settings().siteUrl || (/^https?:/.test(location.protocol) ? location.origin + location.pathname : ''); return u ? u.replace(/#.*$/, '') + '#eleves' : ''; };
+function qrSvg(text) {
+  const q = qrcode(0, 'M'); q.addData(text); q.make(); const n = q.getModuleCount(); let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+  return `<svg class="dm-qrsvg" viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+function dmQr() {
+  const u = dmUrl(); if (!u) return '';
+  return `<div class="dm-qr">${qrSvg(u)}<p><b>J'entre mes résultats</b> dans l'espace élèves : je scanne ce code.</p></div>`;
+}
 /* =====================================================================
    SYNCHRONISATION FIREBASE (Realtime Database)
    - Aucun compte : connexion anonyme automatique de Firebase.
