@@ -546,7 +546,10 @@ label.est-cb > input{margin-top:3px;flex:none}
 .sheet.fs .fs-t td{height:8.2mm}
 .fa-goal rect{fill:#fff;stroke:var(--ink);stroke-width:1.2}
 /* ---------- V39 : fiche élève demi-page (A5 paysage) ---------- */
-.sheet.dm{width:210mm;height:148.5mm;overflow:hidden;font-size:9pt;line-height:1.25}
+.sheet.dm,.dmh{width:210mm;height:148.5mm;overflow:hidden;font-size:9pt;line-height:1.25}
+.sheet.dm4{height:296.8mm;overflow:hidden}
+.dmh{position:relative}.dm-cut::after{content:'✂';position:absolute;left:1mm;bottom:-1.6mm;font-size:8pt;color:#999;line-height:1}
+.dm-cut{border-bottom:.2mm dashed #999;box-sizing:border-box}
 .dm-p{padding:5mm 6mm;height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:2.2mm}
 .dm-h{display:flex;align-items:baseline;gap:4mm;border-bottom:.6mm solid #000;padding-bottom:1.2mm}
 .dm-h b{font-size:11pt;white-space:nowrap}
@@ -585,7 +588,7 @@ label.est-cb > input{margin-top:3px;flex:none}
 .sheet .dm-bt th,.sheet .dm-bt td{font-size:7.5pt;line-height:1.05;padding:.35mm 1.2mm;text-align:center;border:.25mm solid #888;font-variant-numeric:tabular-nums}
 .sheet .dm-bt th{background:#eee}
 .sheet .dm-bt .dm-dim{color:#999}
-.sheet.dm th{text-transform:none;letter-spacing:0}
+.sheet.dm th,.dmh th{text-transform:none;letter-spacing:0}
 .dm-rules{border:.3mm solid #888;border-radius:1.5mm;padding:1.5mm 2mm;margin-top:2mm;display:flex;flex-direction:column;gap:.6mm}
 .dm-rules h4{font-size:8pt;margin:0}
 .dm-rules p{font-size:7.5pt;line-height:1.2;margin:0}
@@ -608,6 +611,14 @@ label.est-cb > input{margin-top:3px;flex:none}
 .sheet .dm-t .dm-or{width:88mm}
 .dm-big .dm-pj p{margin-top:1.5mm}
 .dm-big .dm-tr .dm-t td,.dm-big .dm-c3 .dm-t td{height:10mm}
+
+/* V40 : projet de course intégré au tableau du 4/5 tours */
+.sheet .dm-t th.dm-pjh{background:#EAF4EC;font-size:8.5pt}
+.sheet .dm-t .dm-ce{width:30mm}.sheet .dm-t .dm-mt{width:24mm}
+.sheet .dm-t td.dm-pjc{background:#F7FBF7;text-align:right;padding-right:2mm}
+.dm-trp .dm-t td{height:6.6mm}
+.dm-c3 .dm-t td{height:6.6mm}
+.dm-3 .dm-p{gap:1.6mm}.dm-3 .dm-wt td{height:7.5mm}.dm-3 .dm-fr .dm-t td,.dm-3 .dm-trp .dm-t td,.dm-3 .dm-c3 .dm-t td{height:6.4mm}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -3521,7 +3532,7 @@ VIEWS.student = () => {
     <section class="card"><h2>Distances et diplôme</h2>
       <p>${km(dist.total)} en ${fmtT(dist.time)} de course cumulée${city.reached ? ` : parti de Villemomble, ${s.first} serait arrivé${s.sex === 'F' ? 'e' : ''} à <b>${esc(city.reached.n)}</b>` : ''}${city.next ? ` (prochaine ville : ${esc(city.next.n)}, encore ${fr(city.toNext, 1)} km)` : ''}.</p>
       <p class="small muted">${marathonText(cid, s.id)}</p></section>
-    <div class="row"><button class="btn pri" data-a="printFiche" data-sid="${s.id}">Fiche élève (demi-page)</button><button class="btn" data-a="printDip" data-sid="${s.id}">Diplôme</button><button class="btn" data-a="editStu" data-sid="${s.id}">Modifier l'élève</button></div>`
+    <div class="row"><button class="btn pri" data-a="printFiche" data-sid="${s.id}">Fiche élève (demi-page)</button><button class="btn" data-a="printDemi" data-sid="${s.id}">📝 Fiche de suivi préremplie</button><button class="btn" data-a="printDip" data-sid="${s.id}">Diplôme</button><button class="btn" data-a="editStu" data-sid="${s.id}">Modifier l'élève</button></div>`
   };
 };
 A.pjLaps = (d) => DB.set(P(S.cid, `projects/${S.sid}/laps`), +d.val);
@@ -3566,7 +3577,7 @@ function classStats(cid) {
   <section class="sec"><div class="sec-h"><h2>Distances par élève</h2></div><div class="tw"><table><thead><tr><th class="n">N°</th><th>Élève</th><th class="n">Distance</th><th class="n">Temps cumulé</th><th>Ville atteinte</th><th>Marathon</th></tr></thead><tbody>
   ${st.map(s => { const d = distancesOf(cid, s.id); const c = cityReached(d.total); const m = marathonInfo(cid, s.id); return `<tr class="click" data-a="go" data-v="student" data-sid="${s.id}" data-from="class"><td class="n">${s.num}</td><td>${esc(sfull(s))}${hx(cid, s.id)}</td><td class="n">${km(d.total)}</td><td class="n">${fmtT(d.time)}</td><td>${c.reached ? esc(c.reached.n) : '–'}</td><td class="small">${m.at ? `atteint en L${m.at}` : m.need ? `≈ ${m.need} leçons` : '–'}</td></tr>`; }).join('')}</tbody></table></div>
   <p class="small muted">${settings().countWarm ? `L'échauffement est compté avec les tours saisis dans son bilan ; sinon à la vitesse moyenne de l'élève sur ses échauffements comptés, ou à défaut à ${fr(settings().warmKmh, 0)} km/h (réglable).` : 'L\'échauffement n\'est pas compté.'} Les relais sont partagés entre les coureurs de l'équipe. Villes à vol d'oiseau depuis Villemomble.</p></section>
-  <div class="row"><button class="btn pri" data-a="printFiche" data-sid="all">Fiches élèves (2 par page)</button><button class="btn" data-a="printDip" data-sid="all">Diplômes de la classe</button></div>`;
+  <div class="row"><button class="btn pri" data-a="printFiche" data-sid="all">Fiches élèves (2 par page)</button><button class="btn" data-a="printDemi" data-sid="all">📝 Fiches de suivi préremplies</button><button class="btn" data-a="printDip" data-sid="all">Diplômes de la classe</button></div>`;
 }
 
 /* ---------- Relais dans les statistiques (V38) ---------- */
@@ -4343,7 +4354,8 @@ const num = (v) => { const x = parseFloat(String(v ?? '').replace(',', '.')); re
 
 /** Aménagement pour raison(s) médicale(s) côté élève : ce qu'il a décidé avec son professeur */
 const amEstTxt = (a, E) => [a.on ? 'échauffement : même durée, zone de marche autorisée' : '', a.asthma ? 'asthme : à l\'échauffement, arrêts autorisés ou effort réduit selon le professeur' : '', `4/5 tours : moitié performance, moitié projet (½ point par ${AM_GAP} s d'écart)`, E.coll && a.on ? `3000 m : relais réduits de ${AM_RED * 100} %, regagnés en marchant` : ''].filter(Boolean);
-const estAm = (est) => est.am?.on || est.am?.asthma ? est.am : null;
+// V40 : le bloc aménagement a été retiré de l'espace élèves ; l'estimation ne le prend plus en compte
+const estAm = () => null;
 const estProjOn = (lvl, est) => est.projOn != null ? !!est.projOn : !!levelEvalCfg(lvl).projet;
 const svg1 = (x) => x.replace('<svg', '<svg style="width:1em;height:1em;vertical-align:-.12em"');
 function amSection(est, E) {
@@ -4455,8 +4467,7 @@ function warmDetHtml(est, r) {
 }
 const warmLessonOut = (L) => `<b>${fr2(L.note)}</b>/20${L.given ? '' : ' <span class="muted">estimé</span>'}`;
 function warmPanel(lvl, est, r) {
-  return `${WARM_RULE}
-    <div class="est-prep">
+  return `<div class="est-prep">
       <label class="f"><span>Leçons effectuées</span>${elInp('wz.n', est.wz?.n, 'ex. 4', 'number', `max="${WZ_MAX}"`)}</label>
       <label class="f"><span>Arrêts au total</span>${elInp('wz.s', est.wz?.s, '0', 'number')}</label>
     </div>
@@ -4664,7 +4675,6 @@ VIEWS.eleves = () => {
 
     <section class="card"><h2>Ma note estimée</h2>
       <div id="est-res">${estResult(lvl, r)}</div>
-      <details class="el-am" ${estAm(est) ? 'open' : ''}><summary class="small">Aménagement pour raison(s) médicale(s)</summary>${amSection(est, E)}</details>
       <div class="row end"><button class="btn sm" data-a="estReset">Tout effacer</button><button class="btn pri" data-a="estPrint">🖨 Imprimer ma page</button></div>
     </section>`
   };
@@ -4937,7 +4947,7 @@ function ficheSuiviSheets(lvl) {
   </div></div>`;
   return recto + verso;
 }
-A.elFiche = () => { const lvl = elLevel(); printPreview(ficheSuiviSheets(lvl), `Ma fiche de suivi · ${lvl} (recto-verso)`, `Demi-fond ${lvl} - Ma fiche de suivi`); };
+A.elFiche = () => { const lvl = elLevel(); const sx = estState(lvl).sex; printPreview(demiA4([{ lvl, d: sx ? { sex: sx } : null }]), `Ma fiche de suivi · ${lvl} · 2 exemplaires par feuille A4, recto-verso bord long, à couper au milieu`, `Demi-fond ${lvl} - Ma fiche de suivi`); };
 /* =====================================================================
    FICHE ÉLÈVE DEMI-PAGE (A5 paysage, recto-verso) — V39, propositions
    Deux mises en page : 'A' (tout au recto, barèmes au verso) et 'B' (recto : échauffement,
@@ -4975,12 +4985,14 @@ function dmWarm(d, n) {
       <tr><th class="dm-rh">Minutes à courir</th>${Array.from({ length: n }, (_, i) => `<td>${dmV(w[i]?.min)}</td>`).join('')}</tr>
       <tr><th class="dm-rh">Nombre de fois où j'ai marché</th>${Array.from({ length: n }, (_, i) => `<td>${dmV(w[i]?.walks)}</td>`).join('')}</tr></tbody></table></section>`;
 }
-function dmTours(d, n) {
+function dmTours(d, n, proj = true) {
   const t = d?.tours || [];
   const circ = (l) => `<span class="dm-c${+l === 4 ? ' on' : ''}">4</span><span class="dm-c${+l === 5 ? ' on' : ''}">5</span>`;
-  return `<section class="dm-sec dm-tr"><h3><span class="dm-ic">⏱️</span> 4 ou 5 tours</h3>
-    <table class="dm-t"><thead><tr><th class="dm-n">N°</th><th>J'entoure</th><th>Mon temps</th></tr></thead><tbody>
-      ${Array.from({ length: n }, (_, i) => `<tr><td class="dm-n">${i + 1}</td><td class="dm-cc">${circ(t[i]?.l)} <span class="dm-u">tours</span></td><td>${t[i]?.t != null ? fmtT(t[i].t) : ''}</td></tr>`).join('')}</tbody></table></section>`;
+  const pj = proj ? '<th colspan="3" class="dm-pjh">🎯 Mon projet pour la prochaine course</th>' : '';
+  return `<section class="dm-sec dm-tr${proj ? ' dm-trp' : ''}"><h3><span class="dm-ic">⏱️</span> 4 ou 5 tours</h3>
+    <table class="dm-t"><thead><tr><th class="dm-n" rowspan="${proj ? 2 : 1}">N°</th><th rowspan="${proj ? 2 : 1}" class="dm-ce">J'entoure</th><th rowspan="${proj ? 2 : 1}" class="dm-mt">Mon temps</th>${pj}</tr>
+      ${proj ? '<tr><th class="dm-pjc">Note visée</th><th class="dm-pjc">Temps à faire</th><th class="dm-pjc">Temps au tour</th></tr>' : ''}</thead><tbody>
+      ${Array.from({ length: n }, (_, i) => `<tr><td class="dm-n">${i + 1}</td><td class="dm-cc">${circ(t[i]?.l)} <span class="dm-u">tours</span></td><td>${t[i]?.t != null ? fmtT(t[i].t) : ''}</td>${proj ? '<td class="dm-pjc"><span class="dm-u dm-r">/20</span></td><td class="dm-pjc"></td><td class="dm-pjc"></td>' : ''}</tr>`).join('')}</tbody></table></section>`;
 }
 function dmC3(d, n, cols) {
   const c = d?.c3 || [];
@@ -5000,7 +5012,7 @@ const dmProj = () => `<section class="dm-sec dm-tr dm-pj"><h3><span class="dm-ic
 function dmHead(lvl, d, side) {
   return `<div class="dm-h"><b>Demi-fond · ${esc(lvl)}${EVAL(lvl).coll ? ' · Projet Beaugrand' : ''}</b><span>Prénom : <i class="dm-line">${dmV(d?.name)}</i> Classe : <i class="dm-line sm">${dmV(d?.cls)}</i></span><span class="dm-side">${side}</span></div>`;
 }
-function demiSheets(lvl, variant = 'A', d = null) {
+function demiSides(lvl, variant = 'A', d = null) {
   const E = EVAL(lvl); const is3 = !!E.coll; const sx = d?.sex || null;
   const rules = `<div class="dm-rules"><h4>Échauffement</h4><p>Note du jour : marché <b>0 fois</b> = 20 · <b>1 fois</b> = 15 · <b>2</b> = 10 · <b>3</b> = 5 · <b>4</b> = 2,5</p>
     <h4>Fractionné</h4><p>À l'heure = à moins de 10 s de l'heure prévue. Toujours (ou presque) à l'heure = 2/2.</p>
@@ -5009,14 +5021,55 @@ function demiSheets(lvl, variant = 'A', d = null) {
   const bar = `<div class="dm-bars">${dmBareme(lvl, 4, sx)}${dmBareme(lvl, 5, sx)}<div class="dm-col3">${is3 ? dmColl() : ''}${rules}</div></div>`;
   let recto, verso;
   if (variant === 'B') {
-    recto = `${dmHead(lvl, d, 'Recto')}${dmWarm(d, 10)}<div class="dm-row">${dmTours(d, is3 ? 5 : 6)}${is3 ? dmC3(d, 4, 6) : dmProj()}</div>${is3 ? dmProj() : ''}`;
+    recto = `${dmHead(lvl, d, 'Recto')}${dmWarm(d, 10)}<div class="dm-row">${dmTours(d, is3 ? 5 : 6, false)}${is3 ? dmC3(d, 4, 6) : dmProj()}</div>${is3 ? dmProj() : ''}`;
     verso = `${dmHead(lvl, d, 'Verso')}${dmFrac(d, 3)}<div class="dm-bars">${dmBaremeBoth(lvl, sx)}<div class="dm-col3">${is3 ? dmColl() : ''}${rules}</div></div>`;
   } else {
-    recto = `${dmHead(lvl, d, 'Recto')}${dmWarm(d, 10)}<div class="dm-row">${dmTours(d, 5)}${is3 ? dmC3(d, 4, 5) : dmProj()}</div>${dmFrac(d, 4)}`;
+    recto = is3 ? `${dmHead(lvl, d, 'Recto')}${dmWarm(d, 10)}${dmTours(d, 4)}${dmC3(d, 3, 5)}${dmFrac(d, 3)}`
+      : `${dmHead(lvl, d, 'Recto')}${dmWarm(d, 10)}${dmTours(d, 5)}${dmFrac(d, 4)}`;
     verso = `${dmHead(lvl, d, 'Verso')}<h3 class="dm-bh">Mes barèmes ${lvl}${sx ? ` · ${sx === 'F' ? 'fille' : 'garçon'}` : ''}</h3>${bar}`;
   }
-  return `<div class="sheet dm${variant === 'B' ? ' dm-big' : ''}"><div class="dm-p">${recto}</div></div><div class="sheet dm"><div class="dm-p">${verso}</div></div>`;
+  const cls = `dm${variant === 'B' ? ' dm-big' : ''}${is3 ? ' dm-3' : ''}`;
+  return { recto, verso, cls };
 }
+/** Une fiche seule, deux demi-pages A5 (aperçu / tests) */
+function demiSheets(lvl, variant = 'A', d = null) {
+  const f = demiSides(lvl, variant, d);
+  return `<div class="sheet ${f.cls}"><div class="dm-p">${f.recto}</div></div><div class="sheet ${f.cls}"><div class="dm-p">${f.verso}</div></div>`;
+}
+/** Impression sur A4 portrait : deux demi-fiches A5 paysage par feuille (trait de coupe au milieu).
+    Page 1 = rectos, page 2 = versos, dans le même ordre : en recto-verso « bord long », chaque verso tombe derrière son recto.
+    items = [{ lvl, d }] ; un seul élément = la même fiche en deux exemplaires. */
+function demiA4(items, variant = 'A') {
+  const list = items.length === 1 ? [items[0], items[0]] : items; let out = '';
+  for (let i = 0; i < list.length; i += 2) {
+    const pair = [list[i], list[i + 1]].map(x => x ? demiSides(x.lvl, variant, x.d) : null);
+    for (const side of ['recto', 'verso']) out += `<div class="sheet dm4">${pair.map((f, k) => f ? `<div class="dmh ${f.cls}${k ? '' : ' dm-cut'}"><div class="dm-p">${f[side]}</div></div>` : '<div class="dmh"></div>').join('')}</div>`;
+  }
+  return out;
+}
+/* ---------- V40 : données déjà connues de l'enseignant pour préremplir la fiche ---------- */
+const DM_PCAT = { tropAvance: 'TA', avance: 'A', heure: 'H', retard: 'R', tresRetard: 'TR' };
+function dmData(cid, sid) {
+  const C = CL(cid); const s = C.students?.[sid]; const sm = stuMap(cid);
+  const warm = warmList(cid).map(({ k, w }) => ({ w, r: warmRes(cid, k, sid) })).filter(x => x.r && warmEnded(x.w))
+    .map(({ w, r }) => ({ min: Math.round((r.dur || w.dur) / 60), walks: r.asth === 'stops' ? '' : r.stopsAll }));
+  const tours = toursOf(cid, sid).map(p => ({ l: p.laps, t: p.res.finished && !p.res.abandon ? p.res.time : null }));
+  const c3 = perfsOf(cid, sid).filter(p => p.race.type === 'collectif' && !p.solo).sort((a, b) => (a.race.startedAt || 0) - (b.race.startedAt || 0))
+    .map(p => ({ names: unitMembers(p.unit).map(id => sm[id]?.first || '').filter(Boolean), t: p.res.finished && !p.res.abandon ? p.res.time : null }));
+  const frac = [];
+  for (const fs of fracList(cid)) for (const gid of Object.keys(fs.groups)) {
+    const st = fracGroupState(cid, fs, gid); const mine = st.checks.filter(c => c.sid === sid && c.cat); if (!mine.length) continue;
+    const by = {}; for (const c of mine) by[c.cat] = (by[c.cat] || 0) + 1;
+    const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0][0]; const g = st.g;
+    frac.push({ reps: g.reps, dist: g.dist, t: Math.round(repSec(g)), rest: g.rest, pct: (by.heure || 0) / mine.length * 100, cat: DM_PCAT[top] });
+  }
+  return { name: s ? sname(s) : '', cls: C.info?.name || '', sex: s?.sex, warm, tours, c3, frac };
+}
+A.printDemi = (d) => {
+  const cid = S.cid; const lvl = CL(cid).info.level; const list = d.sid === 'all' ? studentsOf(cid) : [stuMap(cid)[d.sid]];
+  const items = list.map(s => ({ lvl, d: dmData(cid, s.id) })); if (items.length === 1) items.push({ lvl, d: { cls: CL(cid).info.name } });
+  printPreview(demiA4(items), 'Fiches de suivi préremplies · 2 demi-pages paysage par feuille A4, recto-verso bord long', `Demi-fond ${CL(cid).info.name} - Fiches de suivi`);
+};
 /* =====================================================================
    SYNCHRONISATION FIREBASE (Realtime Database)
    - Aucun compte : connexion anonyme automatique de Firebase.
