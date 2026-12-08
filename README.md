@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 38 · 08/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 39 · 08/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -381,7 +381,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 38 (espace élèves en grandes cases-boutons, échauffement par leçons et arrêts, fractionné par profil de ponctualité + animation, fiche de suivi PDF ; récupération en secondes au fractionné ; modèles de groupe ; relais à distance réglable pour tous les niveaux, dans les statistiques).
+- Version actuelle : 39 (espace élèves allégé : échauffement, 4/5 tours (note + palier suivant), fractionné et aménagement sans texte d'explication ; fractionné : nouveau profil « Constamment très en retard ou très en avance » = 0/2 ; animation du fractionné sur un terrain coupé en 4 : départ à la tablette, cages de foot = 100 m et 300 m, en face = 200 m, distances de 100 à 800 m ; fiche élève demi-page en cours de validation, propositions dans `propositions/`).
+- V38 (espace élèves en grandes cases-boutons, échauffement par leçons et arrêts, fractionné par profil de ponctualité + animation, fiche de suivi PDF ; récupération en secondes au fractionné ; modèles de groupe ; relais à distance réglable pour tous les niveaux, dans les statistiques).
 - V37 (bouton « Comprendre mon évaluation en vidéo » dans l'espace élèves, une vidéo par niveau dans `videos/` ; vidéo 5e créée).
 - V36 (onglet Évaluation : « Tous sauf les 2 moins bons » pour les échauffements, et « Sans la moins bonne / sans les 2 moins bonnes séances » pour le fractionné, aussi dans les modalités).
 - V35 (ordre des situations imposé dans la leçon ; absents et inaptes retirés automatiquement du 4/5 tours pas encore parti, des relais au départ et des groupes de fractionné).

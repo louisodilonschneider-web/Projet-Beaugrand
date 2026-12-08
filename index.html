@@ -544,6 +544,70 @@ label.est-cb > input{margin-top:3px;flex:none}
 .sheet.fs .fs-q{table-layout:fixed}
 .sheet.fs .fs-t th{white-space:normal}
 .sheet.fs .fs-t td{height:8.2mm}
+.fa-goal rect{fill:#fff;stroke:var(--ink);stroke-width:1.2}
+/* ---------- V39 : fiche élève demi-page (A5 paysage) ---------- */
+.sheet.dm{width:210mm;height:148.5mm;overflow:hidden;font-size:9pt;line-height:1.25}
+.dm-p{padding:5mm 6mm;height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:2.2mm}
+.dm-h{display:flex;align-items:baseline;gap:4mm;border-bottom:.6mm solid #000;padding-bottom:1.2mm}
+.dm-h b{font-size:11pt;white-space:nowrap}
+.dm-h > span{flex:1;font-size:9.5pt}
+.dm-h .dm-side{flex:none;font-size:8pt;color:#555;text-transform:uppercase;letter-spacing:.05em}
+.dm-line{display:inline-block;min-width:48mm;border-bottom:.3mm dotted #000;font-style:normal;font-weight:700;padding:0 1mm}
+.dm-line.sm{min-width:16mm}
+.dm-sec{display:flex;flex-direction:column;gap:1mm;min-width:0}
+.dm-sec h3{font-size:10pt;line-height:1.2;margin:0;padding:.6mm 2mm;border-left:2.2mm solid #D9A400;background:#FBF5E2}
+.dm-tr h3{border-color:#2E8B3A;background:#EAF4EC}.dm-fr h3{border-color:#A0457E;background:#F6ECF3}.dm-c3 h3{border-color:#1D5FBF;background:#EAF1F9}
+.dm-ic{font-size:9pt}
+.sheet .dm-t{width:100%;border-collapse:collapse;table-layout:fixed}
+.sheet .dm-t th{font-size:7.5pt;line-height:1.1;padding:1px 2px;background:#f1f1f1;text-align:center;white-space:normal}
+.sheet .dm-t td{height:7mm;padding:0 2px;text-align:center;font-size:10pt;font-weight:700;border:.3mm solid #555}
+.sheet .dm-t th.dm-rh{text-align:left;width:34mm;font-size:8pt}
+.sheet .dm-t .dm-n{width:7mm;font-weight:400;color:#555}
+.dm-wt td{height:8mm}
+.dm-row{display:flex;gap:4mm}
+.dm-row > .dm-tr{flex:0 0 62mm}
+.dm-row > .dm-c3{flex:1}
+.sheet .dm-t td.dm-cc{font-weight:400}
+.dm-c{display:inline-flex;width:6.5mm;height:6.5mm;align-items:center;justify-content:center;font-size:11pt;font-weight:800;margin:0 1mm;border-radius:50%}
+.dm-c.on{border:.5mm solid #000}
+.dm-u{font-size:7.5pt;color:#555}
+.sheet .dm-t td.dm-pn{font-size:8.5pt}
+.sheet .dm-t .dm-tt{width:18mm}
+.sheet .dm-t .dm-or{width:84mm}
+.sheet .dm-t td.dm-or{font-weight:400;font-size:7.5pt;line-height:1;white-space:nowrap}
+.dm-w5{display:inline-block;padding:1mm 1mm;margin:0 .3mm;border-radius:3mm}
+.dm-w5.on{border:.4mm solid #000;font-weight:800}
+.dm-s{font-size:7pt;color:#555;font-weight:400}
+.dm-bh{font-size:10pt;margin:0}
+.dm-bars{display:flex;gap:3mm;align-items:flex-start;flex:1;min-height:0}
+.dm-bars > *{flex:1}
+.sheet .dm-bt{width:100%;border-collapse:collapse}
+.sheet .dm-bt th,.sheet .dm-bt td{font-size:7.5pt;line-height:1.05;padding:.35mm 1.2mm;text-align:center;border:.25mm solid #888;font-variant-numeric:tabular-nums}
+.sheet .dm-bt th{background:#eee}
+.sheet .dm-bt .dm-dim{color:#999}
+.sheet.dm th{text-transform:none;letter-spacing:0}
+.dm-rules{border:.3mm solid #888;border-radius:1.5mm;padding:1.5mm 2mm;margin-top:2mm;display:flex;flex-direction:column;gap:.6mm}
+.dm-rules h4{font-size:8pt;margin:0}
+.dm-rules p{font-size:7.5pt;line-height:1.2;margin:0}
+.dm-rules .dm-note{font-size:9pt;margin-top:1mm}
+.dm-col3{display:flex;flex-direction:column}
+.dm-pj p{font-size:10pt;margin:2mm 0 0 1mm}
+.dm-row > .dm-pj{flex:1}
+.dm-wt td{height:9mm}
+.dm-tr .dm-t td,.dm-c3 .dm-t td{height:7.4mm}
+.dm-fr .dm-t td{height:7.4mm}
+.dm-bars > .dm-bb{flex:2}
+.sheet .dm-bb td,.sheet .dm-bb th{padding:.15mm 1mm;font-size:7pt;line-height:1}
+.dm-w5{border:.4mm solid transparent}
+.dm-w5.on{border-color:#000}
+.dm-big .dm-wt td{height:12mm}
+.dm-big .dm-tr .dm-t td,.dm-big .dm-c3 .dm-t td{height:11mm}
+.dm-big .dm-sec h3{font-size:11pt}
+.dm-big .dm-p{gap:4mm}
+.dm-w5{padding:.8mm .7mm;margin:0}
+.sheet .dm-t .dm-or{width:88mm}
+.dm-big .dm-pj p{margin-top:1.5mm}
+.dm-big .dm-tr .dm-t td,.dm-big .dm-c3 .dm-t td{height:10mm}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -4284,15 +4348,8 @@ const estProjOn = (lvl, est) => est.projOn != null ? !!est.projOn : !!levelEvalC
 const svg1 = (x) => x.replace('<svg', '<svg style="width:1em;height:1em;vertical-align:-.12em"');
 function amSection(est, E) {
   const a = { on: false, asthma: false, ...(est.am || {}) };
-  return `<h3 class="est-h">${svg1(HX_SVG)} Aménagement pour raison(s) médicale(s)</h3>
-      <label class="row small est-cb"><input type="checkbox" data-est="am.on" id="est-am-on" ${a.on ? 'checked' : ''}> ${svg1(HX_SVG)} J'ai un aménagement pour raison(s) médicale(s), décidé avec mon professeur (blessure, suivi médical…)</label>
-      <label class="row small est-cb"><input type="checkbox" data-est="am.asthma" id="est-am-asthma" ${a.asthma ? 'checked' : ''}> ${svg1(HX_RED)} J'ai de l'asthme (signalé à mon professeur)</label>
-      ${a.on || a.asthma ? `<ul class="small am-list">
-        ${a.on ? `<li><b>Échauffement</b> : même durée que la classe ; tu peux marcher dans la zone de marche convenue sans que ça compte comme un arrêt.</li>` : ''}
-        ${a.asthma ? `<li><b>Échauffement (asthme)</b> : selon ton état, ton professeur peut autoriser tes arrêts ou réduire ton temps d'effort. Il le décide à chaque échauffement. Dans l'estimation, écris la durée retenue.</li>` : ''}
-        <li><b>4 ou 5 tours</b> : ta note = la moitié de ta note au barème + ton projet sur 10. Tu perds ½ point toutes les ${AM_GAP} s d'écart entre ton temps et ton <b>temps prévu</b> (en avance ou en retard) : écris ton temps prévu pour chaque course.</li>
-        ${E.coll && a.on ? `<li><b>3000 m</b> : à chaque relais, tu cours 80 % de la distance puis tu marches les 20 % restants (ex. 100 m → 80 m en courant + 20 m en marchant).</li>` : ''}
-      </ul>` : ''}`;
+  return `<label class="row small est-cb"><input type="checkbox" data-est="am.on" id="est-am-on" ${a.on ? 'checked' : ''}> ${svg1(HX_SVG)} J'ai un aménagement pour raison(s) médicale(s), décidé avec mon professeur</label>
+      <label class="row small est-cb"><input type="checkbox" data-est="am.asthma" id="est-am-asthma" ${a.asthma ? 'checked' : ''}> ${svg1(HX_RED)} J'ai de l'asthme (signalé à mon professeur)</label>`;
 }
 /* =====================================================================
    ESTIMATION DE LA NOTE (V38) : grandes cases-boutons, une par partie de l'évaluation
@@ -4321,7 +4378,8 @@ const FQ = [
   ['q', 'À l\'heure, quelques fois en retard ou en avance', '1 ou 2 passages sur 10 entre 10 et 20 s d\'écart', [8, 2, 0], 'p-avance'],
   ['i', 'Irrégulièrement à l\'heure', 'souvent en retard ou en avance de 10 à 20 s', [5, 5, 0], 'p-retard'],
   ['r', 'Quelques fois très en retard ou très en avance', '2 ou 3 passages sur 10 à plus de 20 s d\'écart', [5, 2, 3], 'p-tresRetard'],
-  ['z', 'Souvent très en retard ou très en avance', 'la moitié des passages ou plus à plus de 20 s d\'écart', [2, 2, 6], 'p-tropAvance'],
+  ['z', 'Souvent très en retard ou très en avance', 'la moitié des passages ou plus à plus de 20 s d\'écart', [2, 2, 6], 'p-tresRetard'],
+  ['c', 'Constamment très en retard ou très en avance', 'à chaque passage, plus de 20 s d\'écart', [0, 0, 10], 'p-tropAvance'],
 ];
 const fqOf = (k) => FQ.find(f => f[0] === k);
 function fracEst(est) {
@@ -4361,11 +4419,8 @@ function estCompute(lvl, est) {
 function toursRowOut(x, lvl) {
   if (!x) return '–';
   if (!x.g) return '<span class="muted">Choisis fille ou garçon</span>';
-  const proj = x.g.proj != null && lvl === '6e' ? ` <span class="small muted">(${frN(x.g.proj)} sur 5 tours)</span>` : '';
-  const nx = x.nx && x.nx.g > x.g.note ? `<span class="small muted">Palier suivant : moins de <b>${fmtT(x.nx.t)}</b> (${fmtT(x.nx.t / x.l)} au tour) pour <b>${frN(x.nx.g)}</b>.</span>` : '';
-  const sw = x.l === 4 && (x.g.perf ?? x.g.proj ?? x.g.note) >= SWITCH5_NOTE ? `<span class="small muted">${SWITCH5_NOTE}/20 atteint au 4 tours : passe au 5 tours !</span>` : '';
-  const amT = x.g.am || x.g.pj ? `<span class="small muted">${x.g.noProj ? 'Écris ton temps prévu : sans lui, seule la note du barème compte.' : x.g.pj ? `Barème ${frN(x.g.perf)}/20 × 0,8 + projet ${frN(x.g.projPts)}/${PROJ_STD} (écart ${x.g.gap >= 0 ? '+' : '−'}${Math.round(Math.abs(x.g.gap))} s)` : `Aménagé : ${frN(x.g.perf)}/20 ÷ 2 + projet ${frN(x.g.projPts)}/10 (écart ${x.g.gap >= 0 ? '+' : '−'}${Math.round(Math.abs(x.g.gap))} s)`}</span>` : '';
-  return `<b>${x.g.am || x.g.pj ? fr2(x.g.note) : frN(x.g.note)}/20</b>${proj}${amT ? '<br>' + amT : ''}${nx ? '<br>' + nx : ''}${sw ? '<br>' + sw : ''}`;
+  const nx = x.nx && x.nx.g > (x.g.perf ?? x.g.note) ? `<span class="small muted">Palier suivant : <b>${frN(x.nx.g)}</b> en moins de <b>${fmtT(x.nx.t)}</b></span>` : '';
+  return `<b>${x.g.am || x.g.pj ? fr2(x.g.note) : frN(x.g.note)}/20</b>${nx ? '<br>' + nx : ''}`;
 }
 /* ---------- Les 4 cases : titre, résumé, points ---------- */
 const EL_PARTS = (E) => [['warm', 'Échauffement', '🔥', 'gA'], ['tours', '4 ou 5 tours', '⏱️', 'gC'], ['frac', 'Fractionné · ponctualité', '🎯', 'gD'], ...(E.coll ? [['c3', 'Projet Beaugrand · 3000 m collectif', '🏃‍♀️', 'gB']] : [])];
@@ -4395,40 +4450,25 @@ const elInp = (path, val, ph, type = 'text', extra = '') => `<input id="est-${pa
 const WARM_RULE = `<div class="el-rule"><span><b>0 arrêt</b> 20/20</span><span><b>1 arrêt</b> 15/20</span><span><b>2 arrêts</b> 10/20</span><span><b>3 arrêts</b> 5/20</span><span><b>4 arrêts</b> 2,5/20</span><span>… divisé par 2 à chaque arrêt de plus</span></div>`;
 function warmDetHtml(est, r) {
   const wz = r.wz; if (!wz) return '';
-  return `<p class="small"><b>Si tu t'en souviens</b>, précise le nombre d'arrêts à chaque leçon (laisse vide sinon) :</p>
+  return `<p class="small muted">Arrêts à chaque leçon (si tu t'en souviens)</p>
     <div class="el-det">${wz.lessons.map((L, i) => `<label class="f el-dl"><span>Leçon ${i + 1}</span>${elInp(`wz.det.${i}`, est.wz?.det?.[i], L.given ? '' : String(L.k), 'number')}<span class="el-dn" id="el-wn-${i}">${warmLessonOut(L)}</span></label>`).join('')}</div>`;
 }
 const warmLessonOut = (L) => `<b>${fr2(L.note)}</b>/20${L.given ? '' : ' <span class="muted">estimé</span>'}`;
-function warmMsg(r) {
-  const wz = r.wz; if (!wz) return '<span class="muted">Indique le nombre de leçons effectuées.</span>';
-  const msgs = [];
-  if (wz.free && !wz.over && wz.tot - wz.sumK > 0) msgs.push(`Sans détail, on compte <b>un seul arrêt par leçon, à la moitié du temps</b>, avec le coup de pouce : 15/20 pour chaque leçon avec un arrêt.`);
-  if (wz.over) msgs.push(`Tu as plus d'arrêts que de leçons : les arrêts sont répartis entre les leçons <b>sans le coup de pouce</b> (1 arrêt = 10/20). Précise tes leçons si tu t'en souviens.`);
-  if (wz.lost) msgs.push(`Ton détail compte ${wz.sumK} arrêt${wz.sumK > 1 ? 's' : ''}, mais tu en as indiqué ${wz.tot} au total : vérifie ton détail.`);
-  if (wz.more) msgs.push(`Ton détail compte ${wz.sumK} arrêts, plus que les ${wz.tot} indiqués : c'est le détail qui compte.`);
-  return msgs.join('<br>');
-}
 function warmPanel(lvl, est, r) {
-  const a = estAm(est);
-  return `<p class="small">Chaque leçon a une note d'échauffement. On compte que tu t'es arrêté·e <b>à la moitié du temps</b> : un arrêt vaut 15/20 (la moitié des points, plus le coup de pouce), deux arrêts 10/20, puis la note est divisée par 2 à chaque arrêt de plus dans la même leçon.</p>
-    ${WARM_RULE}
+  return `${WARM_RULE}
     <div class="est-prep">
       <label class="f"><span>Leçons effectuées</span>${elInp('wz.n', est.wz?.n, 'ex. 4', 'number', `max="${WZ_MAX}"`)}</label>
-      <label class="f"><span>Arrêts au total depuis le début</span>${elInp('wz.s', est.wz?.s, '0', 'number')}</label>
+      <label class="f"><span>Arrêts au total</span>${elInp('wz.s', est.wz?.s, '0', 'number')}</label>
     </div>
-    <div id="el-wdet" data-n="${r.wz?.n || 0}">${warmDetHtml(est, r)}</div>
-    <p class="small" id="el-wmsg">${warmMsg(r)}</p>
-    ${a ? `<p class="small muted">${a.on ? 'Avec ton aménagement, marcher dans la zone convenue ne compte pas comme un arrêt. ' : ''}${a.asthma ? 'Asthme : si ton professeur a autorisé tes arrêts, ne les compte pas.' : ''}</p>` : ''}
-    <p class="small muted">Ta note d'échauffement = ${MOD_TXT.warm[r.cfg.warmMode] || MOD_TXT.warm.all}, ramenée sur ${r.E.warm} points.</p>`;
+    <div id="el-wdet" data-n="${r.wz?.n || 0}">${warmDetHtml(est, r)}</div>`;
 }
 
 /* ---------- 4 ou 5 tours (avec le projet de course) ---------- */
 function toursPanel(lvl, est, r) {
   const goalNotes = [...new Set([...(BAREME[lvl]?.[+est.goalL || 5]?.F || []), ...(BAREME[lvl]?.[+est.goalL || 5]?.G || [])].map(x => x[1]).filter(g => (+est.goalL === 4 ? g <= 13 : true)))].sort((a, b) => b - a);
   const pj = estAm(est) || estProjOn(lvl, est);
-  return `<p class="small">Pour chaque course : le <b>nombre de tours</b> (4 tours = 1600 m, 5 tours = 2000 m) et <b>ton temps</b>, comme 8'30. Les 4 et 5 tours comptent ensemble ; au 4 tours la note est plafonnée à 13/20 : dès ${SWITCH5_NOTE}/20, passe au 5 tours.</p>
-    <div class="f"><span>Ma note de 4 ou 5 tours, c'est…</span>${seg(estToursMode(lvl, est), TOURS_MODES, 'estToursMode')}</div>
-    ${estAm(est) ? '' : `<label class="row small est-cb"><input type="checkbox" data-est="projOn" id="est-projon" ${estProjOn(lvl, est) ? 'checked' : ''}><span>Mon professeur compte la <b>note de projet</b> : 2 points sur 10 pour le respect de mon temps prévu (½ point de moins toutes les ${AM_GAP} s d'écart)</span></label>`}
+  return `<div class="f"><span>Ma note de 4 ou 5 tours, c'est…</span>${seg(estToursMode(lvl, est), TOURS_MODES, 'estToursMode')}</div>
+    ${estAm(est) ? '' : `<label class="row small est-cb"><input type="checkbox" data-est="projOn" id="est-projon" ${estProjOn(lvl, est) ? 'checked' : ''}><span>Mon professeur compte la <b>note de projet</b> (temps prévu)</span></label>`}
     <div class="est-rows">${est.tours.map((t, i) => `<div class="est-row${pj ? ' pj' : ''}">
       <span class="est-n">${i + 1}</span>
       <label class="f"><span>Tours</span><select id="est-tours-${i}-l" data-est="tours.${i}.l"><option value="4" ${+t.l === 4 ? 'selected' : ''}>4 tours</option><option value="5" ${+t.l !== 4 ? 'selected' : ''}>5 tours</option></select></label>
@@ -4449,7 +4489,7 @@ function toursPanel(lvl, est, r) {
 function fracPanel(lvl, est, r) {
   const fe = r.fe; const E = r.E;
   const opt = (f) => { const ps = ponctScore(...f[3]); const on = est.fqMode !== 'count' && est.fq === f[0]; return `<button class="el-fq ${f[4]}${on ? ' on' : ''}" data-a="estFq" data-val="${f[0]}" aria-pressed="${on}"><span class="el-fq-t">${f[1]}</span><span class="el-fq-s">${f[2]}</span><span class="el-fq-p"><b>${fr2(ps.score * E.ponct)}</b> / ${E.ponct}</span></button>`; };
-  return `<p class="small">Au fractionné, ton groupe doit passer devant la tablette <b>à l'heure prévue</b> (à 10 s près). Choisis ce qui te ressemble le plus sur l'ensemble de tes séances :</p>
+  return `<p class="small">Sur l'ensemble de tes séances, tu es…</p>
     <div class="el-fqs">${FQ.map(opt).join('')}</div>
     <details ${est.fqMode === 'count' ? 'open' : ''}><summary class="small">Je préfère compter mes passages</summary>
       <label class="row small est-cb"><input type="checkbox" id="est-fqcount" data-est="fqMode" ${est.fqMode === 'count' ? 'checked' : ''}><span>Utiliser mes comptes plutôt que le choix ci-dessus</span></label>
@@ -4458,7 +4498,6 @@ function fracPanel(lvl, est, r) {
         <label class="f"><span>10 à 20 s d'écart</span>${elInp('pc.m', est.pc.m, '0', 'number')}</label>
         <label class="f"><span>Plus de 20 s</span>${elInp('pc.z', est.pc.z, '0', 'number')}</label>
       </div></details>
-    <p class="small muted">Marge d'adaptation : aucun passage à plus de 20 s et au plus ${settings().ponctMargin} % de passages entre 10 et 20 s = tous les points.${E.ponctBonus ? ' En 3e, c\'est un bonus ajouté si ton professeur le décide.' : ''}</p>
     ${frAnimSection(est)}`;
 }
 /* Animation : un fractionné, temps accéléré (on ne fait pas attendre 1 min ni 30 s) */
@@ -4474,11 +4513,11 @@ function faPlan(fa) {
 function frAnimSection(est) {
   const fa = faOf(est); const p = faPlan(fa);
   return `<h3 class="est-h">C'est quoi, un fractionné ?</h3>
-    <p class="small">On court une distance en un <b>temps fixé</b>, on récupère, puis on recommence. Programme de base : <b>8 répétitions de 200 m en 1 min, avec 30 s de récupération</b>. Change les réglages et regarde l'animation : le temps défile en accéléré.</p>
+    <p class="small">On court une distance en un <b>temps fixé</b>, on récupère, puis on recommence. Exemple : <b>8 × 200 m en 1 min, 30 s de récup</b>. Le terrain est coupé en 4 : <b>100 m</b> = jusqu'aux cages de foot, <b>200 m</b> = en face, <b>300 m</b> = les autres cages, <b>400 m</b> = un tour.</p>
     <div class="c3-wrap"><div class="c3-l">
       <div class="est-prep">
         <label class="f"><span>Répétitions</span>${elInp('fa.reps', fa.reps, '8', 'number', 'max="30"')}</label>
-        <label class="f"><span>Distance (m)</span><select id="est-fa-dist" data-est="fa.dist">${[100, 150, 200, 250, 300, 400, 500, 600, 800, 1000].map(d => `<option value="${d}" ${+fa.dist === d ? 'selected' : ''}>${d} m</option>`).join('')}</select></label>
+        <label class="f"><span>Distance (m)</span><select id="est-fa-dist" data-est="fa.dist">${[100, 200, 300, 400, 500, 600, 700, 800].map(d => `<option value="${d}" ${+fa.dist === d ? 'selected' : ''}>${d} m</option>`).join('')}</select></label>
         <div class="f"><span>Je règle</span>${seg(fa.mode === 'speed' ? 'speed' : 'time', [['time', 'le temps'], ['speed', 'la vitesse']], 'faMode')}</div>
         ${fa.mode === 'speed' ? `<label class="f"><span>Vitesse (km/h)</span>${elInp('fa.v', fa.v, '12', 'text', 'inputmode="decimal"')}</label>` : `<label class="f"><span>Temps par répétition</span>${elInp('fa.t', fa.t, '1\'00')}</label>`}
         <label class="f"><span>Récupération</span>${elInp('fa.rest', fa.rest, '30 ou 1\'30')}</label>
@@ -4499,8 +4538,10 @@ function faOut(p) {
 }
 function faSvg() {
   return `<svg class="c3-svg" viewBox="0 0 300 170" role="img" aria-label="Schéma animé d'un fractionné">
-    <path id="fa-track" d="${C3_PATH}" fill="none" stroke="var(--line)" stroke-width="14"/>
-    <path d="${C3_PATH}" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="3 4"/>
+    <path id="fa-track" d="${FA_PATH}" fill="none" stroke="var(--line)" stroke-width="14"/>
+    <path d="${FA_PATH}" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="3 4"/>
+    <g class="fa-goal"><rect x="286" y="76" width="6" height="18" rx="1"/><rect x="8" y="76" width="6" height="18" rx="1"/></g>
+    <g id="fa-land"></g>
     <path id="fa-done" d="" fill="none" stroke="var(--brand)" stroke-width="5" stroke-linecap="round" opacity=".55"/>
     <g id="fa-marks"></g><g id="fa-run"></g>
     <text x="150" y="70" text-anchor="middle" class="c3-t2" id="fa-rep">Répétition 1/8</text>
@@ -4508,6 +4549,8 @@ function faSvg() {
     <text x="150" y="106" text-anchor="middle" class="c3-t2" id="fa-phase">Prêt</text>
   </svg>`;
 }
+/* Piste coupée en 4 (V39) : départ au milieu d'une ligne droite (tablette), cages de foot = 100 m et 300 m, en face = 200 m */
+const FA_PATH = 'M150 145 L219 145 A60 60 0 0 0 219 25 L82 25 A60 60 0 0 0 82 145 L150 145';
 const FA = { raf: 0, run: false, s: 0, speed: 15, last: 0 };
 const faT = (v) => fmtT(v, Math.abs(v - Math.round(v)) > 0.05);
 /** État à la seconde s de la séance : répétition, phase (course / récup), position sur la piste */
@@ -4523,8 +4566,10 @@ function faDraw() {
   const L = path.getTotalLength(); const pt = (m) => path.getPointAtLength(((m % 400 + 400) % 400) / 400 * L);
   const start = st.i * p.dist; const end = start + p.dist;
   const a = pt(start), b = pt(end), q = pt(st.m), tb = pt(0);
-  document.getElementById('fa-marks').innerHTML = `<rect x="${tb.x - 3}" y="${tb.y - 13}" width="6" height="26" fill="var(--ink)"/><text x="${tb.x}" y="${tb.y + 24}" text-anchor="middle" class="c3-lab">Tablette</text>
-    <circle cx="${a.x}" cy="${a.y}" r="3.5" fill="#fff" stroke="var(--ink)" stroke-width="1.2"/><circle cx="${b.x}" cy="${b.y}" r="4" fill="var(--ink)"/><text x="${b.x}" y="${b.y + (b.y > 85 ? 22 : -12)}" text-anchor="middle" class="c3-lab">Arrivée de la répétition</text>`;
+  const land = document.getElementById('fa-land');
+  if (land && !land.innerHTML) land.innerHTML = [[100, 'Cages · 100 m', -40, 3], [200, '200 m (en face)', 0, -11], [300, 'Cages · 300 m', 40, 3]].map(([m, t, dx, dy]) => { const q = pt(m); return `<line x1="${q.x - (m === 200 ? 0 : 7)}" y1="${q.y - (m === 200 ? 7 : 0)}" x2="${q.x + (m === 200 ? 0 : 7)}" y2="${q.y + (m === 200 ? 7 : 0)}" stroke="var(--ink)" stroke-width="1.5"/><text x="${q.x + dx}" y="${q.y + dy}" text-anchor="middle" class="c3-lab">${t}</text>`; }).join('');
+  document.getElementById('fa-marks').innerHTML = `<rect x="${tb.x - 3}" y="${tb.y - 13}" width="6" height="26" fill="var(--ink)"/><text x="${tb.x}" y="${tb.y + 24}" text-anchor="middle" class="c3-lab">Départ · tablette</text>
+    <circle cx="${a.x}" cy="${a.y}" r="3.5" fill="#fff" stroke="var(--ink)" stroke-width="1.2"/><circle cx="${b.x}" cy="${b.y}" r="4" fill="var(--ink)"/><text x="${b.x + (b.x > 270 ? -26 : b.x < 30 ? 26 : 0)}" y="${b.y + (b.x > 270 || b.x < 30 ? 14 : b.y > 85 ? -12 : 16)}" text-anchor="middle" class="c3-lab" style="fill:var(--ink);font-weight:800">Arrivée</text>`;
   // portion courue pendant la répétition en cours
   const k = 24; let dd = ''; const from = start, to = st.m; if (to > from) for (let j = 0; j <= k; j++) { const r = pt(from + (to - from) * j / k); dd += (j ? 'L' : 'M') + r.x.toFixed(1) + ' ' + r.y.toFixed(1); }
   document.getElementById('fa-done').setAttribute('d', dd);
@@ -4630,7 +4675,6 @@ function estRefresh() {
   for (const [k] of EL_PARTS(r.E)) { const i = partInfo(k, lvl, est, r); const s = document.getElementById('el-sum-' + k); if (s) s.innerHTML = i.sum; const p = document.getElementById('el-pts-' + k); if (p) p.innerHTML = `${i.pts != null ? `<b>${fr2(i.pts)}</b>` : '<span class="muted">–</span>'} / ${i.max}`; }
   const wd = document.getElementById('el-wdet');
   if (wd) { if (+wd.dataset.n !== (r.wz?.n || 0)) { wd.dataset.n = r.wz?.n || 0; wd.innerHTML = warmDetHtml(est, r); } else r.wz?.lessons.forEach((L, i) => { const el = document.getElementById('el-wn-' + i); if (el) el.innerHTML = warmLessonOut(L); const inp = document.getElementById(`est-wz-det-${i}`); if (inp) inp.placeholder = L.given ? '' : String(L.k); }); }
-  const wm = document.getElementById('el-wmsg'); if (wm) wm.innerHTML = warmMsg(r);
   r.tours.forEach((x, i) => { const el = document.getElementById('est-to-' + i); if (el) el.innerHTML = toursRowOut(x, lvl); });
   const co = document.getElementById('est-co'); if (co) co.innerHTML = collOut(r);
   const g = document.getElementById('est-goal-out'); if (g) g.innerHTML = goalOut(lvl, est);
@@ -4894,6 +4938,85 @@ function ficheSuiviSheets(lvl) {
   return recto + verso;
 }
 A.elFiche = () => { const lvl = elLevel(); printPreview(ficheSuiviSheets(lvl), `Ma fiche de suivi · ${lvl} (recto-verso)`, `Demi-fond ${lvl} - Ma fiche de suivi`); };
+/* =====================================================================
+   FICHE ÉLÈVE DEMI-PAGE (A5 paysage, recto-verso) — V39, propositions
+   Deux mises en page : 'A' (tout au recto, barèmes au verso) et 'B' (recto : échauffement,
+   4/5 tours, 3000 m ; verso : fractionné et barèmes). d = données déjà connues (impression enseignant).
+   ===================================================================== */
+const DM_CATS = [['TA', 'très en avance'], ['A', 'en avance'], ['H', 'à l\'heure'], ['R', 'en retard'], ['TR', 'très en retard']];
+function dmBareme(lvl, laps, sx) {
+  const B = BAREME[lvl]?.[laps]; if (!B) return '';
+  const cap = laps === 4 ? 13 : 20; const by = { F: {}, G: {} };
+  for (const k of ['F', 'G']) for (const [t, g] of B[k]) if (g <= cap) by[k][g] = t;
+  const notes = [...new Set([...Object.keys(by.F), ...Object.keys(by.G)].map(Number))].sort((a, b) => b - a);
+  const c = (t) => t == null ? '<td>–</td>' : `<td>${fmtT(t)}</td>`;
+  const hl = (k) => sx && sx !== k ? ' class="dm-dim"' : '';
+  return `<table class="dm-bt"><thead><tr><th colspan="3">${laps} tours · ${laps * 400} m${laps === 4 ? ' (max 13)' : ''}</th></tr><tr><th>Note</th><th${hl('F')}>Filles</th><th${hl('G')}>Garçons</th></tr></thead><tbody>
+    ${notes.map(g => `<tr><td><b>${frN(g)}</b></td>${c(by.F[g])}${c(by.G[g])}</tr>`).join('')}</tbody></table>`;
+}
+/** 4 et 5 tours dans un seul tableau (mise en page B, plus compacte) */
+function dmBaremeBoth(lvl, sx) {
+  const by = {}; for (const laps of [4, 5]) { const B = BAREME[lvl]?.[laps]; if (!B) continue; const cap = laps === 4 ? 13 : 20; for (const k of ['F', 'G']) for (const [t, g] of B[k]) if (g <= cap) (by[g] = by[g] || {})[laps + k] = t; }
+  const notes = Object.keys(by).map(Number).sort((a, b) => b - a); const c = (t) => `<td>${t == null ? '<span class="dm-dim">·</span>' : fmtT(t)}</td>`;
+  const hl = (k) => sx && sx !== k ? ' class="dm-dim"' : '';
+  return `<table class="dm-bt dm-bb"><thead><tr><th rowspan="2">Note</th><th colspan="2">4 tours · 1600 m</th><th colspan="2">5 tours · 2000 m</th></tr><tr><th${hl('F')}>Filles</th><th${hl('G')}>Garçons</th><th${hl('F')}>Filles</th><th${hl('G')}>Garçons</th></tr></thead><tbody>
+    ${notes.map(g => `<tr><td><b>${frN(g)}</b></td>${c(by[g]['4F'])}${c(by[g]['4G'])}${c(by[g]['5F'])}${c(by[g]['5G'])}</tr>`).join('')}</tbody></table>`;
+}
+function dmColl() {
+  return `<table class="dm-bt"><thead><tr><th colspan="2">3000 m collectif · /4</th></tr><tr><th>Temps de l'équipe</th><th>Points</th></tr></thead><tbody>
+    ${collSteps().map(([t, p]) => `<tr><td>moins de ${fmtT(t)}</td><td><b>${frN(p)}</b></td></tr>`).join('')}<tr><td>au-delà</td><td>0</td></tr></tbody></table>
+    <p class="dm-s">Record de France : C. Beaugrand, 8'32"86</p>`;
+}
+const dmV = (v) => v == null || v === '' ? '' : esc(String(v));
+function dmWarm(d, n) {
+  const w = d?.warm || [];
+  return `<section class="dm-sec dm-w"><h3><span class="dm-ic">🔥</span> Échauffement</h3>
+    <table class="dm-t dm-wt"><thead><tr><th class="dm-rh">Leçon</th>${Array.from({ length: n }, (_, i) => `<th>${i + 1}</th>`).join('')}</tr></thead><tbody>
+      <tr><th class="dm-rh">Minutes à courir</th>${Array.from({ length: n }, (_, i) => `<td>${dmV(w[i]?.min)}</td>`).join('')}</tr>
+      <tr><th class="dm-rh">Nombre de fois où j'ai marché</th>${Array.from({ length: n }, (_, i) => `<td>${dmV(w[i]?.walks)}</td>`).join('')}</tr></tbody></table></section>`;
+}
+function dmTours(d, n) {
+  const t = d?.tours || [];
+  const circ = (l) => `<span class="dm-c${+l === 4 ? ' on' : ''}">4</span><span class="dm-c${+l === 5 ? ' on' : ''}">5</span>`;
+  return `<section class="dm-sec dm-tr"><h3><span class="dm-ic">⏱️</span> 4 ou 5 tours</h3>
+    <table class="dm-t"><thead><tr><th class="dm-n">N°</th><th>J'entoure</th><th>Mon temps</th></tr></thead><tbody>
+      ${Array.from({ length: n }, (_, i) => `<tr><td class="dm-n">${i + 1}</td><td class="dm-cc">${circ(t[i]?.l)} <span class="dm-u">tours</span></td><td>${t[i]?.t != null ? fmtT(t[i].t) : ''}</td></tr>`).join('')}</tbody></table></section>`;
+}
+function dmC3(d, n, cols) {
+  const c = d?.c3 || [];
+  return `<section class="dm-sec dm-c3"><h3><span class="dm-ic">🏃</span> 3000 m · Projet Beaugrand</h3>
+    <table class="dm-t"><thead><tr><th class="dm-n"></th>${Array.from({ length: cols }, (_, i) => `<th>Prénom ${i + 1}</th>`).join('')}<th class="dm-tt">Temps</th></tr></thead><tbody>
+      ${Array.from({ length: n }, (_, i) => `<tr><td class="dm-n">${i + 1}</td>${Array.from({ length: cols }, (_, k) => `<td class="dm-pn">${dmV(c[i]?.names?.[k])}</td>`).join('')}<td class="dm-tt">${c[i]?.t != null ? fmtT(c[i].t) : ''}</td></tr>`).join('')}</tbody></table></section>`;
+}
+function dmFrac(d, n) {
+  const f = d?.frac || [];
+  const circ = (cat) => DM_CATS.map(([k, l]) => `<span class="dm-w5${cat === k ? ' on' : ''}">${l}</span>`).join('');
+  return `<section class="dm-sec dm-fr"><h3><span class="dm-ic">🎯</span> Fractionné</h3>
+    <table class="dm-t"><thead><tr><th class="dm-n">N°</th><th>Répétitions</th><th>Distance</th><th>Temps d'exercice</th><th>Récup</th><th>% réussite<br><span class="dm-s">(professeur)</span></th><th class="dm-or">ou j'entoure ce que j'ai le plus souvent été</th></tr></thead><tbody>
+      ${Array.from({ length: n }, (_, i) => { const x = f[i] || {}; return `<tr><td class="dm-n">${i + 1}</td><td>${dmV(x.reps)}</td><td>${x.dist ? x.dist + ' m' : ''}</td><td>${x.t != null ? fmtT(x.t) : ''}</td><td>${x.rest != null ? fmtT(x.rest) : ''}</td><td>${x.pct != null ? Math.round(x.pct) + ' %' : ''}</td><td class="dm-or">${circ(x.cat)}</td></tr>`; }).join('')}</tbody></table></section>`;
+}
+const dmProj = () => `<section class="dm-sec dm-tr dm-pj"><h3><span class="dm-ic">🎯</span> Mon projet pour la prochaine course</h3>
+  <p>Je vise <i class="dm-line sm"></i> /20 au <span class="dm-c">4</span><span class="dm-c">5</span> tours <span class="dm-s">(j'entoure)</span>,</p><p>soit moins de <i class="dm-line sm"></i> , donc <i class="dm-line sm"></i> par tour.</p></section>`;
+function dmHead(lvl, d, side) {
+  return `<div class="dm-h"><b>Demi-fond · ${esc(lvl)}${EVAL(lvl).coll ? ' · Projet Beaugrand' : ''}</b><span>Prénom : <i class="dm-line">${dmV(d?.name)}</i> Classe : <i class="dm-line sm">${dmV(d?.cls)}</i></span><span class="dm-side">${side}</span></div>`;
+}
+function demiSheets(lvl, variant = 'A', d = null) {
+  const E = EVAL(lvl); const is3 = !!E.coll; const sx = d?.sex || null;
+  const rules = `<div class="dm-rules"><h4>Échauffement</h4><p>Note du jour : marché <b>0 fois</b> = 20 · <b>1 fois</b> = 15 · <b>2</b> = 10 · <b>3</b> = 5 · <b>4</b> = 2,5</p>
+    <h4>Fractionné</h4><p>À l'heure = à moins de 10 s de l'heure prévue. Toujours (ou presque) à l'heure = 2/2.</p>
+    <h4>Ma note</h4><p>${is3 ? `Échauffement /${E.warm} + 4 ou 5 tours /${E.tours} + 3000 m /${E.coll} = /20, bonus ponctualité /${E.ponct}` : `Échauffement /${E.warm} + 4 ou 5 tours /${E.tours} + ponctualité /${E.ponct} = /20`}</p>
+    <p class="dm-note">Ma note estimée : <i class="dm-line sm"></i> /20</p></div>`;
+  const bar = `<div class="dm-bars">${dmBareme(lvl, 4, sx)}${dmBareme(lvl, 5, sx)}<div class="dm-col3">${is3 ? dmColl() : ''}${rules}</div></div>`;
+  let recto, verso;
+  if (variant === 'B') {
+    recto = `${dmHead(lvl, d, 'Recto')}${dmWarm(d, 10)}<div class="dm-row">${dmTours(d, is3 ? 5 : 6)}${is3 ? dmC3(d, 4, 6) : dmProj()}</div>${is3 ? dmProj() : ''}`;
+    verso = `${dmHead(lvl, d, 'Verso')}${dmFrac(d, 3)}<div class="dm-bars">${dmBaremeBoth(lvl, sx)}<div class="dm-col3">${is3 ? dmColl() : ''}${rules}</div></div>`;
+  } else {
+    recto = `${dmHead(lvl, d, 'Recto')}${dmWarm(d, 10)}<div class="dm-row">${dmTours(d, 5)}${is3 ? dmC3(d, 4, 5) : dmProj()}</div>${dmFrac(d, 4)}`;
+    verso = `${dmHead(lvl, d, 'Verso')}<h3 class="dm-bh">Mes barèmes ${lvl}${sx ? ` · ${sx === 'F' ? 'fille' : 'garçon'}` : ''}</h3>${bar}`;
+  }
+  return `<div class="sheet dm${variant === 'B' ? ' dm-big' : ''}"><div class="dm-p">${recto}</div></div><div class="sheet dm"><div class="dm-p">${verso}</div></div>`;
+}
 /* =====================================================================
    SYNCHRONISATION FIREBASE (Realtime Database)
    - Aucun compte : connexion anonyme automatique de Firebase.
