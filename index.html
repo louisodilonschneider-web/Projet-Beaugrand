@@ -622,6 +622,10 @@ label.est-cb > input{margin-top:3px;flex:none}
 .dm-qr{display:flex;align-items:center;gap:2.5mm;margin-top:1.5mm;padding-top:1.5mm;border-top:.2mm dashed #999}
 .dm-qrsvg{width:19mm;height:19mm;flex:none}
 .dm-qr p{margin:0;font-size:8pt;line-height:1.2}
+/* V42 : bandeau observateurs réduit au bouton (téléphone) */
+.obsbar:not(.on){border:0;padding:0;background:none}
+.obsbar .btn{white-space:normal;text-align:left}
+.obsbar.on>span{flex:1 1 100%}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -943,11 +947,20 @@ function racesOf(cid, lid, type) {
     .sort((a, b) => (a.step ?? 0) - (b.step ?? 0) || (a.createdAt || 0) - (b.createdAt || 0));
 }
 const raceOf = (cid, rid) => { const r = CL(cid).races?.[rid]; return r ? { id: rid, ...r } : null; };
-function passOf(cid, rid, u) { return Object.entries(CL(cid).passages?.[rid]?.[u] || {}).map(([id, t]) => ({ id, t })).sort((a, b) => a.t - b.t); }
-function unitRes(cid, race, u) {
+/* V42 : observateurs pour les courses (4/5 tours, 3000 m, relais, leçon 1).
+   raceObs/<rid> = { who, by, at, pass: { <u>: { <id>: t } }, pick: { <u>: 'obs' } } ; la saisie du prof reste dans passages/<rid>. */
+const raceObsOf = (cid, rid) => { const o = CL(cid).raceObs?.[rid]; return obsIds(o).length ? o : null; };
+const raceSrc = (cid, rid, u) => CL(cid).raceObs?.[rid]?.pick?.[u] === 'obs' && raceObsOf(cid, rid) ? 'obs' : 'prof';
+/** Chemin des passages d'une équipe ou d'un coureur : saisie retenue par défaut (src 'prof' ou 'obs' pour forcer) */
+const passPath = (cid, rid, u, src) => (src || raceSrc(cid, rid, u)) === 'obs' ? `raceObs/${rid}/pass/${u}` : `passages/${rid}/${u}`;
+function passOf(cid, rid, u, src) {
+  const o = (src || raceSrc(cid, rid, u)) === 'obs' ? CL(cid).raceObs?.[rid]?.pass?.[u] : CL(cid).passages?.[rid]?.[u];
+  return Object.entries(o || {}).map(([id, t]) => ({ id, t })).sort((a, b) => a.t - b.t);
+}
+function unitRes(cid, race, u, src) {
   const unit = race.units?.[u]; if (!unit) return null;
   const segs = unit.segs || [400];
-  const ps = passOf(cid, race.id, u);
+  const ps = passOf(cid, race.id, u, src);
   const n = Math.min(ps.length, segs.length);
   const cum = [], splits = [], speeds = []; let dist = 0;
   for (let i = 0; i < n; i++) {
@@ -1265,6 +1278,81 @@ function warmObsPrec(cid, k) {
 /** Échauffements observés par un élève : [{ l, k, w, pr }] */
 const obsOfStudent = (cid, sid) => warmList(cid).filter(x => x.w?.startedAt && obsIds(warmObsOf(cid, x.k)).includes(sid)).map(x => ({ ...x, pr: warmObsPrec(cid, x.k) }));
 
+/* ---------- V42 : comparaison prof / observateurs pour les courses et le fractionné ---------- */
+const OBS_RACE_TOL = 2; // un passage est « bien noté » à 2 s près
+/** Équipes ou coureurs observés d'une course (un observateur ne s'observe pas lui-même) */
+function raceObsUnits(cid, r) {
+  const ids = obsIds(raceObsOf(cid, r.id));
+  return Object.keys(r.units || {}).filter(u => { const m = unitMembers(r.units[u]); return !(r.units[u].kind === 'solo' && m.length === 1 && ids.includes(m[0])); });
+}
+function raceObsCompare(cid, r) {
+  if (!raceObsOf(cid, r.id) || !r.startedAt) return null;
+  return raceObsUnits(cid, r).map(u => {
+    const p = unitRes(cid, r, u, 'prof'), b = unitRes(cid, r, u, 'obs'); if (!p || !b) return null;
+    const m = Math.min(p.n, b.n); let gap = 0; for (let i = 0; i < m; i++) gap = Math.max(gap, Math.abs(p.cum[i] - b.cum[i]));
+    const dN = p.n !== b.n, dT = p.finished && b.finished && Math.abs(p.time - b.time) > OBS_RACE_TOL, dGap = gap > OBS_RACE_TOL;
+    return { u, un: r.units[u], p, b, gap: m ? gap : null, src: raceSrc(cid, r.id, u), dN, dT, dGap, diff: dN || dT || dGap };
+  }).filter(Boolean);
+}
+/** Précision des observateurs sur une course, par rapport à la saisie retenue */
+function raceObsPrec(cid, r) {
+  const rows = raceObsCompare(cid, r); if (!rows) return null;
+  let ref = 0, hit = 0, extra = 0, same = 0; const gaps = [];
+  for (const x of rows) {
+    const R = unitRes(cid, r, x.u), O = x.b; ref += R.n;
+    for (let i = 0; i < Math.min(R.n, O.n); i++) if (Math.abs(R.cum[i] - O.cum[i]) <= OBS_RACE_TOL) hit++;
+    extra += Math.max(0, O.n - R.n);
+    if (R.finished && O.finished) { const g = Math.abs(R.time - O.time); gaps.push(g); if (g <= OBS_RACE_TOL) same++; }
+  }
+  return { n: rows.length, ref, hit, extra, pct: ref ? hit / ref * 100 : null, same, timeGap: gaps.length ? avg(gaps) : null };
+}
+/** Fractionné : comparaison élève par élève (tous groupes confondus) */
+function fracObsCompare(cid, fs) {
+  const o = fracObsOf(cid, fs.id); if (!o || !Object.values(fs.groups).some(g => g.startedAt)) return null;
+  const ids = obsIds(o); const sm = stuMap(cid); const by = {};
+  for (const gid of Object.keys(fs.groups)) {
+    const SP = fracGroupState(cid, fs, gid, 'prof'), SB = fracGroupState(cid, fs, gid, 'obs');
+    const sids = new Set([...SP.checks, ...SB.checks].map(c => c.sid));
+    for (const sid of sids) {
+      if (ids.includes(sid) || !sm[sid]) continue; const x = by[sid] = by[sid] || { s: sm[sid], gids: [], p: [], b: [], same: 0, both: 0 };
+      x.gids.push(gid); const mp = SP.checks.filter(c => c.sid === sid), mb = SB.checks.filter(c => c.sid === sid);
+      x.p.push(...mp); x.b.push(...mb);
+      const cb = Object.fromEntries(mb.map(c => [c.cp, c.cat]));
+      for (const c of mp) if (c.cp in cb) { x.both++; if (cb[c.cp] === c.cat) x.same++; }
+    }
+  }
+  const sc = (arr) => { const ok = arr.filter(c => c.cat); return ok.length ? avg(ok.map(c => PONCT[c.cat].score)) * 100 : null; };
+  return Object.values(by).sort((a, b) => a.s.num - b.s.num).map(x => {
+    const dN = x.p.length !== x.b.length, dJ = x.same < x.both;
+    return { ...x, sp: sc(x.p), sb: sc(x.b), src: fracSrc(cid, fs.id, x.s.id), dN, dJ, diff: dN || dJ };
+  });
+}
+function fracObsPrec(cid, fs) {
+  const rows = fracObsCompare(cid, fs); if (!rows) return null;
+  let ref = 0, hit = 0, extra = 0;
+  for (const x of rows) {
+    const R = []; for (const gid of x.gids) R.push(...fracGroupState(cid, fs, gid).checks.filter(c => c.sid === x.s.id));
+    const cb = {}; x.b.forEach(c => { cb[c.cp] = c.cat; }); ref += R.length;
+    for (const c of R) if (c.cp in cb && cb[c.cp] === c.cat) hit++;
+    extra += Math.max(0, x.b.length - R.length);
+  }
+  return { n: rows.length, ref, hit, extra, pct: ref ? hit / ref * 100 : null };
+}
+/** Toutes les situations observées par un élève : [{ kind, label, date, n, hit, ref, extra, detail, at }] */
+function obsAllOfStudent(cid, sid) {
+  const out = []; const lessons = CL(cid).lessons || {};
+  for (const x of obsOfStudent(cid, sid)) if (warmEnded(x.w) && x.pr) out.push({ kind: 'warm', label: 'Échauffement ' + warmTag(x.l.num, x.k), date: x.l.date, at: x.w.startedAt, n: x.pr.n, hit: x.pr.hit, ref: x.pr.ref, extra: x.pr.extra, what: 'arrêts', detail: x.pr.lapsGap != null ? `écart ${fr(x.pr.lapsGap, 1)} tour` : '', o: warmObsOf(cid, x.k) });
+  for (const [rid, r0] of Object.entries(CL(cid).races || {})) {
+    const o = raceObsOf(cid, rid); if (!o || !obsIds(o).includes(sid) || !r0.endedAt) continue; const r = { id: rid, ...r0 }; const pr = raceObsPrec(cid, r); if (!pr) continue;
+    const l = lessons[r.lid] || {}; out.push({ kind: 'race', label: `${r.label || 'Course'} · L${l.num ?? '?'}`, date: l.date, at: r.startedAt, n: pr.n, hit: pr.hit, ref: pr.ref, extra: pr.extra, what: 'passages', detail: pr.timeGap != null ? `écart ${fr(pr.timeGap, 1)} s sur le temps` : '', o });
+  }
+  for (const fs of fracList(cid)) {
+    const o = fracObsOf(cid, fs.id); if (!o || !obsIds(o).includes(sid) || !fs.ended) continue; const pr = fracObsPrec(cid, fs); if (!pr) continue;
+    const l = lessons[fs.lid] || {}; out.push({ kind: 'frac', label: `${fs.name || 'Fractionné'} · L${l.num ?? '?'}`, date: l.date, at: fs.createdAt, n: pr.n, hit: pr.hit, ref: pr.ref, extra: pr.extra, what: 'jugements', detail: '', o });
+  }
+  return out.sort((a, b) => (a.at || 0) - (b.at || 0));
+}
+
 /** Bilan d'un échauffement (clé k) */
 function warmStatsKey(cid, k) {
   const w = warmOf(cid, k); if (!w || !w.startedAt) return null;
@@ -1326,9 +1414,16 @@ function fracSched(g) {
   const xs = []; for (let x = 400; x < tot - 100; x += 400) xs.push(x); xs.push(tot);
   return xs.map(x => ({ x, ...at(x) }));
 }
-function fracGroupState(cid, fs, gid) {
+/* V42 : observateurs du fractionné. fracObs/<fsid> = { who, by, at, checks: { <gid>: { <id>: { sid, at } } }, pick: { <sid>: 'obs' } } */
+const fracObsOf = (cid, fsid) => { const o = CL(cid).fracObs?.[fsid]; return obsIds(o).length ? o : null; };
+const fracSrc = (cid, fsid, sid) => CL(cid).fracObs?.[fsid]?.pick?.[sid] === 'obs' && fracObsOf(cid, fsid) ? 'obs' : 'prof';
+/** État d'un groupe : src 'prof' (pointages du prof), 'obs' (pointages des observateurs) ou rien (saisie retenue, élève par élève) */
+function fracGroupState(cid, fs, gid, src) {
   const g = fs.groups[gid]; const sched = fracSched(g);
-  const checks = Object.entries(CL(cid).fracChecks?.[fs.id]?.[gid] || {}).map(([id, c]) => ({ id, ...c })).sort((a, b) => a.at - b.at);
+  const raw = (o) => Object.entries(o || {}).map(([id, c]) => ({ id, ...c }));
+  const pc = raw(CL(cid).fracChecks?.[fs.id]?.[gid]); const oc = src === 'prof' ? [] : raw(CL(cid).fracObs?.[fs.id]?.checks?.[gid]);
+  const checks = (src === 'prof' ? pc : src === 'obs' ? oc : !oc.length && !fracObsOf(cid, fs.id) ? pc
+    : [...pc.filter(c => fracSrc(cid, fs.id, c.sid) !== 'obs'), ...oc.filter(c => fracSrc(cid, fs.id, c.sid) === 'obs')]).sort((a, b) => a.at - b.at);
   // V34 : jugements rectifiés par l'enseignant (fracOver/<fsid>/<gid>/<checkId> = catégorie de PONCT, ou 'x' = ne compte pas)
   const over = CL(cid).fracOver?.[fs.id]?.[gid] || {};
   const cps = [];
@@ -1899,9 +1994,9 @@ A.renLesson = () => {
 A.delLesson = async () => {
   if (!await ask('Supprimer cette leçon ?', 'L\'appel, l\'échauffement, les courses et le fractionné de cette leçon seront effacés.', 'Supprimer', true)) return;
   const c = CL(S.cid); const upd = { ['lessons/' + S.lid]: null, ['attendance/' + S.lid]: null, };
-  for (const k of [S.lid, ...warmKeys(S.cid, S.lid)]) for (const n of ['warmups', 'warmStops', 'warmAdj', 'warmLaps', 'warmState', 'warmAsth']) upd[n + '/' + k] = null;
-  for (const [rid, r] of Object.entries(c.races || {})) if (r.lid === S.lid) { upd['races/' + rid] = null; upd['passages/' + rid] = null; upd['abandons/' + rid] = null; }
-  for (const [fid, f] of Object.entries(c.frac || {})) if (f.lid === S.lid) { upd['frac/' + fid] = null; upd['fracChecks/' + fid] = null; upd['fracMoves/' + fid] = null; upd['fracOver/' + fid] = null; }
+  for (const k of [S.lid, ...warmKeys(S.cid, S.lid)]) for (const n of ['warmups', 'warmStops', 'warmAdj', 'warmLaps', 'warmState', 'warmAsth', 'warmObs']) upd[n + '/' + k] = null;
+  for (const [rid, r] of Object.entries(c.races || {})) if (r.lid === S.lid) { upd['races/' + rid] = null; upd['passages/' + rid] = null; upd['abandons/' + rid] = null; upd['raceObs/' + rid] = null; }
+  for (const [fid, f] of Object.entries(c.frac || {})) if (f.lid === S.lid) { upd['frac/' + fid] = null; upd['fracChecks/' + fid] = null; upd['fracMoves/' + fid] = null; upd['fracOver/' + fid] = null; upd['fracObs/' + fid] = null; }
   DB.update(P(S.cid), upd); go('class', { tab: 'lessons' });
 };
 /* =====================================================================
@@ -2479,7 +2574,7 @@ A.raceStart = () => {
 A.raceDel = async () => {
   if (!await ask('Supprimer cette course ?', 'Tous ses temps seront effacés.', 'Supprimer', true)) return;
   const r = raceOf(S.cid, S.rid);
-  DB.update(P(S.cid), { ['races/' + S.rid]: null, ['passages/' + S.rid]: null, ['abandons/' + S.rid]: null });
+  DB.update(P(S.cid), { ['races/' + S.rid]: null, ['passages/' + S.rid]: null, ['abandons/' + S.rid]: null, ['raceObs/' + S.rid]: null });
   go(r?.type === 'l1' ? 'l1' : 'lesson');
 };
 function raceLive(cid, r) {
@@ -2526,6 +2621,7 @@ function raceLive(cid, r) {
       ${last ? `<button class="btn sm" data-a="undoLast">Annuler le dernier passage (${esc(nums[last.u] ?? '')} ${r.units[last.u].kind === 'solo' ? esc(sname(sm[unitMembers(r.units[last.u])[0]])) : esc(r.units[last.u].label)})</button>` : ''}
       <button class="btn sm ${raceFix ? 'pri' : ''}" data-a="raceFix">${raceFix ? 'Correction active' : 'Corriger / arrêt'}</button>
       <button class="btn sm" data-a="raceEnd">Terminer</button>`}</div>
+    ${obsBanner('race', cid, r.id)}
     <p class="muted small">${!r.startedAt ? 'Tout est prêt : lance le départ quand les coureurs sont sur la ligne.' : raceFix ? 'Mode correction : touche un coureur pour retirer un passage ou signaler un arrêt de course.' : (r.type === 'collectif' || r.type === '800') ? 'Touche la couleur de l\'équipe à chaque passage du témoin devant la tablette.' : 'Touche le numéro du coureur à chaque passage sur la ligne.'}</p>
     ${tiles}`;
 }
@@ -2582,7 +2678,7 @@ function setUnitTime(cid, r, u, t) {
   const from = keep.length ? keep[keep.length - 1].t : r.startedAt; const miss = n - keep.length;
   for (let k = 1; k <= miss; k++) upd[uid()] = Math.round(from + (fin - from) * k / miss);
   if (x.abandon) DB.remove(P(cid, `abandons/${r.id}/${u}`));
-  DB.update(P(cid, `passages/${r.id}/${u}`), upd);
+  DB.update(P(cid, passPath(cid, r.id, u)), upd); // V42 : la saisie retenue (prof ou observateurs) est corrigée
   return null;
 }
 function unitSheet(r, u) {
@@ -2604,7 +2700,7 @@ function unitSheet(r, u) {
     ${x.abandon ? '<div class="row"><button class="btn" id="us-unab">Annuler l\'arrêt</button></div>' : ''}
     ${!x.abandon && !x.finished ? `<h3>Arrêt de course : pourquoi ?</h3><div class="reasons">${REASONS.map(([k, e, l]) => `<button data-r="${k}"><span class="e">${e}</span>${l}${k === 'sans' && r.type === 'tours' ? ' (0)' : ''}</button>`).join('')}</div>` : ''}
     <div class="row end"><button class="btn" data-close>Fermer</button></div>`, (box, close) => {
-    const base = P(S.cid, `passages/${r.id}/${u}`);
+    const base = P(S.cid, passPath(S.cid, r.id, u));
     box.querySelector('#us-undo')?.addEventListener('click', () => { DB.remove(base + '/' + ps[ps.length - 1].id); close(); toast('Dernier passage retiré.'); });
     box.querySelectorAll('[data-miss]').forEach(b => b.addEventListener('click', () => {
       const i = +b.dataset.miss; const before = i ? ps[i - 1].t : r.startedAt;
@@ -2612,7 +2708,7 @@ function unitSheet(r, u) {
     }));
     box.querySelector('#us-move')?.addEventListener('change', (e) => {
       const to = e.target.value; if (!to) return; const last = ps[ps.length - 1];
-      DB.update(P(S.cid, `passages/${r.id}`), { [`${u}/${last.id}`]: null, [`${to}/${last.id}`]: last.t });
+      DB.update(P(S.cid), { [`${passPath(S.cid, r.id, u)}/${last.id}`]: null, [`${passPath(S.cid, r.id, to)}/${last.id}`]: last.t });
       close(); toast(`Passage déplacé vers ${esc(others.find(o => o[0] === to)?.[1] || '')}`); checkAllDone();
     });
     box.querySelector('#us-time-ok')?.addEventListener('click', () => {
@@ -2673,6 +2769,7 @@ function raceResults(cid, r) {
   return `
     ${avgKpi ? `<div class="grid k">${avgKpi}</div>` : ''}
     <div class="grid k">${kpi(`${finished.length}/${rows.length}`, 'arrivés')}${kpi(fr(avg(finished.map(o => o.x.speed))), 'km/h en moyenne')}${finished[0] ? kpi(fmtT(finished[0].x.time, true), 'meilleur temps') : ''}${r.type === 'collectif' ? kpi(fmtT(RECORD, true), 'record de France (Beaugrand)') : ''}</div>
+    ${raceObsSection(cid, r)}
     ${why}
     <section class="sec"><div class="sec-h"><h2>Résultats</h2><div class="row">${r.type !== 'collectif' && !ed ? '<span class="muted small">Touche une ligne pour voir sa courbe.</span>' : ''}<button class="btn sm ${ed ? 'pri' : ''}" data-a="editTimes">${ed ? '✓ Terminer' : '✏️ Modifier les temps'}</button></div></div>
       ${ed ? `<p class="edit-on small">Tape le bon temps dans la colonne Temps (ex. <b>1'11"4</b>, <b>8'45</b> ou <b>8:45</b>), puis passe à la ligne suivante : c'est enregistré aussitôt. Pour un élève non arrivé, saisir un temps le compte comme arrivé${r.type === 'tours' ? ' et recalcule sa note' : ''}. Les temps de passage intermédiaires sont gardés.</p>` : ''}
@@ -2758,34 +2855,64 @@ A.newL1 = (d) => { const rid = createRace('l1', +d.step); if (rid) go('race', { 
      observateur affiche sa précision.
    ===================================================================== */
 const OBS_KEY = 'chronoDF.obs';
-/** Réglage du mode observateur, propre à cet appareil : { cid, lid, k, dur } (les observateurs sont dans warmObs/<clé>/who) */
+/* V42 : le mode observateurs vaut pour toutes les situations.
+   kind 'warm' (échauffement, clé k), 'race' (4/5 tours, 3000 m, relais, leçon 1 : rid), 'frac' (fractionné : fsid). */
+const OBS_ROOT = { warm: 'warmObs', race: 'raceObs', frac: 'fracObs' };
+const OBS_WHAT = { warm: ['arrêt', 'arrêts'], race: ['passage', 'passages'], frac: ['pointage', 'pointages'] };
+/** Réglage du mode observateur, propre à cet appareil : { kind, cid, lid, k | rid | fsid, dur } (les observateurs sont dans <racine>/<clé>/who) */
 function obsCfg() {
   let c = null; try { c = JSON.parse(localStorage.getItem(OBS_KEY) || 'null'); } catch (e) { }
-  if (!c || !c.cid || !c.k || !teacherOK()) return null;
-  if (!DB.data?.classes?.[c.cid]?.lessons?.[c.lid]) return null;
-  return c;
+  if (!c || !c.cid || !teacherOK()) return null;
+  const cl = DB.data?.classes?.[c.cid]; if (!cl) return null; const kind = c.kind || 'warm';
+  if (kind === 'warm' && (!c.k || !cl.lessons?.[c.lid])) return null;
+  if (kind === 'race' && !cl.races?.[c.rid]) return null;
+  if (kind === 'frac' && !cl.frac?.[c.fsid]) return null;
+  return { ...c, kind };
+}
+const obsKeyOf = (c) => c.kind === 'race' ? c.rid : c.kind === 'frac' ? c.fsid : c.k;
+const obsDataOf = (cid, kind, key) => kind === 'race' ? raceObsOf(cid, key) : kind === 'frac' ? fracObsOf(cid, key) : warmObsOf(cid, key);
+/** Nombre de saisies faites par les observateurs (arrêts, passages ou pointages) */
+function obsCount(kind, o) {
+  const src = kind === 'warm' ? o?.stops : kind === 'race' ? o?.pass : o?.checks;
+  return Object.values(src || {}).reduce((a, x) => a + Object.keys(x || {}).length, 0);
 }
 function obsSave(c) { try { if (c) localStorage.setItem(OBS_KEY, JSON.stringify(c)); else localStorage.removeItem(OBS_KEY); } catch (e) { } }
 const obsWord = (s) => s?.sex === 'F' ? 'observatrice' : 'observateur';
 let obsFix = false;
 
 /* ---------- Écran du professeur : confier l'appareil, suivre la double saisie ---------- */
-function obsLiveBanner(cid, k) {
-  const o = warmObsOf(cid, k);
-  if (!o) return `<div class="obsbar"><span class="grow small">👀 <b>Double saisie</b> : confie cet appareil (tablette) à un ou plusieurs élèves qui notent les arrêts pendant que tu les notes de ton côté, puis compare à la fin.</span><button class="btn sm" data-a="obsGive">📱 Confier cet appareil aux observateurs</button></div>`;
-  const n = Object.values(o.stops || {}).reduce((a, x) => a + Object.keys(x || {}).length, 0); const many = obsIds(o).length > 1;
-  return `<div class="obsbar on"><span class="grow small">👀 <b>Double saisie en cours</b> · observateur${many ? 's' : ''} : <b>${esc(obsNames(cid, o))}</b>, sur un autre appareil · <b>${n}</b> arrêt${n > 1 ? 's' : ''} noté${n > 1 ? 's' : ''} de leur côté. Tes arrêts restent séparés des leurs.</span></div>`;
+/** V42 : sur téléphone, seul le bouton reste (le texte d'explication est dans la fenêtre qui s'ouvre) */
+function obsBanner(kind, cid, key) {
+  const o = obsDataOf(cid, kind, key);
+  if (!o) return `<div class="obsbar"><button class="btn sm" data-a="obsGive" data-kind="${kind}">📱 Confier cet appareil aux observateurs</button></div>`;
+  const n = obsCount(kind, o); const w = OBS_WHAT[kind];
+  return `<div class="obsbar on"><span class="small">👀 Observateur${obsIds(o).length > 1 ? 's' : ''} : <b>${esc(obsNames(cid, o))}</b> · <b>${n}</b> ${n > 1 ? w[1] : w[0]} noté${n > 1 ? 's' : ''}</span></div>`;
 }
-A.obsGive = () => {
-  const cid = S.cid, k = WK(), lid = S.lid; const l = CL(cid).lessons?.[lid]; if (!l) return;
-  const all = studentsOf(cid); const notP = all.filter(s => attOf(cid, lid, s.id) !== 'P'), pres = all.filter(s => attOf(cid, lid, s.id) === 'P');
-  const cur = warmObsOf(cid, k); const sel = new Set(obsIds(cur));
+const obsLiveBanner = (cid, k) => obsBanner('warm', cid, k);
+A.obsGive = (d = {}) => {
+  const kind = d.kind || 'warm'; const cid = S.cid; let lid, key, sit, runners, dur = null, rules;
+  if (kind === 'warm') {
+    key = WK(); lid = S.lid; const l = CL(cid).lessons?.[lid]; if (!l) return;
+    sit = `la saisie de l'échauffement (${lessonName(l)}${warmNo(key) > 1 ? `, n°${warmNo(key)}` : ''})`; runners = null;
+    dur = warmNo(key) > 1 ? (S.wdur || l.warmMin || 10) : (l.warmMin || 10);
+    rules = 'ils notent les arrêts sur cette tablette';
+  } else if (kind === 'race') {
+    const r = raceOf(cid, S.rid); if (!r) return; key = r.id; lid = r.lid; sit = `la saisie de la course (${esc(r.label)})`;
+    runners = new Set(Object.values(r.units || {}).filter(un => un.inc !== false).flatMap(unitMembers));
+    rules = isTeamRace(r) ? 'ils touchent l\'équipe à chaque passage du témoin devant la tablette' : 'ils touchent le coureur à chaque passage sur la ligne';
+  } else {
+    const fs = fracOf(cid, S.fsid); if (!fs) return; key = fs.id; lid = fs.lid; sit = `les pointages du fractionné (${esc(fs.name || 'Fractionné')})`;
+    runners = new Set(Object.keys(fracAssign(cid, fs).map)); rules = 'ils pointent chaque élève qui passe devant la tablette';
+  }
+  const all = studentsOf(cid); const isOut = (s) => runners ? !runners.has(s.id) : attOf(cid, lid, s.id) !== 'P';
+  const notP = all.filter(isOut), pres = all.filter(s => !isOut(s));
+  const root = OBS_ROOT[kind]; const cur = obsDataOf(cid, kind, key); const sel = new Set(obsIds(cur));
   const btn = (s) => `<button type="button" class="btn obs-pick${sel.has(s.id) ? ' on' : ''}" data-sid="${s.id}" aria-pressed="${sel.has(s.id)}"><span class="obs-ck" aria-hidden="true">✓</span><b class="tabnum">${s.num}</b> ${esc(sname(s))}${attOf(cid, lid, s.id) === 'I' ? ' <span class="pill">inapte</span>' : attOf(cid, lid, s.id) === 'A' ? ' <span class="pill">absent</span>' : ''}</button>`;
   modal(`<h2>Confier cet appareil aux observateurs</h2>
-    <p class="muted small">Fais-le sur la <b>tablette que tu prêtes</b>, connectée à internet. Sélectionne <b>un ou plusieurs élèves</b> : ils observent ensemble et notent les arrêts sur cette tablette. Elle n'affichera plus que la saisie de l'échauffement (${lessonName(l)}${warmNo(k) > 1 ? `, n°${warmNo(k)}` : ''}) ; pour la récupérer, il faudra saisir le code de synchronisation. Toi, garde l'échauffement ouvert sur ton téléphone : le chrono est commun, et les deux saisies restent séparées.</p>
+    <p class="muted small">Fais-le sur la <b>tablette que tu prêtes</b>, connectée à internet. Sélectionne <b>un ou plusieurs élèves</b> : ${rules}, pendant que tu fais la même chose sur ton téléphone. La tablette n'affichera plus que ${sit} ; pour la récupérer, il faudra saisir le code de synchronisation. Le chrono est commun et les deux saisies restent séparées : à la fin, tu compares et tu choisis celle qui compte.</p>
     ${cur ? `<p class="note small">Observateurs actuels : ${esc(obsNames(cid, cur))}. Leur saisie est gardée si tu ajoutes ou retires un élève.</p>` : ''}
-    ${notP.length ? `<h3>Élèves qui ne courent pas aujourd'hui</h3><div class="obs-list">${notP.map(btn).join('')}</div>` : ''}
-    <h3>Élèves présents ${notP.length ? '(ils ne seront plus comptés comme coureurs)' : ''}</h3><div class="obs-list">${pres.map(btn).join('')}</div>
+    ${notP.length ? `<h3>${kind === 'warm' ? 'Élèves qui ne courent pas aujourd\'hui' : 'Élèves qui ne courent pas dans cette situation'}</h3><div class="obs-list">${notP.map(btn).join('')}</div>` : ''}
+    ${pres.length ? `<h3>${kind === 'warm' ? `Élèves présents ${notP.length ? '(ils ne seront plus comptés comme coureurs)' : ''}` : 'Élèves qui courent dans cette situation'}</h3><div class="obs-list">${pres.map(btn).join('')}</div>` : ''}
     <div class="row end"><span class="grow small muted" id="og-n"></span><button class="btn" data-close>Annuler</button><button class="btn pri" id="og-ok">Confier la tablette</button></div>`, (box, close) => {
     const okB = box.querySelector('#og-ok'), nB = box.querySelector('#og-n');
     const upd = () => { okB.disabled = !sel.size; nB.textContent = sel.size ? `${sel.size} observateur${sel.size > 1 ? 's' : ''} sélectionné${sel.size > 1 ? 's' : ''}` : 'Sélectionne au moins un élève'; };
@@ -2794,9 +2921,9 @@ A.obsGive = () => {
     okB.onclick = () => {
       if (!sel.size) return; const ids = all.map(s => s.id).filter(id => sel.has(id)); close();
       const who = Object.fromEntries(ids.map(id => [id, true]));
-      if (cur) DB.update(P(cid, `warmObs/${k}`), { who, by: ids[0] }); else DB.set(P(cid, `warmObs/${k}`), { who, by: ids[0], at: Date.now() });
-      const dur = warmNo(k) > 1 ? (S.wdur || l.warmMin || 10) : (l.warmMin || 10);
-      obsSave({ cid, lid, k, dur }); obsFix = false; render(); window.scrollTo(0, 0);
+      if (cur) DB.update(P(cid, `${root}/${key}`), { who, by: ids[0] }); else DB.set(P(cid, `${root}/${key}`), { who, by: ids[0], at: Date.now() });
+      obsSave(kind === 'warm' ? { kind, cid, lid, k: key, dur } : kind === 'race' ? { kind, cid, lid, rid: key } : { kind, cid, lid, fsid: key });
+      obsFix = false; render(); window.scrollTo(0, 0);
       toast(`Tablette confiée : ${esc(obsNames(cid, { who }))}`);
     };
   });
@@ -2808,6 +2935,17 @@ TICK.obsEl = () => { const c = obsCfg(); const w = c && warmOf(c.cid, c.k); if (
 let obsEndTimer = null;
 VIEWS.obs = () => {
   const c = obsCfg(); if (!c) return VIEWS.home();
+  if (c.kind === 'race') return obsRaceView(c);
+  if (c.kind === 'frac') return obsFracView(c);
+  return obsWarmView(c);
+};
+/** En-tête commun de l'appareil observateur */
+function obsHead(cid, o, sub) {
+  const cl = CL(cid); const ids = obsIds(o);
+  return { title: ids.length > 1 ? `Observateurs : ${esc(obsNames(cid, o))}` : ids.length ? `${obsWord(cl.students?.[ids[0]]) === 'observatrice' ? 'Observatrice' : 'Observateur'} : ${esc(obsNames(cid, o))}` : 'Mode observateur', sub: `${sub} · ${esc(cl.info.name)}` };
+}
+const obsStopped = (head) => ({ ...head, body: `<section class="card"><h2>Saisie arrêtée</h2><p>Le professeur a effacé la saisie des observateurs. Rends-lui la tablette.</p><button class="btn pri" data-a="obsExit">Rendre la tablette au professeur</button></section>` });
+function obsWarmView(c) {
   const { cid, k } = c; const cl = CL(cid); const l = cl.lessons[c.lid];
   const o = warmObsOf(cid, k); const w = warmOf(cid, k); const ids = obsIds(o);
   const head = { title: ids.length > 1 ? `Observateurs : ${esc(obsNames(cid, o))}` : ids.length ? `${obsWord(cl.students?.[ids[0]]) === 'observatrice' ? 'Observatrice' : 'Observateur'} : ${esc(obsNames(cid, o))}` : 'Mode observateur', sub: `Échauffement${warmNo(k) > 1 ? ` n°${warmNo(k)}` : ''} · ${lessonName(l)} · ${esc(cl.info.name)}` };
@@ -2869,6 +3007,111 @@ CH.obsLaps = (el, d) => {
   const v = parseFloat(raw); if (!(v >= 0) || v > 200) { toast('Nombre de tours non reconnu.'); return; }
   DB.set(path, Math.round(v * 1000) / 1000);
 };
+/* ---------- V42 : observateurs d'une course (4/5 tours, 3000 m, relais, leçon 1) ---------- */
+TICK.obsRace = () => { const c = obsCfg(); const r = c?.kind === 'race' && raceOf(c.cid, c.rid); if (!r?.startedAt) return null; return fmtClock(((r.endedAt || Date.now()) - r.startedAt) / 1000, true); };
+function obsRaceView(c) {
+  const { cid } = c; const r = raceOf(cid, c.rid); const l = CL(cid).lessons?.[r.lid] || {}; const o = raceObsOf(cid, r.id); const ids = obsIds(o);
+  const head = obsHead(cid, o, `${esc(r.label || 'Course')} · ${lessonName(l)}`); if (!o) return obsStopped(head);
+  const sm = stuMap(cid); const nums = raceNums(cid, r); const team = r.type === 'collectif' || r.type === '800';
+  const us = raceObsUnits(cid, r).filter(u => r.units[u].inc !== false || r.startedAt)
+    .sort((a, b) => (parseInt(nums[a]) || 0) - (parseInt(nums[b]) || 0) || String(nums[a]).localeCompare(String(nums[b])));
+  const nm = (u) => { const un = r.units[u]; const m = unitMembers(un); return un.kind === 'solo' ? esc(sname(sm[m[0]])) + hx(cid, m[0]) : esc(un.label); };
+  const exitB = `<button class="btn sm ghost" data-a="obsExit">🔒 Rendre la tablette</button>`;
+  const mission = team ? 'touche la couleur de l\'équipe <b>chaque fois que le témoin passe devant la tablette</b>' : 'touche le numéro du coureur <b>chaque fois qu\'il passe sur la ligne</b>';
+  if (!r.startedAt) return { ...head, body: `
+    <div class="clockbar"><div><div class="clock">00:00.0</div><div class="sub">${r.ready ? 'En attente du départ' : 'Le professeur prépare la course'}</div></div><span class="grow"></span>${r.ready ? '<button class="btn pri big" data-a="obsRaceStart">Départ</button>' : ''}</div>
+    <section class="card soft"><h2>${ids.length > 1 ? 'Votre mission' : 'Ta mission'}</h2>
+      <p>Pendant la course, ${mission}.${ids.length > 1 ? ' Répartissez-vous les coureurs entre observateurs et dites à celui qui tient la tablette qui passe.' : ''} Le professeur fait la même chose de son côté : à la fin, il compare les deux saisies.</p>
+      <p class="small muted">Le chrono démarre tout seul quand le professeur lance le départ. Si le professeur te le demande, touche « Départ » au signal.</p></section>
+    <div class="tiles">${us.map(u => `<div class="tile" aria-disabled="true" ${r.units[u].color ? `style="border-left:10px solid ${colorHex(r.units[u].color)}"` : ''}><span class="no">${nums[u] ?? ''}</span><span class="nm">${nm(u)}</span><span class="meta">En attente</span></div>`).join('')}</div>
+    <div class="row end">${exitB}</div>` };
+  const xs = us.map(u => ({ u, x: unitRes(cid, r, u, 'obs') }));
+  if (!r.endedAt) {
+    const tiles = team ? `<div class="grid">${xs.map(({ u, x }) => { const un = r.units[u]; const hex = colorHex(un.color);
+      return `<button class="teambtn ${x.finished ? 'done' : ''}" style="background:${hex};color:${inkOn(hex)}" data-a="obsPass" data-u="${u}"><span class="nm">${esc(un.label)}</span><span class="big">${x.finished ? fmtT(x.time) : `${x.n}/${x.segs.length}`}</span><span class="meta">${x.finished ? 'Arrivée notée' : `${x.dist} m courus`}</span></button>`; }).join('')}</div>`
+      : `<div class="tiles">${xs.map(({ u, x }) => { const un = r.units[u];
+      return `<button class="tile ${x.finished ? 'done' : ''}" data-a="obsPass" data-u="${u}" ${un.color && un.kind !== 'solo' ? `style="border-left:10px solid ${colorHex(un.color)}"` : ''}><span class="no">${nums[u] ?? ''}</span><span class="nm">${nm(u)}</span>
+        ${x.segs.length > 1 ? `<span class="laps">${x.segs.map((_, i) => `<i class="${i < x.n ? 'f' : ''}"></i>`).join('')}</span>` : ''}<span class="meta">${x.finished ? `Arrivé en ${fmtT(x.time, true)}` : x.n ? `Tour ${x.n} : ${fmtT(x.splits[x.n - 1])}` : '&nbsp;'}</span></button>`; }).join('')}</div>`;
+    return { ...head, body: `
+    <div class="clockbar"><div><div class="clock" data-tick="obsRace">00:00.0</div><div class="sub">${xs.filter(z => !z.x.finished).length} en course de ton côté</div></div><span class="grow"></span>
+      <button class="btn sm ${obsFix ? 'pri' : ''}" data-a="obsFixT">${obsFix ? 'Correction active' : 'Corriger un passage'}</button></div>
+    <p class="muted small">${obsFix ? 'Mode correction : toucher un coureur retire son dernier passage.' : team ? 'Touche la couleur de l\'équipe à chaque passage du témoin devant la tablette.' : 'Touche le coureur à chaque passage sur la ligne.'}</p>
+    ${tiles}<div class="row end">${exitB}</div>` };
+  }
+  const done = xs.filter(z => z.x.finished).length;
+  return { ...head, body: `
+    <section class="card soft"><h2>Course terminée, merci !</h2><p>${ids.length > 1 ? 'Vous avez' : 'Tu as'} noté <b>${sum(xs.map(z => z.x.n))}</b> passages · <b>${done}/${xs.length}</b> ${team ? 'équipes' : 'coureurs'} arrivés. Rends la tablette au professeur : il compare avec sa saisie.</p></section>
+    <div class="tw"><table><thead><tr><th class="n">N°</th><th>${team ? 'Équipe' : 'Coureur'}</th><th class="n">Passages</th><th class="n">Temps</th></tr></thead><tbody>
+    ${xs.map(({ u, x }) => `<tr><td class="n">${nums[u] ?? ''}</td><td>${nm(u)}</td><td class="n">${x.n}/${x.segs.length}</td><td class="n">${x.finished ? fmtT(x.time, true) : '–'}</td></tr>`).join('')}</tbody></table></div>
+    <div class="row end"><button class="btn pri big" data-a="obsExit">🔒 Rendre la tablette au professeur</button></div>` };
+}
+A.obsRaceStart = async () => {
+  const c = obsCfg(); if (c?.kind !== 'race') return; if (raceOf(c.cid, c.rid)?.startedAt) { render(); return; }
+  if (!await ask('Donner le départ ?', 'À faire seulement si le professeur te le demande, au signal de départ.', 'Départ')) return;
+  if (raceOf(c.cid, c.rid)?.startedAt) { render(); return; }
+  S = { ...S, cid: c.cid, rid: c.rid }; A.raceStart();
+};
+A.obsPass = (d) => {
+  const c = obsCfg(); if (c?.kind !== 'race') return; const r = raceOf(c.cid, c.rid); if (!r?.startedAt || r.endedAt) return;
+  const base = P(c.cid, passPath(c.cid, r.id, d.u, 'obs')); const ps = passOf(c.cid, r.id, d.u, 'obs'); const x = unitRes(c.cid, r, d.u, 'obs');
+  const un = r.units[d.u]; const who = un.kind === 'solo' ? (CL(c.cid).students?.[unitMembers(un)[0]]?.first || '') : un.label;
+  if (obsFix) { if (!ps.length) return; DB.remove(base + '/' + ps[ps.length - 1].id); toast(`Dernier passage de ${esc(who)} retiré.`); return; }
+  if (x.finished) { toast(`${esc(who)} est déjà arrivé${un.kind === 'solo' ? '' : 'e'}. Pour corriger, touche « Corriger un passage ».`); return; }
+  if (x.lastPass && Date.now() - x.lastPass.t < 30000) { toast('Passage ignoré : moins de 30 secondes après le précédent.'); return; }
+  const id = DB.push(base, Date.now()); const y = unitRes(c.cid, raceOf(c.cid, c.rid), d.u, 'obs');
+  toast(`${esc(who)} : ${y.finished ? `arrivée en ${fmtT(y.time, true)}` : `passage ${y.n}/${y.segs.length}`}`, { undo: () => DB.remove(base + '/' + id) });
+  if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) { }
+};
+
+/* ---------- V42 : observateurs du fractionné ---------- */
+TICK.obsFracEl = (d) => { const c = obsCfg(); const g = c?.kind === 'frac' && fracOf(c.cid, c.fsid)?.groups?.[d.g]; if (!g?.startedAt) return null; return fmtClock((Date.now() - g.startedAt) / 1000); };
+function obsFracView(c) {
+  const { cid } = c; const fs = fracOf(cid, c.fsid); const l = CL(cid).lessons?.[fs.lid] || {}; const o = fracObsOf(cid, fs.id); const ids = obsIds(o);
+  const head = obsHead(cid, o, `${esc(fs.name || 'Fractionné')} · ${lessonName(l)}`); if (!o) return obsStopped(head);
+  const sm = stuMap(cid); const { map } = fracAssign(cid, fs); const gs = groupsSorted(fs);
+  const exitB = `<button class="btn sm ghost" data-a="obsExit">🔒 Rendre la tablette</button>`;
+  const started = gs.some(([, g]) => g.startedAt);
+  if (fs.ended) {
+    const rows = []; for (const [gid] of gs) { const st = fracGroupState(cid, fs, gid, 'obs'); for (const sid of [...new Set(st.checks.map(x => x.sid))]) if (sm[sid] && !ids.includes(sid)) { const mine = st.checks.filter(x => x.sid === sid && x.cat); rows.push({ s: sm[sid], g: fs.groups[gid], n: st.checks.filter(x => x.sid === sid).length, sc: mine.length ? avg(mine.map(x => PONCT[x.cat].score)) : null }); } }
+    rows.sort((a, b) => a.s.num - b.s.num);
+    return { ...head, body: `
+    <section class="card soft"><h2>Séance terminée, merci !</h2><p>${ids.length > 1 ? 'Vous avez' : 'Tu as'} fait <b>${sum(rows.map(x => x.n))}</b> pointages. Rends la tablette au professeur : il compare avec sa saisie.</p></section>
+    <div class="tw"><table><thead><tr><th class="n">N°</th><th>Élève</th><th>Groupe</th><th class="n">Pointages</th><th class="n">Ponctualité</th></tr></thead><tbody>
+    ${rows.map(x => `<tr><td class="n">${x.s.num}</td><td>${esc(sname(x.s))}</td><td>${esc(x.g.name)}</td><td class="n">${x.n}</td><td class="n">${x.sc != null ? fr(x.sc * 100, 0) + ' %' : '–'}</td></tr>`).join('')}</tbody></table></div>
+    <div class="row end"><button class="btn pri big" data-a="obsExit">🔒 Rendre la tablette au professeur</button></div>` };
+  }
+  const panel = ([gid, g]) => {
+    const st = fracGroupState(cid, fs, gid, 'obs'); const mem = Object.entries(map).filter(([s, a]) => a.gid === gid && sm[s] && !ids.includes(s)).map(([s]) => s).sort((x, y) => sm[x].num - sm[y].num);
+    return `<div class="fg"><div class="fg-h" style="background:${colorHex(g.color)};color:${inkOn(colorHex(g.color))}"><span style="font-weight:800;font-size:18px">${esc(g.name)}</span><span class="small" style="font-weight:600">${planLine(g)}</span><span class="grow"></span>
+        ${g.startedAt ? `<span class="clock" style="background:var(--ink);color:var(--brand);padding:2px 8px;border-radius:4px" data-tick="obsFracEl" data-g="${gid}">00:00</span>` : '<span class="small">En attente du départ</span>'}</div>
+      <div class="fg-b">${g.startedAt && !st.finished && !obsFix ? `<button class="btn dark" data-a="obsFAll" data-g="${gid}">Tout le groupe passe ensemble</button>` : ''}
+        <div class="fmem">${mem.map(s => { const mine = st.checks.filter(x => x.sid === s); const lc = mine[mine.length - 1];
+          return `<button data-a="obsCheck" data-g="${gid}" data-sid="${s}" ${!g.startedAt ? 'disabled' : ''}><span class="nm">${sm[s].num} · ${esc(sname(sm[s]))}${hx(cid, s)}</span><span class="small">${mine.length}/${st.sched.length} ${lc?.cat ? ponctPill(lc.cat) : ''}</span></button>`; }).join('') || '<span class="muted small">Aucun élève</span>'}</div></div></div>`;
+  };
+  return { ...head, body: `
+    ${!started ? `<section class="card soft"><h2>${ids.length > 1 ? 'Votre mission' : 'Ta mission'}</h2><p>Quand un groupe est parti, <b>touche le prénom de chaque élève qui passe devant la tablette</b> (ou « Tout le groupe passe ensemble »).${ids.length > 1 ? ' Répartissez-vous les groupes entre observateurs.' : ''} Le professeur fait la même chose de son côté : à la fin, il compare les deux saisies.</p><p class="small muted">Les chronos démarrent quand le professeur donne le départ de chaque groupe.</p></section>` : ''}
+    <div class="clockbar" style="position:static"><div><div class="sub">À l'heure = ± 10 s · en avance / en retard = 10 à 20 s · au-delà : trop d'avance / très en retard</div></div><span class="grow"></span>
+      <button class="btn sm ${obsFix ? 'pri' : ''}" data-a="obsFixT">${obsFix ? 'Correction active' : 'Corriger un pointage'}</button></div>
+    <p class="muted small">${obsFix ? 'Mode correction : touche un élève pour retirer son dernier pointage.' : 'Touche un élève quand il passe devant toi.'}</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${gs.map(panel).join('')}</div>
+    <div class="row end">${exitB}</div>` };
+}
+A.obsCheck = (d) => {
+  const c = obsCfg(); if (c?.kind !== 'frac') return; const fs = fracOf(c.cid, c.fsid); if (!fs || fs.ended) return; const s = CL(c.cid).students[d.sid];
+  const base = P(c.cid, `fracObs/${fs.id}/checks/${d.g}`);
+  if (obsFix) { const mine = fracGroupState(c.cid, fs, d.g, 'obs').checks.filter(x => x.sid === d.sid); if (mine.length) { DB.remove(base + '/' + mine[mine.length - 1].id); toast(`Dernier pointage de ${esc(s.first)} retiré.`); } return; }
+  const id = DB.push(base, { sid: d.sid, at: Date.now() });
+  const x = fracGroupState(c.cid, fracOf(c.cid, c.fsid), d.g, 'obs').checks.find(y => y.id === id);
+  toast(x?.cat ? `${esc(s.first)} : ${PONCT[x.cat].label} (${x.delta > 0 ? '+' : ''}${Math.round(x.delta)} s)` : `${esc(s.first)} : pointé`, { cls: x?.cat ? 'p-' + x.cat : '', undo: () => DB.remove(base + '/' + id) });
+};
+A.obsFAll = (d) => {
+  const c = obsCfg(); if (c?.kind !== 'frac') return; const fs = fracOf(c.cid, c.fsid); if (!fs || fs.ended) return; const ids = obsIds(fracObsOf(c.cid, fs.id));
+  const sids = Object.entries(fracAssign(c.cid, fs).map).filter(([s, a]) => a.gid === d.g && !ids.includes(s)).map(([s]) => s); if (!sids.length) return;
+  const now = Date.now(); const upd = {}; sids.forEach((sid, i) => { upd[uid() + i] = { sid, at: now }; });
+  DB.update(P(c.cid, `fracObs/${fs.id}/checks/${d.g}`), upd);
+  toast(`${esc(fs.groups[d.g].name)} : ${sids.length} élèves pointés`, { undo: () => DB.update(P(c.cid, `fracObs/${fs.id}/checks/${d.g}`), Object.fromEntries(Object.keys(upd).map(k => [k, null]))) });
+};
+
 /** Fin du mode observateur : le code de synchronisation est demandé */
 A.obsExit = () => obsExit();
 function obsExit() {
@@ -2883,7 +3126,10 @@ function obsExit() {
       const code = inp.value.trim().toUpperCase().replace(/\s+/g, '');
       let cur = ''; try { cur = (localStorage.getItem('chronoDF.syncCode') || '').toUpperCase(); } catch (e) { }
       if (!code || code !== cur) { const m = box.querySelector('#ox-msg'); m.textContent = 'Code incorrect.'; m.className = 'small ul-bad'; return; }
-      close(); obsSave(null); obsFix = false; go('warm', { cid: c.cid, lid: c.lid, wk: c.k }); toast('Appareil déverrouillé : retour à l\'échauffement.');
+      close(); obsSave(null); obsFix = false;
+      if (c.kind === 'race') { go('race', { cid: c.cid, lid: c.lid, rid: c.rid, from: 'lesson', sel: null }); toast('Appareil déverrouillé : retour à la course.'); }
+      else if (c.kind === 'frac') { go('frac', { cid: c.cid, lid: c.lid, fsid: c.fsid }); toast('Appareil déverrouillé : retour au fractionné.'); }
+      else { go('warm', { cid: c.cid, lid: c.lid, wk: c.k }); toast('Appareil déverrouillé : retour à l\'échauffement.'); }
     };
     box.querySelector('#ox-ok').onclick = ok; inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); ok(); } });
   });
@@ -2919,21 +3165,70 @@ A.obsPickAll = (d) => { const rows = warmObsCompare(S.cid, WK()) || []; DB.set(P
 CH.obsOnlyDiff = (el) => { obsOnlyDiff = el.checked; render(); };
 A.obsDrop = async () => { if (await ask('Effacer la saisie des observateurs ?', 'Leurs arrêts et leurs tours seront supprimés ; seule ta saisie restera.', 'Effacer', true)) DB.set(P(S.cid, `warmObs/${WK()}`), null); };
 
-/* ---------- Fiche élève : rôle d'observateur ---------- */
+/* ---------- V42 : comparaison pour les courses et le fractionné (écran du professeur) ---------- */
+function obsWhoChips(cid, o, lid) {
+  const sm = stuMap(cid); const ids = obsIds(o);
+  return `<div class="obswho"><span class="label">Observateur${ids.length > 1 ? 's' : ''} de la situation</span><div class="row">${ids.map(id => { const st = sm[id]; return st ? `<span class="pill info"><b class="tabnum">${st.num}</b>&nbsp;${esc(sname(st))}${attOf(cid, lid, id) === 'I' ? ' · inapte' : attOf(cid, lid, id) === 'A' ? ' · absent' : ''}</span>` : ''; }).join(' ')}</div></div>`;
+}
+const obsTd = (v, d) => `<td class="n${d ? ' odiff' : ''}">${v}</td>`;
+function raceObsSection(cid, r) {
+  const o = raceObsOf(cid, r.id); if (!o) return '';
+  const rows = raceObsCompare(cid, r) || []; const pr = raceObsPrec(cid, r); const sm = stuMap(cid); const nums = raceNums(cid, r);
+  const nd = rows.filter(x => x.diff).length; const show = obsOnlyDiff ? rows.filter(x => x.diff) : rows; const nObs = rows.filter(x => x.src === 'obs').length;
+  const nm = (x) => x.un.kind === 'solo' ? esc(sname(sm[unitMembers(x.un)[0]])) + hx(cid, unitMembers(x.un)[0]) : `${colorDot(x.un.color)} ${esc(x.un.label)}`;
+  const tm = (y) => y.finished ? fmtT(y.time, true) : '<span class="muted">–</span>';
+  return `<section class="card obscmp"><h2>👀 Double saisie : prof et observateurs</h2>${obsWhoChips(cid, o, r.lid)}
+    <div class="grid k">${kpi(`${nd}/${rows.length}`, `${isTeamRace(r) ? 'équipes' : 'coureurs'} avec un écart`)}${kpi(pr?.pct != null ? fr(pr.pct, 0) + ' %' : '–', `passages notés à ${OBS_RACE_TOL} s près${pr?.ref ? ` (${pr.hit}/${pr.ref})` : ''}`)}${kpi(pr?.timeGap != null ? fr(pr.timeGap, 1) + ' s' : '–', 'écart moyen sur le temps final')}${kpi(pr ? pr.extra : '–', 'passages notés en trop')}</div>
+    <p class="small muted">Les cases surlignées montrent les écarts (nombre de passages, temps à plus de ${OBS_RACE_TOL} s). Pour chaque ${isTeamRace(r) ? 'équipe' : 'coureur'}, choisis la saisie qui compte : celle du prof par défaut. La saisie retenue donne le temps, la note et les records.</p>
+    <div class="row"><span class="label">Pour tous</span><button class="btn sm" data-a="obsRPickAll" data-val="prof">Saisie du prof</button><button class="btn sm" data-a="obsRPickAll" data-val="obs">Saisie des observateurs</button><span class="grow"></span>
+      <label class="row small"><input type="checkbox" data-c="obsOnlyDiff" ${obsOnlyDiff ? 'checked' : ''}> Seulement les écarts</label></div>
+    ${show.length ? `<div class="tw"><table class="obst"><thead><tr><th rowspan="2" class="n">N°</th><th rowspan="2">${isTeamRace(r) ? 'Équipe' : 'Coureur'}</th><th colspan="2" class="n">Passages</th><th colspan="2" class="n">Temps</th><th rowspan="2" class="n">Plus grand écart<br>sur un passage</th><th rowspan="2">Saisie qui compte</th></tr>
+      <tr>${'<th class="n">Prof</th><th class="n">Observateurs</th>'.repeat(2)}</tr></thead><tbody>
+      ${show.map(x => `<tr${x.diff ? ' class="hasdiff"' : ''}><td class="n">${nums[x.u] ?? ''}</td><td>${nm(x)}</td>${obsTd(`${x.p.n}/${x.p.segs.length}`, x.dN)}${obsTd(`${x.b.n}/${x.b.segs.length}`, x.dN)}${obsTd(tm(x.p), x.dT)}${obsTd(tm(x.b), x.dT)}${obsTd(x.gap != null ? fr(x.gap, 1) + ' s' : '–', x.dGap)}
+        <td>${seg(x.src, [['prof', 'Prof'], ['obs', 'Observateurs']], 'obsRPick', `data-u="${x.u}"`)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">Aucun écart entre les deux saisies.</p>'}
+    <p class="small muted">${nObs ? `Saisie des observateurs retenue pour ${nObs} ${isTeamRace(r) ? 'équipe' : 'coureur'}${nObs > 1 ? 's' : ''} : leurs passages remplacent ceux du prof dans les résultats ci-dessous.` : 'Tous les résultats ci-dessous viennent de la saisie du prof.'} La précision des observateurs apparaît sur la fiche de chacun.</p>
+    <div class="row end"><button class="btn sm danger" data-a="obsRDrop">Effacer la saisie des observateurs</button></div></section>`;
+}
+A.obsRPick = (d) => DB.set(P(S.cid, `raceObs/${S.rid}/pick/${d.u}`), d.val === 'obs' ? 'obs' : null);
+A.obsRPickAll = (d) => { const r = raceOf(S.cid, S.rid); const rows = r ? raceObsCompare(S.cid, r) || [] : []; DB.set(P(S.cid, `raceObs/${S.rid}/pick`), d.val === 'obs' ? Object.fromEntries(rows.map(x => [x.u, 'obs'])) : null); };
+A.obsRDrop = async () => { if (await ask('Effacer la saisie des observateurs ?', 'Leurs passages seront supprimés ; seule ta saisie restera.', 'Effacer', true)) DB.set(P(S.cid, `raceObs/${S.rid}`), null); };
+
+function fracObsSection(cid, fs) {
+  const o = fracObsOf(cid, fs.id); if (!o) return '';
+  const rows = fracObsCompare(cid, fs) || []; const pr = fracObsPrec(cid, fs);
+  const nd = rows.filter(x => x.diff).length; const show = obsOnlyDiff ? rows.filter(x => x.diff) : rows; const nObs = rows.filter(x => x.src === 'obs').length;
+  const pc = (v) => v != null ? fr(v, 0) + ' %' : '<span class="muted">–</span>';
+  return `<section class="card obscmp"><h2>👀 Double saisie : prof et observateurs</h2>${obsWhoChips(cid, o, fs.lid)}
+    <div class="grid k">${kpi(`${nd}/${rows.length}`, 'élèves avec un écart')}${kpi(pr?.pct != null ? fr(pr.pct, 0) + ' %' : '–', `jugements identiques${pr?.ref ? ` (${pr.hit}/${pr.ref})` : ''}`)}${kpi(pr ? pr.extra : '–', 'pointages en trop')}</div>
+    <p class="small muted">Les cases surlignées montrent les écarts (nombre de pointages, jugement différent sur un passage : à l'heure, en avance, en retard…). Pour chaque élève, choisis la saisie qui compte : celle du prof par défaut. La saisie retenue compte pour la ponctualité.</p>
+    <div class="row"><span class="label">Pour tous</span><button class="btn sm" data-a="obsFPickAll" data-val="prof">Saisie du prof</button><button class="btn sm" data-a="obsFPickAll" data-val="obs">Saisie des observateurs</button><span class="grow"></span>
+      <label class="row small"><input type="checkbox" data-c="obsOnlyDiff" ${obsOnlyDiff ? 'checked' : ''}> Seulement les écarts</label></div>
+    ${show.length ? `<div class="tw"><table class="obst"><thead><tr><th rowspan="2" class="n">N°</th><th rowspan="2">Élève</th><th colspan="2" class="n">Pointages</th><th colspan="2" class="n">Ponctualité</th><th rowspan="2" class="n">Jugements<br>identiques</th><th rowspan="2">Saisie qui compte</th></tr>
+      <tr>${'<th class="n">Prof</th><th class="n">Observateurs</th>'.repeat(2)}</tr></thead><tbody>
+      ${show.map(x => `<tr${x.diff ? ' class="hasdiff"' : ''}><td class="n">${x.s.num}</td><td>${esc(sname(x.s))}${hx(cid, x.s.id)}</td>${obsTd(x.p.length, x.dN)}${obsTd(x.b.length, x.dN)}${obsTd(pc(x.sp), x.dJ)}${obsTd(pc(x.sb), x.dJ)}${obsTd(x.both ? `${x.same}/${x.both}` : '–', x.dJ)}
+        <td>${seg(x.src, [['prof', 'Prof'], ['obs', 'Observateurs']], 'obsFPick', `data-sid="${x.s.id}"`)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">Aucun écart entre les deux saisies.</p>'}
+    <p class="small muted">${nObs ? `Saisie des observateurs retenue pour ${nObs} élève${nObs > 1 ? 's' : ''} : leurs pointages remplacent ceux du prof ci-dessous et dans la note de ponctualité.` : 'Tous les pointages ci-dessous viennent de la saisie du prof.'} La précision des observateurs apparaît sur la fiche de chacun.</p>
+    <div class="row end"><button class="btn sm danger" data-a="obsFDrop">Effacer la saisie des observateurs</button></div></section>`;
+}
+A.obsFPick = (d) => DB.set(P(S.cid, `fracObs/${S.fsid}/pick/${d.sid}`), d.val === 'obs' ? 'obs' : null);
+A.obsFPickAll = (d) => { const fs = fracOf(S.cid, S.fsid); const rows = fs ? fracObsCompare(S.cid, fs) || [] : []; DB.set(P(S.cid, `fracObs/${S.fsid}/pick`), d.val === 'obs' ? Object.fromEntries(rows.map(x => [x.s.id, 'obs'])) : null); };
+A.obsFDrop = async () => { if (await ask('Effacer la saisie des observateurs ?', 'Leurs pointages seront supprimés ; seule ta saisie restera.', 'Effacer', true)) DB.set(P(S.cid, `fracObs/${S.fsid}`), null); };
+
+/* ---------- Fiche élève : rôle d'observateur (toutes les situations, V42) ---------- */
 function obsStudentCard(cid, s) {
-  const list = obsOfStudent(cid, s.id).filter(x => warmEnded(x.w) && x.pr); if (!list.length) return '';
-  const R = list.map(x => x.pr); const ref = sum(R.map(p => p.ref)), hit = sum(R.map(p => p.hit)); const gaps = R.filter(p => p.lapsGap != null);
+  const list = obsAllOfStudent(cid, s.id); if (!list.length) return '';
+  const ref = sum(list.map(p => p.ref)), hit = sum(list.map(p => p.hit));
   const word = obsWord(s); const W = word[0].toUpperCase() + word.slice(1);
   return `<section class="card soft"><h2>👀 Rôle d'${word}</h2>
-    <p>${W} sur ${list.length} échauffement${list.length > 1 ? 's' : ''} : <b>${ref ? fr(hit / ref * 100, 0) + ' %' : '–'}</b> des arrêts bien repérés${ref ? ` (${hit}/${ref})` : ''}${gaps.length ? ` · écart moyen de <b>${fr(avg(gaps.map(p => p.lapsGap)), 1)} tour</b> sur les tours comptés` : ''}.</p>
-    <div class="tw"><table><thead><tr><th>Échauffement</th><th class="n">Coureurs</th><th class="n">Arrêts repérés</th><th class="n">En trop</th><th class="n">Écart tours</th><th class="n">Notes identiques</th></tr></thead><tbody>
-    ${list.map(({ l, k, pr }) => { const oth = obsIds(warmObsOf(cid, k)).filter(id => id !== s.id); return `<tr><td>${warmTag(l.num, k)} · ${dateFr(l.date)}${oth.length ? `<br><span class="small muted">en groupe avec ${esc(obsNames(cid, { who: Object.fromEntries(oth.map(id => [id, true])) }))}</span>` : ''}</td><td class="n">${pr.n}</td><td class="n">${pr.pct != null ? `<b>${fr(pr.pct, 0)} %</b> (${pr.hit}/${pr.ref})` : 'aucun arrêt'}</td><td class="n">${pr.extra}</td><td class="n">${pr.lapsGap != null ? fr(pr.lapsGap, 1) : '–'}</td><td class="n">${pr.same}/${pr.n}</td></tr>`; }).join('')}
-    </tbody></table></div><p class="small muted">Précision de la saisie faite sur la tablette (seul ou en groupe), comparée à la saisie retenue par l'enseignant. Un arrêt est bien repéré s'il est noté à ${OBS_TOL} s près.</p></section>`;
+    <p>${W} sur ${list.length} situation${list.length > 1 ? 's' : ''} : <b>${ref ? fr(hit / ref * 100, 0) + ' %' : '–'}</b> de saisies justes${ref ? ` (${hit}/${ref})` : ''}.</p>
+    <div class="tw"><table><thead><tr><th>Situation</th><th class="n">Observés</th><th class="n">Saisies justes</th><th class="n">En trop</th><th>Détail</th></tr></thead><tbody>
+    ${list.map(x => { const oth = obsIds(x.o).filter(id => id !== s.id); return `<tr><td>${esc(x.label)} · ${dateFr(x.date)}${oth.length ? `<br><span class="small muted">en groupe avec ${esc(obsNames(cid, { who: Object.fromEntries(oth.map(id => [id, true])) }))}</span>` : ''}</td><td class="n">${x.n}</td><td class="n">${x.ref ? `<b>${fr(x.hit / x.ref * 100, 0)} %</b> (${x.hit}/${x.ref} ${x.what})` : `aucun ${x.what.replace(/s$/, '')}`}</td><td class="n">${x.extra}</td><td class="small">${esc(x.detail || '')}</td></tr>`; }).join('')}
+    </tbody></table></div><p class="small muted">Saisie faite sur la tablette (seul ou en groupe), comparée à la saisie retenue par l'enseignant. Échauffement : arrêt repéré à ${OBS_TOL} s près. Course : passage noté à ${OBS_RACE_TOL} s près. Fractionné : même jugement (à l'heure, en avance, en retard…) sur le passage.</p></section>`;
 }
 function obsFicheLine(cid, s) {
-  const list = obsOfStudent(cid, s.id).filter(x => warmEnded(x.w) && x.pr); if (!list.length) return '';
-  const R = list.map(x => x.pr); const ref = sum(R.map(p => p.ref)), hit = sum(R.map(p => p.hit)); const gaps = R.filter(p => p.lapsGap != null);
-  return `<p><b>Rôle d'${obsWord(s)} :</b> ${list.map(x => warmTag(x.l.num, x.k)).join(', ')} · ${ref ? fr(hit / ref * 100, 0) + ' % des arrêts bien repérés' : 'aucun arrêt à repérer'}${gaps.length ? ` · écart moyen ${fr(avg(gaps.map(p => p.lapsGap)), 1)} tour` : ''}</p>`;
+  const list = obsAllOfStudent(cid, s.id); if (!list.length) return '';
+  const ref = sum(list.map(p => p.ref)), hit = sum(list.map(p => p.hit));
+  return `<p><b>Rôle d'${obsWord(s)} :</b> ${list.map(x => esc(x.label)).join(', ')} · ${ref ? fr(hit / ref * 100, 0) + ' % de saisies justes' : 'aucune saisie à comparer'}</p>`;
 }
 /* =====================================================================
    FRACTIONNÉ
@@ -3083,7 +3378,7 @@ TICK.fracPlan = (d) => {
 };
 A.gAdd = () => { const fs = fracOf(S.cid, S.fsid); const n = Object.keys(fs.groups).length; updFs('groups/' + uid(), newGroup(n)); };
 A.gDel = async (d) => { if (await ask('Supprimer ce groupe ?', 'Ses élèves repassent sans groupe.', 'Supprimer', true)) updFs('groups/' + d.g, null); };
-A.fracDel = async () => { if (!await ask('Supprimer la séance ?', 'Les pointages seront effacés.', 'Supprimer', true)) return; DB.update(P(S.cid), { ['frac/' + S.fsid]: null, ['fracChecks/' + S.fsid]: null, ['fracMoves/' + S.fsid]: null, ['fracOver/' + S.fsid]: null }); go('lesson'); };
+A.fracDel = async () => { if (!await ask('Supprimer la séance ?', 'Les pointages seront effacés.', 'Supprimer', true)) return; DB.update(P(S.cid), { ['frac/' + S.fsid]: null, ['fracChecks/' + S.fsid]: null, ['fracMoves/' + S.fsid]: null, ['fracOver/' + S.fsid]: null, ['fracObs/' + S.fsid]: null }); go('lesson'); };
 /* ---------- Modèles de groupe (V38) ----------
    Un modèle de groupe = le travail d'un groupe (distance, répétitions, cible, récup), sans les élèves.
    Les anciens modèles de séance complète (plans/) restent proposés à la création d'une séance. */
@@ -3170,6 +3465,7 @@ function fracLive(cid, fs) {
       <button class="btn sm ${fracFix ? 'pri' : ''}" data-a="fracFix">${fracFix ? 'Correction active' : 'Corriger un pointage'}</button>
       <button class="btn sm" data-a="fracMove">Changer un élève de groupe</button>
       <button class="btn sm" data-a="fracEnd">Terminer la séance</button></div>
+    ${obsBanner('frac', cid, fs.id)}
     <p class="muted small">${fracFix ? 'Mode correction : touche un élève pour retirer son dernier pointage.' : 'Touche un élève quand il passe devant toi. Le mode élèves (chacun pointe son prénom) viendra avec la synchronisation.'}</p>
     <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${gs.map(panel).join('')}</div>
     <div class="row"><button class="btn" data-a="fracPrint" data-k="groups">Fiches des groupes</button><button class="btn" data-a="fracPrint" data-k="teacher">Synthèse enseignant</button></div>`;
@@ -3221,6 +3517,7 @@ function fracRecap(cid, fs) {
   const dist = cats.map(k => [k, all.filter(c => c.cat === k).length]);
   return `
     <div class="grid k">${kpi(all.length, 'pointages')}${dist.map(([k, n]) => kpi(all.length ? fr(n / all.length * 100, 0) + ' %' : '–', PONCT[k].label)).join('')}</div>
+    ${fracObsSection(cid, fs)}
     <section class="card soft"><h3>Cette séance est-elle représentative ?</h3>
       <p class="small">Si un problème a faussé les pointages (bug, batterie, oubli de toucher un élève, consigne mal comprise), indique-le : la séance ne comptera pas dans le bonus de ponctualité.</p>
       ${seg(fs.repr === false ? '0' : '1', [['1', 'Oui, elle compte'], ['0', 'Non, ne pas la compter']], 'fracRepr')}

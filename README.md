@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 41 · 08/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 42 · 08/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -61,6 +61,14 @@ Pour confier l'échauffement à un ou plusieurs élèves sur la tablette tout en
 - Les deux appareils doivent être synchronisés (même code). Sans internet sur la tablette, le départ donné sur le téléphone n'arrive pas : l'élève touche alors « Départ » au signal.
 - « Recommencer l'échauffement » efface aussi la saisie de l'élève.
 - Données : `warmObs/<échauffement>` = { who (élèves observateurs, V33), by (1er observateur), stops (arrêts de l'élève), laps (tours de l'élève), pick (coureurs pour qui la saisie de l'élève compte) }.
+
+### Observateurs pour toutes les situations (V42)
+Le même mode observateurs existe maintenant pour **le 4/5 tours, le 3000 m collectif, le relais, les courses de la leçon 1 et le fractionné**. Le bouton « 📱 Confier cet appareil aux observateurs » apparaît sur l'écran du chrono (course prête ou en cours, fractionné prêt ou en cours). Sur téléphone, il n'y a plus de texte à côté du bouton : l'explication est dans la fenêtre qui s'ouvre.
+- **Choix des observateurs** : les élèves qui ne courent pas dans cette situation (absents, inaptes, élèves de l'autre demi-groupe) sont proposés en premier. Le prof garde la situation ouverte sur son téléphone ; le chrono est commun.
+- **Ce que notent les observateurs** : 4/5 tours et leçon 1 : ils touchent le coureur à chaque passage sur la ligne (même règle que le prof : passage ignoré à moins de 30 s du précédent). 3000 m et relais : ils touchent la couleur de l'équipe à chaque passage du témoin devant la tablette. Fractionné : ils pointent chaque élève qui passe (ou « Tout le groupe passe ensemble ») et voient le jugement (à l'heure, en avance…). Bouton « Corriger » pour retirer le dernier passage ou pointage. À la fin, la tablette affiche leur bilan, puis « Rendre la tablette » (code de synchronisation).
+- **Comparaison** (bilan de la course ou récapitulatif du fractionné), carte « Double saisie : prof et observateurs » : courses : passages et temps (prof / observateurs) et plus grand écart sur un passage, surligné au-delà de 2 s ; fractionné : pointages, ponctualité et jugements identiques. Pour chaque coureur, équipe ou élève, **la saisie qui compte** est celle du prof par défaut ; choisir « Observateurs » fait compter la leur pour le temps, la note, les records ou la ponctualité. « Modifier les temps » corrige la saisie retenue.
+- **Fiche de l'élève** : la carte « 👀 Rôle d'observateur » regroupe toutes les situations observées avec le pourcentage de saisies justes (échauffement : arrêt à 30 s près ; course : passage à 2 s près ; fractionné : même jugement).
+- Données : `raceObs/<course>` = { who, by, at, pass (passages par équipe ou coureur), pick } ; `fracObs/<séance>` = { who, by, at, checks (pointages par groupe), pick (élèves) }.
 
 ### 4 ou 5 tours
 - Chaque élève court son projet : 4 tours (1600 m) ou 5 tours (2000 m), avec un temps visé. **Dès 12/20 au 4 tours, l'élève passe au 5 tours** (V26, même règle pour tous les niveaux et les deux sexes). Le temps correspondant vient du barème du niveau et du sexe : 1600 m en 11'00 (filles) / 10'00 (garçons) en 6e, 10'00 / 9'20 en 5e, 10'00 / 9'00 en 4e, 10'00 / 8'40 en 3e. La distance proposée par défaut, les conseils de la fiche élève, de l'espace élèves et les modalités suivent cette règle (réglée dans `src/core.js`, `SWITCH5_NOTE`).
@@ -362,7 +370,7 @@ app-demi-fond/
     ├── ui.js          navigation, classes, élèves, leçons, appel
     ├── teams.js       composition des équipes, glisser-déposer
     ├── races.js       courses : 4/5 tours, 3000 m, 800 m, leçon 1, échauffement
-    ├── obs.js         double saisie de l'échauffement : mode observateur, comparaison, précision de l'élève
+    ├── obs.js         élèves observateurs (échauffement, courses, fractionné) : mode observateur, comparaison, précision de l'élève
     ├── frac.js        fractionné
     ├── stats.js       statistiques, évaluation, fiches élèves, diplômes, réglages
     ├── lessonprint.js fiches de leçon (enseignant et groupes)
@@ -381,7 +389,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 41 (QR code sous la note estimée de la fiche de suivi, vers l'espace élèves ; adresse réglable).
+- Version actuelle : 42 (élèves observateurs pour toutes les situations : 4/5 tours, 3000 m, relais, leçon 1 et fractionné ; sur téléphone, le bandeau ne garde que le bouton « Confier cet appareil aux observateurs »).
+- V41 (QR code sous la note estimée de la fiche de suivi, vers l'espace élèves ; adresse réglable).
 - V40 (fiche de suivi demi-page A4 paysage recto-verso, 2 par feuille, projet de course intégré au tableau du 4/5 tours, impression préremplie par l'enseignant ; espace élèves : règle de l'échauffement et bloc aménagement retirés).
 - V39 (espace élèves allégé : échauffement, 4/5 tours (note + palier suivant), fractionné et aménagement sans texte d'explication ; fractionné : nouveau profil « Constamment très en retard ou très en avance » = 0/2 ; animation du fractionné sur un terrain coupé en 4 : départ à la tablette, cages de foot = 100 m et 300 m, en face = 200 m, distances de 100 à 800 m ; fiche élève demi-page en cours de validation, propositions dans `propositions/`).
 - V38 (espace élèves en grandes cases-boutons, échauffement par leçons et arrêts, fractionné par profil de ponctualité + animation, fiche de suivi PDF ; récupération en secondes au fractionné ; modèles de groupe ; relais à distance réglable pour tous les niveaux, dans les statistiques).
