@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 37 · 07/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 38 · 08/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -25,7 +25,7 @@ Pour l'utiliser sur tablette, on peut héberger le fichier sur GitHub Pages, La 
 | Tests de la leçon 1 (solo, duo, équipe, 7 courses) | | ✓ |
 | 4 ou 5 tours (barèmes GNC 1600 m / 2000 m, version 2024) | ✓ | ✓ |
 | Fractionné avec contrôle de la ponctualité | ✓ | ✓ |
-| 800 m en relais (une équipe de filles, une de garçons, 2 tours) | ✓ | |
+| Relais en fin de leçon (800 m par défaut, distance et équipes au choix, V38) | ✓ | ✓ |
 | 3000 m collectif en relais | | ✓ |
 
 ### Évaluation
@@ -122,12 +122,16 @@ Pour confier l'échauffement à un ou plusieurs élèves sur la tablette tout en
 - Depuis l'accueil, le bouton **Modèles de fractionné** puis **Créer un modèle** ouvre l'éditeur.
 - On y règle le nom du modèle, le niveau (ou tous niveaux), puis chaque groupe : couleur, nom, distance, répétitions, temps ou vitesse cible, récupération active ou passive. La durée totale et les heures de passage s'affichent au fur et à mesure.
 - L'enregistrement est automatique. Un modèle peut être modifié, dupliqué ou supprimé.
-- On peut aussi enregistrer une séance en cours comme modèle, depuis l'écran du fractionné.
+- **Modèles de groupe (V38)** : dans une séance, le bouton **💾 Modèle** d'un groupe enregistre seulement le travail de ce groupe (distance, répétitions, temps ou vitesse, récupération), sans les élèves. Chaque groupe d'une séance peut ensuite **appliquer un modèle de groupe** (liste en haut du groupe). Le bouton « Enregistrer un groupe comme modèle » (bas de l'écran et bilan) demande quel groupe enregistrer. Les modèles de groupe se renomment et se suppriment dans **Modèles de fractionné** ; les anciens modèles de séance complète sont gardés et toujours proposés à la création d'une séance.
+- **Saisie de la récupération (V38)** : « 30 », « 30 s », « 30 sec », 30" (même avec les guillemets du clavier iPad) = secondes ; « 1'30 », « 1:30 », « 1,30 », « 1 min 30 » = 1 min 30 ; « 2 min » ou « 2' » = 2 minutes ; un nombre seul de 1 à 5 = minutes. Un message confirme la durée comprise (ex. « Récupération : 45 secondes ») et le champ se sélectionne entièrement quand on le touche. Avant, « 30 s » était lu comme 30 minutes.
 - À chaque nouvelle séance de fractionné, les modèles sont proposés ; les élèves sont placés dans les groupes au moment de la séance.
 
-### 800 m (6e à 4e)
-- L'application crée automatiquement deux équipes, une de filles et une de garçons.
-- Les élèves se répartissent eux-mêmes sur la piste et se relaient sur 2 tours.
+### Relais (tous niveaux, V38 ; remplace le 800 m)
+- Situation **Relais** placée **en fin de leçon**, pour tous les niveaux (ajoutée en 3e).
+- **Distance au choix**, 800 m par défaut (liste de 400 à 3000 m, ou autre distance). Si elle n'est pas un multiple de 400 m, le départ est donné avant la tablette (ex. 1000 m : départ 200 m avant la tablette, puis 2 passages de 400 m).
+- **Équipes** : non mixtes par défaut (filles / garçons, 1 à 4 équipes par sexe), mixtes (2 à 6 équipes), ou équipes de la classe. Les équipes sont de niveau proche (répartition en serpentin d'après la meilleure course de chacun). Toucher un prénom le fait passer dans l'équipe suivante.
+- **Statistiques** : section « Relais » dans les statistiques de la classe (équipes arrivées, temps, km/h) ; dans **Comparer les classes**, indicateur « Relais km/h » par leçon et tableau « Relais entre classes » (meilleur temps filles, garçons, mixte par distance).
+- Les anciens 800 m restent lus comme des relais de 800 m filles / garçons.
 
 ---
 
@@ -198,6 +202,12 @@ Option de l'onglet **Évaluation** de la classe : « Note de projet » Non (par 
   - **estime sa note** en saisissant ses performances : échauffements (durée, minute du premier arrêt, coup de pouce), temps de l'équipe au 3000 m (3e), temps au 4 ou 5 tours (avec le palier suivant à viser), passages au fractionné. Le calcul suit les mêmes règles que le tableau de l'enseignant (moins bon échauffement retiré, moyenne des 2 meilleures courses, etc.). En 3e, la note est donnée sans et avec le bonus de ponctualité.
   - **Calcul du 4 ou 5 tours au choix** (V24) : moyenne de toutes les courses, des 2 meilleures, ou la meilleure (par défaut, le calcul choisi par l'enseignant). Les 4 tours et 5 tours comptent ensemble : une note de 4 tours meilleure qu'une note de 5 tours est retenue.
   - **Préparer mon 3000 m en équipe** (3e, V24) : nombre d'élèves (3 à 6) et objectif (palier du barème, record de France, ou temps libre) → temps de l'équipe, temps à tenir sur 100 m, 200 m et par tour, relais et distance de chaque coureur, temps de course et repos. À droite, un schéma de la piste (tablette, départ, postes) **animable** (lecture, pause, vitesse) : on voit le témoin passer de poste en poste et chaque coureur rester au poste où il arrive. Stratégie : N coureurs pour N−1 postes, le coureur 1 part avec le témoin 200 m avant la tablette (3 élèves : relais de 200 m ; 4 : 200/100/100 m ; 5 : 100 m ; 6 : 80 m).
+  - **Refonte V38 (simplifier la compréhension)** : après le niveau, fille/garçon et les modalités, l'élève ouvre **« Le barème pour estimer ma note »** (règle de l'échauffement, extrait du barème 4/5 tours de son sexe, ponctualité, barème du 3000 m en 3e), puis **une grande case-bouton par partie, une par ligne**, aux couleurs de la note estimée : Échauffement (jaune), 4 ou 5 tours (vert), Fractionné (rose), Projet Beaugrand 3000 m collectif (bleu, 3e). Chaque case affiche son résumé et ses points ; la toucher ouvre la saisie.
+    - **Échauffement** : nombre de leçons effectuées et nombre d'arrêts au total. Des cases par leçon apparaissent pour préciser les arrêts de chaque leçon (facultatif). L'arrêt est compté à la moitié du temps : 0 arrêt = 20/20, 1 arrêt = 15/20 (moitié + coup de pouce), 2 = 10/20, puis divisé par 2 à chaque arrêt de plus dans la même leçon (5 ; 2,5…). Sans détail : un seul arrêt par leçon, avec le coup de pouce. Plus d'arrêts que de leçons sans détail : arrêts répartis entre les leçons, sans coup de pouce (1 arrêt = 10/20) — choix de Louis du 08/12. Puis le calcul de la classe (sans le moins bon, etc.).
+    - **4 ou 5 tours** : nombre de tours et temps de chaque course, avec le projet de la prochaine course (note visée → temps, temps au tour).
+    - **Fractionné** : l'élève choisit le profil qui lui ressemble (toujours à l'heure ; à l'heure, quelques fois en retard/avance ; irrégulièrement à l'heure ; quelques fois très en retard/avance ; souvent très en retard/avance), calculé sur 10 passages avec la règle et la marge de l'enseignant (2 ; 2 ; 1,5 ; 1,2 ; 0,6 sur 2). Il peut aussi compter ses passages. **Animation « C'est quoi, un fractionné ? »** : répétitions, distance, temps ou vitesse, récupération (de base 8 × 200 m en 1 min, 30 s de récup) ; le temps défile en accéléré (×15, réglable ×5 à ×60).
+    - **3000 m collectif (3e)** : temps réalisé par l'équipe (points /4), nombre d'élèves du groupe (anime le schéma des relais), objectif.
+  - **📝 Ma fiche de suivi (PDF)** (V38) : fiche A4 recto-verso à remplir à chaque leçon (échauffement, 4/5 tours et projet, fractionné, 3000 m en 3e, relais, note estimée). Bouton dans l'espace élèves (impression → Enregistrer en PDF) ; fichiers prêts dans `fiches/`.
   - **🖨 Imprimer ma page** : une fiche A4 d'auto-évaluation (performances, note estimée, objectifs, lignes pour écrire son prochain objectif).
   - Ces saisies restent sur l'appareil de l'élève : rien n'est envoyé dans la base.
 - **Marge d'adaptation de la ponctualité** (V24, élèves et enseignant) : si l'élève n'a aucun passage à plus de 20 s et au plus 20 % de passages entre 10 et 20 s (ex. 8 à l'heure et 2 entre 10 et 20 s sur 10), il a tous les points de ponctualité ; sinon, calcul de base. Pourcentage réglable dans Réglages › « Fractionné : ponctualité ». Dans le tableau des notes, « ✓ marge » signale les élèves concernés ; le document des modalités l'explique.
@@ -371,7 +381,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 37 (bouton « Comprendre mon évaluation en vidéo » dans l'espace élèves, une vidéo par niveau dans `videos/` ; vidéo 5e créée).
+- Version actuelle : 38 (espace élèves en grandes cases-boutons, échauffement par leçons et arrêts, fractionné par profil de ponctualité + animation, fiche de suivi PDF ; récupération en secondes au fractionné ; modèles de groupe ; relais à distance réglable pour tous les niveaux, dans les statistiques).
+- V37 (bouton « Comprendre mon évaluation en vidéo » dans l'espace élèves, une vidéo par niveau dans `videos/` ; vidéo 5e créée).
 - V36 (onglet Évaluation : « Tous sauf les 2 moins bons » pour les échauffements, et « Sans la moins bonne / sans les 2 moins bonnes séances » pour le fractionné, aussi dans les modalités).
 - V35 (ordre des situations imposé dans la leçon ; absents et inaptes retirés automatiquement du 4/5 tours pas encore parti, des relais au départ et des groupes de fractionné).
 - V34 (fractionné : récup active = distance à parcourir pendant la récup, marche permise pour rejoindre la ligne, passage à l'heure s'il a lieu dans le temps de récup ; modifier le travail d'un groupe après coup avec recalcul ; rectifier les jugements passage par passage ou « ne compte pas » ; « 30 » en récupération = 30 s).

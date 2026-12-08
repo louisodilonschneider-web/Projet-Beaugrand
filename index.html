@@ -490,6 +490,60 @@ label.est-cb > input{margin-top:3px;flex:none}
 .btn.vid{background:#0F1B2D;border-color:#0F1B2D;color:#F5C242}
 .btn.vid:hover{background:#1c2e48}
 .el-video{width:100%;max-height:70vh;border-radius:var(--r-md);background:#000;aspect-ratio:16/9}
+/* ---------- V38 : espace élèves, grandes cases-boutons ---------- */
+.el-cases{display:flex;flex-direction:column;gap:12px}
+.el-case{border:2px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.el-case.gA{border-color:#E7C65A}.el-case.gC{border-color:#8CC79A}.el-case.gD{border-color:#D3A3C4}.el-case.gB{border-color:#8FB2E0}
+.el-case-b{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:14px;padding:18px 18px;min-height:96px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.el-case-b:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+.el-case-b:hover .el-t{text-decoration:underline}
+.el-ico{font-size:34px;line-height:1;flex:none}
+.el-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.el-t{font-size:20px;line-height:26px;font-weight:800;color:var(--ink)}
+.el-s{font-size:14px;line-height:20px;color:var(--muted)}
+.el-p{flex:none;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.el-p b{font-size:26px}
+.el-chev{flex:none;font-size:18px;color:var(--muted)}
+.el-body{background:var(--raised);padding:14px 16px;display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line)}
+.el-rule{display:flex;flex-wrap:wrap;gap:6px}
+.el-rule span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px}
+.el-det{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.el-dl input{max-width:110px}
+.el-dn{font-size:13px;font-variant-numeric:tabular-nums}
+.el-fqs{display:flex;flex-direction:column;gap:8px}
+.el-fq{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 14px;border:2px solid var(--line);border-radius:var(--r-md);cursor:pointer;background:#fff}
+.el-fq.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset}
+.el-fq-t{font-weight:700}
+.el-fq-s{grid-column:1;font-size:13px;color:var(--muted)}
+.el-fq-p{grid-column:2;grid-row:1 / span 2;align-self:center;white-space:nowrap}
+.el-fq-p b{font-size:20px}
+.el-fq:focus-visible{outline:3px solid var(--ink)}
+.el-bar summary{cursor:pointer;list-style:revert}
+.el-bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:10px}
+.el-bx{border-radius:var(--r-md);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.el-bx h3{font-size:16px}
+.el-bt{font-size:13px}
+.el-bt td,.el-bt th{padding:2px 6px}
+.el-bt2{display:flex;gap:8px;flex-wrap:wrap}
+.el-bt2 > table{flex:1 1 140px}
+.el-am{margin:8px 0}
+.gm-pick{margin-bottom:8px}
+@media (max-width:560px){.el-case-b{padding:14px 12px;gap:10px;min-height:84px}.el-ico{font-size:28px}.el-t{font-size:17px;line-height:22px}.el-p b{font-size:22px}.el-chev{display:none}}
+.sheet.fs .page{height:297mm;overflow:hidden;gap:2.2mm;padding:9mm 11mm}
+.sheet.fs h2{margin-top:2mm}
+.sheet.fs p{font-size:9.5pt;line-height:1.3}
+.sheet.fs .fs-t{border-collapse:collapse;width:100%}
+.sheet.fs .fs-t th{font-size:8.5pt;line-height:1.15;padding:2px 3px;background:#eee}
+.sheet.fs .fs-t td{height:7.6mm;padding:1px 3px;font-size:9pt}
+.sheet.fs .fs-t td.c{text-align:center}
+.sheet.fs .fs-q th.fs-v{font-size:7.5pt;width:17mm;font-weight:600}
+.sheet.fs .fs-q td{height:9.5mm}
+.sheet.fs .fs-q td.c{font-size:13pt}
+.sheet.fs .fs-n td{height:9mm;font-size:9.5pt}
+.sheet.fs .fs-l{line-height:2.1;font-size:9.5pt;color:#555}
+.sheet.fs .fs-q{table-layout:fixed}
+.sheet.fs .fs-t th{white-space:normal}
+.sheet.fs .fs-t td{height:8.2mm}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -696,12 +750,17 @@ const ACTS = {
   tours: { name: '4 ou 5 tours', short: '4/5 tours' },
   collectif: { name: '3000 m collectif', short: '3000 m' },
   fractionne: { name: 'Fractionné', short: 'Fractionné' },
-  '800': { name: '800 m filles / garçons', short: '800 m' },
+  '800': { name: 'Relais (800 m par défaut)', short: 'Relais' },
 };
 /** Échauffements retenus pour la note : tous, sans le moins bon, ou sans les 2 moins bons (V36) ; on garde toujours au moins une note */
 const warmDropN = (mode) => mode === 'drop2' ? 2 : mode === 'dropWorst' ? 1 : 0;
 function warmKeep(notes, mode) { const wl = notes.slice().sort((a, b) => a - b); return wl.slice(Math.min(warmDropN(mode), Math.max(0, wl.length - 1))); }
-const actsFor = (level) => level === '3e' ? ['echauffement', 'l1', 'tours', 'collectif', 'fractionne'] : ['echauffement', 'tours', 'fractionne', '800'];
+const actsFor = (level) => level === '3e' ? ['echauffement', 'l1', 'tours', 'collectif', 'fractionne', '800'] : ['echauffement', 'tours', 'fractionne', '800'];
+/** Relais (V38, clé '800' gardée pour les données) : distance choisie par l'enseignant, 800 m par défaut. Si elle n'est pas un multiple de 400 m, le départ est donné avant la tablette (comme le 3000 m). */
+const RELAY_DISTS = [400, 600, 800, 1000, 1200, 1600, 2000, 3000];
+const relayDist = (r) => +(r?.dist) > 0 ? +r.dist : 800;
+const relaySegs = (D) => { const n = Math.floor(D / 400); const rem = D - n * 400; return [...(rem ? [rem] : []), ...Array(n).fill(400)]; };
+const relayLabel = (r) => `Relais ${relayDist(r)} m`;
 /** Situations d'une leçon, toujours dans l'ordre : échauffement, (tests L1), 4/5 tours, 3000 m (3e), fractionné, 800 m (6e-4e) (V35) */
 const lessonActs = (cid, l) => actsFor(CL(cid).info.level).filter(a => l?.acts?.[a]);
 const EVAL = (level) => level === '3e'
@@ -1148,7 +1207,19 @@ const repSec = (g) => g.mode === 'speed' ? (g.dist / (g.speed || 10) * 3.6) : (g
 const repSpeed = (g) => g.mode === 'speed' ? g.speed : kmh(g.dist, g.target || 60);
 const groupDuration = (g) => (g.reps || 1) * repSec(g) + Math.max(0, (g.reps || 1) - 1) * (g.rest || 0);
 /** Durée de récupération saisie : 1'30, 45", 45 (= secondes) ; un nombre seul inférieur à 10 = minutes (ex. 2 = 2'00). */
-const parseRest = (str) => { const t = String(str ?? '').trim().replace(',', '.'); if (/^\d+(\.\d+)?$/.test(t)) { const v = parseFloat(t); return v < 10 ? v * 60 : v; } return parseT(t); };
+/** Durée de récupération (V38) : « 30 », « 30s », « 30 s », « 30 sec », 30" (y compris guillemets typographiques) = secondes ;
+    « 1'30 », « 1:30 », « 1.30 », « 1 min 30 » = minutes et secondes ; « 2' », « 2 min » = minutes ;
+    un nombre seul vaut des secondes, sauf 1 à 5 (minutes : « 2 » = 2 min). */
+function parseRest(str) {
+  let t = String(str ?? '').trim().toLowerCase().replace(',', '.').replace(/[″”“]/g, '"').replace(/[′’‘`]/g, "'").replace(/''/g, '"');
+  t = t.replace(/\s*(secondes?|secs?)(?![a-z])/g, 's').replace(/\s*(minutes?|mins?|mn)(?![a-z])/g, "'").replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  let m = t.match(/^(\d+(?:\.\d+)?) ?(?:"|s)$/); if (m) return parseFloat(m[1]);
+  m = t.match(/^(\d+) ?(?:'|:|m|\.|h) ?(\d{1,2})(?:\.\d+)? ?(?:"|s)?$/); if (m && (t.includes('.') ? m[2].length === 2 : true)) return parseInt(m[1]) * 60 + parseInt(m[2]);
+  m = t.match(/^(\d+(?:\.\d)?) ?(?:'|m)$/); if (m) return Math.round(parseFloat(m[1]) * 60);
+  m = t.match(/^(\d+(?:\.\d+)?)$/); if (m) { const v = parseFloat(m[1]); return v >= 1 && v <= 5 ? Math.round(v * 60) : v; }
+  return null;
+}
 /** Distance trottinée pendant chaque récupération (récup active), en m. 0 = le groupe repart de là où il s'est arrêté. */
 const jogOf = (g) => g.restType === 'active' ? Math.max(0, +g.jog || 0) : 0;
 /** Passages devant la tablette : à chaque tour de piste (400 m), et l'arrivée finale.
@@ -1468,7 +1539,7 @@ VIEWS.home = () => {
       <p>Appel, échauffement, 4 ou 5 tours, 3000 m collectif, fractionné : tout se chronomètre ici, du téléphone à l'ordinateur.</p>
     </section>
     ${demo ? `<div class="note row"><span class="grow">Les classes marquées <b>Exemple</b> sont fictives : elles montrent l'application remplie. Supprime-les quand tu as créé tes classes.</span><button class="btn sm" data-a="delDemo">Supprimer les exemples</button></div>` : ''}
-    ${byL.length ? byL.map(([l, a]) => `<section class="sec"><div class="sec-h"><h2>Niveau ${l}</h2><span class="muted small">${l === '3e' ? 'Échauffement · 4/5 tours · 3000 m collectif · fractionné' : 'Échauffement · 4/5 tours · fractionné · 800 m'}</span></div><div class="grid">${a.map(card).join('')}</div></section>`).join('') : empty('Aucune classe pour l\'instant. Crée ta première classe ci-dessous.')}
+    ${byL.length ? byL.map(([l, a]) => `<section class="sec"><div class="sec-h"><h2>Niveau ${l}</h2><span class="muted small">${l === '3e' ? 'Échauffement · 4/5 tours · 3000 m collectif · fractionné · relais' : 'Échauffement · 4/5 tours · fractionné · relais'}</span></div><div class="grid">${a.map(card).join('')}</div></section>`).join('') : empty('Aucune classe pour l\'instant. Crée ta première classe ci-dessous.')}
     <section class="card soft"><h2>Modalités d'évaluation et barèmes</h2><p class="small">Le document à envoyer aux élèves, par niveau : calcul de la note, barèmes filles et garçons, 3000 m collectif en 3e. Téléchargeable en PDF.</p>
       <div class="row" style="margin-top:8px">${LEVELS.map(l => `<button class="btn" data-a="go" data-v="modalites" data-mod-lvl="${l}" data-from="home">${l}</button>`).join('')}</div></section>
     <section class="card">
@@ -1702,7 +1773,7 @@ VIEWS.lesson = () => {
         <button class="btn pri" data-a="newFrac">Nouvelle séance de fractionné</button></div>`;
     }
     const rs = racesOf(cid, S.lid, type);
-    const label = { tours: '4 ou 5 tours', collectif: '3000 m collectif', '800': '800 m' }[type];
+    const label = { tours: '4 ou 5 tours', collectif: '3000 m collectif', '800': 'Relais' }[type];
     return `<div class="card"><div class="row"><h3 class="grow">${label}</h3><span class="pill">${rs.length} course${rs.length > 1 ? 's' : ''}</span></div>
       ${rs.map((r, i) => `<button class="btn" data-a="go" data-v="race" data-rid="${r.id}" data-from="lesson">${esc(r.label || label)} ${rs.length > 1 ? '#' + (i + 1) : ''} · ${r.endedAt ? 'terminée' : r.startedAt ? 'en cours' : 'à lancer'}</button>`).join('')}
       <button class="btn pri" data-a="newRace" data-type="${type}">${rs.length ? 'Nouvelle course' : 'Préparer la course'}</button></div>`;
@@ -2140,15 +2211,45 @@ function buildTeamUnits(cid, lid, mode, laps, segsOverride) {
   }
   return units;
 }
-function build800(cid, lid) {
-  const pres = presentOf(cid, lid); const units = {};
-  for (const [k, lbl, col] of [['F', 'Filles', 'Violet'], ['G', 'Garçons', 'Bleu']]) { const m = pres.filter(s => (s.sex === 'F') === (k === 'F')).map(s => s.id); if (m.length) units[k] = { kind: 'team', label: lbl, color: col, num: k, members: Object.fromEntries(m.map(s => [s, true])), posts: m, segs: [400, 400], inc: true }; }
+/* ---------- Relais (V38) : distance réglable (800 m par défaut), équipes non mixtes par défaut ----------
+   r.dist (m), r.grp : 'sex' (filles / garçons, défaut) | 'mixte' | 'teams' (équipes de la classe),
+   r.k : nombre d'équipes (par sexe en non mixte), r.moves : { sid: clé d'équipe } (élève déplacé à la main) */
+const RELAY_COL = { F: ['Violet', 'Rose', 'Rouge', 'Orange'], G: ['Bleu', 'Turquoise', 'Vert', 'Noir'], X: ['Rouge', 'Bleu', 'Jaune', 'Vert', 'Orange', 'Violet'] };
+const relayGrp = (r) => ['sex', 'mixte', 'teams'].includes(r?.grp) ? r.grp : 'sex';
+const relayK = (r) => Math.max(1, +(r?.k) || (relayGrp(r) === 'mixte' ? 2 : 1));
+/** Répartit des élèves en k équipes de niveau proche (serpentin sur le meilleur temps ramené au 1600 m) */
+function relaySplit(cid, ids, k) {
+  const t = (s) => bestProjected(cid, s, 1600) ?? 1e9; const sorted = ids.slice().sort((a, b) => t(a) - t(b));
+  const out = Array.from({ length: k }, () => []); sorted.forEach((s, i) => { const r = Math.floor(i / k) % 2 ? k - 1 - (i % k) : i % k; out[r].push(s); });
+  return out;
+}
+function build800(cid, lid, r = {}) {
+  const pres = presentOf(cid, lid); const units = {}; const segs = relaySegs(relayDist(r)); const grp = relayGrp(r); const k = relayK(r); const sm = stuMap(cid);
+  const add = (key, lbl, col, ids, cat, extra = {}) => { if (ids.length) units[key] = { kind: 'team', label: lbl, color: col, num: key, cat, members: Object.fromEntries(ids.map(s => [s, true])), posts: ids, segs, inc: true, ...extra }; };
+  const catOf = (ids) => ids.every(s => sm[s]?.sex === 'F') ? 'F' : ids.every(s => sm[s]?.sex === 'G') ? 'G' : 'X';
+  if (grp === 'teams') {
+    const ps = new Set(pres.map(s => s.id));
+    teamsOf(cid).forEach(t => { const ids = teamMembers(t).filter(s => ps.has(s) && sm[s]); add(t.id, t.name, t.color, ids, catOf(ids), { tid: t.id }); });
+  } else if (grp === 'mixte') {
+    relaySplit(cid, pres.map(s => s.id), k).forEach((ids, i) => add('M' + (i + 1), 'Équipe ' + (i + 1), RELAY_COL.X[i % 6], ids, catOf(ids)));
+  } else {
+    for (const [x, lbl] of [['F', 'Filles'], ['G', 'Garçons']]) {
+      const ids = pres.filter(s => (s.sex === 'F') === (x === 'F')).map(s => s.id);
+      relaySplit(cid, ids, Math.min(k, Math.max(1, ids.length))).forEach((arr, i) => add(i ? x + (i + 1) : x, k > 1 ? `${lbl} ${i + 1}` : lbl, RELAY_COL[x][i % 4], arr, x));
+    }
+  }
+  // élèves déplacés à la main
+  for (const [sid, to] of Object.entries(r.moves || {})) {
+    if (!units[to]) continue; const from = Object.keys(units).find(u => units[u].members[sid]); if (!from || from === to) continue;
+    delete units[from].members[sid]; units[from].posts = units[from].posts.filter(s => s !== sid); units[to].members[sid] = true; units[to].posts.push(sid);
+  }
+  for (const u of Object.keys(units)) { if (!units[u].posts.length) delete units[u]; else if (grp !== 'teams') units[u].cat = catOf(units[u].posts); }
   return units;
 }
 const isTeamRace = (r) => r.type === 'collectif' || r.type === '800' || (r.type === 'l1' && L1_STEPS[r.step].mode !== 'solo');
 function rebuildUnits(cid, r) {
   if (r.type === 'collectif') return buildTeamUnits(cid, r.lid, 'team', 0, [200, 400, 400, 400, 400, 400, 400, 400]);
-  if (r.type === '800') return build800(cid, r.lid);
+  if (r.type === '800') return build800(cid, r.lid, r);
   const st = L1_STEPS[r.step]; return buildTeamUnits(cid, r.lid, st.mode, st.laps);
 }
 /** Courses individuelles (4/5 tours, solo L1) : l'appel a pu changer depuis la préparation (V35).
@@ -2165,7 +2266,7 @@ function soloSync(cid, r) {
 function createRace(type, step) {
   const cid = S.cid, lid = S.lid; const pres = presentOf(cid, lid); let units = {}; let label = RACE_LABEL[type];
   if (type === 'tours') for (const s of pres) { const laps = defaultLaps(cid, s.id); const pj = CL(cid).projects?.[s.id]; units[s.id] = soloUnit(s, Array(laps).fill(400), { target: tourTarget(cid, s, laps) }); }
-  if (type === '800') units = build800(cid, lid);
+  if (type === '800') units = build800(cid, lid, {});
   if (type === 'collectif') { units = buildTeamUnits(cid, lid, 'team', 0, [200, 400, 400, 400, 400, 400, 400, 400]); }
   if (type === 'l1') {
     const st = L1_STEPS[step]; label = st.label;
@@ -2173,7 +2274,8 @@ function createRace(type, step) {
     else units = buildTeamUnits(cid, lid, st.mode, st.laps);
   }
   if ((type === 'collectif' || type === 'l1') && !Object.keys(units).length && !(type === 'l1' && L1_STEPS[step].mode === 'solo')) { toast('Compose d\'abord les équipes (onglet Équipes de la classe).', { ms: 5000 }); return null; }
-  return DB.push(P(cid, 'races'), { lid, type, step: step ?? null, label, createdAt: Date.now(), numMode: 'alpha', sex: 'all', units });
+  const relay = type === '800' ? { dist: 800, grp: 'sex', k: 1, label: 'Relais 800 m' } : {};
+  return DB.push(P(cid, 'races'), { lid, type, step: step ?? null, label, createdAt: Date.now(), numMode: 'alpha', sex: 'all', units, ...relay });
 }
 A.newRace = (d) => { const rid = createRace(d.type); if (rid) go('race', { rid, from: 'lesson', sel: null }); };
 
@@ -2203,6 +2305,27 @@ VIEWS.race = () => {
   if (!r.endedAt) return { ...head, body: raceLive(cid, r) };
   return { ...head, body: raceResults(cid, r) };
 };
+function relaySetup(cid, r, sm) {
+  const D = relayDist(r); const grp = relayGrp(r); const k = relayK(r); const units = rebuildUnits(cid, r); const segs = relaySegs(D); const keys = Object.keys(units);
+  const kOpts = grp === 'mixte' ? [2, 3, 4, 5, 6] : [1, 2, 3, 4];
+  return `<div class="note">Relais de <b>${D} m</b>${segs[0] < 400 ? ` : départ <b>${segs[0]} m avant la tablette</b>, puis ${segs.length - 1} passage${segs.length > 2 ? 's' : ''} de 400 m` : ` : départ à la tablette, ${segs.length} tour${segs.length > 1 ? 's' : ''}`}. Les élèves de chaque équipe se répartissent sur la piste et se passent le témoin. Touche l'équipe à chaque passage devant la tablette.</div>
+    <section class="card"><div class="row"><label class="f" style="max-width:170px"><span>Distance du relais</span><select id="rl-dist" data-c="relayDist">${[...new Set([...RELAY_DISTS, D])].sort((a, b) => a - b).map(x => `<option value="${x}" ${x === D ? 'selected' : ''}>${x} m</option>`).join('')}</select></label>
+      <label class="f" style="max-width:150px"><span>ou autre (m)</span><input id="rl-other" type="number" min="200" max="5000" step="100" inputmode="numeric" placeholder="ex. 1500" data-c="relayDist"></label></div>
+      <div class="row"><span class="label">Équipes</span>${seg(grp, [['sex', 'Non mixtes (filles / garçons)'], ['mixte', 'Mixtes'], ['teams', 'Équipes de la classe']], 'relayGrp')}</div>
+      ${grp === 'teams' ? '<p class="small muted">Les équipes de l\'onglet Équipes de la classe, avec les présents.</p>' : `<div class="row"><span class="label">${grp === 'sex' ? 'Équipes par sexe' : 'Nombre d\'équipes'}</span>${seg(k, kOpts.map(x => [x, x]), 'relayK')}<span class="small muted">Équipes de niveau proche, d'après la meilleure course de chacun.</span></div>`}</section>
+    <p class="small muted">${keys.length > 1 ? 'Touche un prénom pour le passer dans l\'équipe suivante.' : ''}</p>
+    <div class="grid">${keys.map(u => { const un = units[u]; return `<div class="card" style="border-top:8px solid ${colorHex(un.color)}"><h3>${esc(un.label)} · ${un.posts.length} coureur${un.posts.length > 1 ? 's' : ''}</h3><p class="small muted">${un.cat === 'X' ? 'mixte' : un.cat === 'F' ? 'filles' : 'garçons'} · environ ${Math.round(D / un.posts.length)} m chacun</p><div class="chips">${un.posts.map(sid => `<button class="chip" data-a="relayMove" data-sid="${sid}" data-u="${u}">${esc(sname(sm[sid]))}${hx(cid, sid)}</button>`).join('')}</div></div>`; }).join('') || empty('Aucun présent.')}</div>`;
+}
+CH.relayDist = (el) => {
+  const D = Math.round(parseFloat(String(el.value).replace(',', '.')) / 50) * 50; if (!(D >= 200 && D <= 10000)) { if (el.value) toast('Distance de relais entre 200 et 10 000 m.'); return; }
+  DB.update(P(S.cid, 'races/' + S.rid), { dist: D, label: `Relais ${D} m` });
+};
+A.relayGrp = (d) => DB.update(P(S.cid, 'races/' + S.rid), { grp: d.val, k: d.val === 'mixte' ? 2 : 1, moves: null });
+A.relayK = (d) => DB.update(P(S.cid, 'races/' + S.rid), { k: +d.val, moves: null });
+A.relayMove = (d) => {
+  const r = raceOf(S.cid, S.rid); const keys = Object.keys(rebuildUnits(S.cid, r)); if (keys.length < 2) return;
+  const to = keys[(keys.indexOf(d.u) + 1) % keys.length]; DB.set(P(S.cid, `races/${S.rid}/moves/${d.sid}`), to);
+};
 function raceSetup(cid, r) {
   const sm = stuMap(cid); const nums = raceNums(cid, r); const lvl = CL(cid).info.level;
   const ids = Object.keys(r.units || {}).sort((a, b) => (parseInt(nums[a]) || 0) - (parseInt(nums[b]) || 0) || String(nums[a]).localeCompare(String(nums[b])));
@@ -2226,8 +2349,7 @@ function raceSetup(cid, r) {
           <td class="small">${best ? `Record ${fmtT(best.res.time)}` : proj ? `Projection ${fmtT(proj)}` : 'Première course'}${nx ? `<br>${frN(nx.g)}/20 : ${fmtT(nx.t)} (${fmtT(nx.t / laps)}/tour)` : ''}</td></tr>`;
       }).join('')}</tbody></table></div>`;
   } else if (r.type === '800') {
-    body += `<div class="note">Deux équipes : toutes les filles d'un côté, tous les garçons de l'autre. Les élèves se répartissent eux-mêmes sur la piste et se relaient pour faire 2 tours (800 m). Touche l'équipe à chaque passage devant la tablette.</div>
-      <div class="grid">${Object.entries(rebuildUnits(cid, r)).map(([u, un]) => `<div class="card" style="border-top:8px solid ${colorHex(un.color)}"><h3>${esc(un.label)} · ${un.posts.length} coureurs</h3><div class="chips">${un.posts.map(sid => `<span class="chip">${esc(sm[sid]?.first)}</span>`).join('')}</div></div>`).join('') || empty('Aucun présent.')}</div>`;
+    body += relaySetup(cid, r, sm);
   } else if (isTeamRace(r)) {
     const isColl = r.type === 'collectif';
     body += isColl ? `<div class="note">Vérifie et ajuste les équipes. Le témoin part <b>200 m avant la tablette</b> ; ensuite chaque passage devant la tablette vaut 400 m. Le chrono de l'équipe s'arrête au <b>8e passage</b> (3000 m). Référence : ${RECORD_LABEL}.</div>`
@@ -2746,6 +2868,10 @@ const jogGuess = (g) => { const d = +g.dist || 400; return d % 400 ? 400 - d % 4
 /** Champ « distance trottinée » (récup active) */
 const jogField = (g, attrs, id) => g.restType === 'active' ? `<label class="f"><span>Distance de la récup active (m)</span><input id="${id}" type="number" min="0" max="800" step="10" value="${+g.jog || 0}" ${attrs} data-f="jog"></label>` : '';
 const jogNote = `<span class="small muted">Récup active : distance à parcourir pendant la récupération, en trottinant, puis en marchant si besoin pour rejoindre la ligne avant la fin du temps de récup (ex. 200 m de course + 200 m de récup active = repartir de la ligne de départ). Un passage devant la tablette pendant la récup ou en fin de récup est « à l'heure » tant qu'il a lieu dans le temps de récupération. 0 m = le groupe repart de là où il s'est arrêté, comme en récup passive.</span>`;
+const DUR_BAD = 'Durée non reconnue : écris par exemple 30 (secondes), 45 s, 1\'30 ou 2 min.';
+/** V38 : on dit comment la récupération a été comprise, pour corriger tout de suite si besoin */
+const restToast = (v) => toast(`Récupération : ${v < 60 ? Math.round(v) + ' secondes' : (v % 60 ? fmtT(v) : v / 60 + ' min') + ` (${Math.round(v)} s)`}`);
+const restInput = (id, g, attrs) => `<label class="f"><span>Récupération</span><input id="${id}" value="${fmtT(g.rest || 0)}" ${attrs} data-f="rest" placeholder="30 ou 1'30" onfocus="this.select()"></label>`;
 const schedT = (x) => x.jog ? `entre ${fmtT(x.ws)} et ${fmtT(x.e)}` : fmtT(x.e);
 const groupsSorted = (fs) => Object.entries(fs.groups).sort((a, b) => (a[1].order ?? 0) - (b[1].order ?? 0));
 
@@ -2801,15 +2927,15 @@ function fracSetup(cid, fs) {
     const sched = fracSched(g);
     return `<div class="fg tcard" data-drop="frac" data-id="${gid}"><div class="fg-h" style="background:${colorHex(g.color)}22;border-top:8px solid ${colorHex(g.color)}">
         ${colorPick(g.color, 'gSwatch', `data-g="${gid}"`)}<input id="gn-${gid}" value="${esc(g.name)}" data-c="gField" data-g="${gid}" data-f="name" style="max-width:170px;font-weight:700" aria-label="Nom du groupe">
-        <span class="grow"></span><button class="btn sm ghost" data-a="gDel" data-g="${gid}">Supprimer</button></div>
-      <div class="fg-b">
+        <span class="grow"></span><button class="btn sm ghost" data-a="gSaveModel" data-g="${gid}" title="Enregistrer le travail de ce groupe comme modèle">💾 Modèle</button><button class="btn sm ghost" data-a="gDel" data-g="${gid}">Supprimer</button></div>
+      <div class="fg-b">${gModelPick(gid)}
         <div class="fgrid">
           <label class="f"><span>Distance</span><select id="gd-${gid}" data-c="gField" data-g="${gid}" data-f="dist">${DISTS.map(d => `<option value="${d}" ${d === +g.dist ? 'selected' : ''}>${d} m</option>`).join('')}</select></label>
           <label class="f"><span>Répétitions</span><input id="gr-${gid}" type="number" min="1" max="40" value="${g.reps}" data-c="gField" data-g="${gid}" data-f="reps"></label>
           <label class="f"><span>Cible</span><select id="gm-${gid}" data-c="gField" data-g="${gid}" data-f="mode"><option value="time" ${g.mode !== 'speed' ? 'selected' : ''}>Temps cible</option><option value="speed" ${g.mode === 'speed' ? 'selected' : ''}>Vitesse cible</option></select></label>
           ${g.mode === 'speed' ? `<label class="f"><span>Vitesse (km/h)</span><input id="gv-${gid}" type="number" step="0.5" min="5" max="25" value="${g.speed}" data-c="gField" data-g="${gid}" data-f="speed"></label>`
             : `<label class="f"><span>Temps par répétition</span><input id="gt-${gid}" value="${fmtT(g.target)}" data-c="gField" data-g="${gid}" data-f="target" placeholder="1'00"></label>`}
-          <label class="f"><span>Récupération</span><input id="gre-${gid}" value="${fmtT(g.rest || 0)}" data-c="gField" data-g="${gid}" data-f="rest" placeholder="30&quot;"></label>
+          ${restInput('gre-' + gid, g, `data-c="gField" data-g="${gid}"`)}
           <label class="f"><span>Type de récup</span><select id="grt-${gid}" data-c="gField" data-g="${gid}" data-f="restType"><option value="passive" ${g.restType !== 'active' ? 'selected' : ''}>Passive</option><option value="active" ${g.restType === 'active' ? 'selected' : ''}>Active</option></select></label>
           ${jogField(g, `data-c="gField" data-g="${gid}"`, 'gj-' + gid)}
         </div>${g.restType === 'active' ? jogNote : ''}
@@ -2834,7 +2960,7 @@ function fracSetup(cid, fs) {
       <button class="btn pri big" data-a="fracReady">Aller au chrono</button>
       <button class="btn" data-a="fracPrint" data-k="groups">Fiches des groupes (élèves)</button>
       <button class="btn" data-a="fracPrint" data-k="teacher">Synthèse enseignant (papier)</button>
-      <button class="btn" data-a="fracSavePlan">Enregistrer comme modèle</button>
+      <button class="btn" data-a="fracSavePlan">Enregistrer un groupe comme modèle</button>
       <button class="btn danger" data-a="fracDel">Supprimer</button></div>`;
 }
 const updFs = (rest, v) => DB.set(P(S.cid, `frac/${S.fsid}/${rest}`), v);
@@ -2842,7 +2968,7 @@ CH.fsName = (el) => updFs('name', el.value.trim());
 CH.gField = (el, d) => {
   let v = el.value;
   if (['dist', 'reps', 'speed', 'jog'].includes(d.f)) v = parseFloat(String(v).replace(',', '.')) || 0;
-  if (['target', 'rest'].includes(d.f)) { v = d.f === 'rest' ? parseRest(v) : parseT(v); if (v == null) { toast('Durée non reconnue : écris par exemple 1\'30 ou 45".'); render(); return; } }
+  if (['target', 'rest'].includes(d.f)) { v = d.f === 'rest' ? parseRest(v) : parseT(v); if (v == null) { toast(DUR_BAD); render(); return; } if (d.f === 'rest') restToast(v); }
   const g = fracOf(S.cid, S.fsid)?.groups[d.g];
   if (d.f === 'restType' && v === 'active' && g && !(+g.jog > 0)) updFs(`groups/${d.g}/jog`, jogGuess(g));
   updFs(`groups/${d.g}/${d.f}`, v);
@@ -2879,11 +3005,40 @@ TICK.fracPlan = (d) => {
 A.gAdd = () => { const fs = fracOf(S.cid, S.fsid); const n = Object.keys(fs.groups).length; updFs('groups/' + uid(), newGroup(n)); };
 A.gDel = async (d) => { if (await ask('Supprimer ce groupe ?', 'Ses élèves repassent sans groupe.', 'Supprimer', true)) updFs('groups/' + d.g, null); };
 A.fracDel = async () => { if (!await ask('Supprimer la séance ?', 'Les pointages seront effacés.', 'Supprimer', true)) return; DB.update(P(S.cid), { ['frac/' + S.fsid]: null, ['fracChecks/' + S.fsid]: null, ['fracMoves/' + S.fsid]: null, ['fracOver/' + S.fsid]: null }); go('lesson'); };
+/* ---------- Modèles de groupe (V38) ----------
+   Un modèle de groupe = le travail d'un groupe (distance, répétitions, cible, récup), sans les élèves.
+   Les anciens modèles de séance complète (plans/) restent proposés à la création d'une séance. */
+const GM_FIELDS = ['dist', 'reps', 'mode', 'target', 'speed', 'rest', 'restType', 'jog'];
+const gModels = () => Object.entries(DB.get('gmodels') || {}).sort((a, b) => (a[1].name || '').localeCompare(b[1].name || '', 'fr'));
+const gWork = (g) => Object.fromEntries(GM_FIELDS.filter(f => g[f] !== undefined && g[f] !== null).map(f => [f, g[f]]));
+function gModelPick(gid) {
+  const ms = gModels(); if (!ms.length) return '';
+  return `<label class="f gm-pick"><span>Appliquer un modèle de groupe</span><select id="gmp-${gid}" data-c="gApplyModel" data-g="${gid}"><option value="">Choisir…</option>${ms.map(([id, m]) => `<option value="${id}">${esc(m.name)} · ${planLine(m)}</option>`).join('')}</select></label>`;
+}
+CH.gApplyModel = (el, d) => {
+  const m = DB.get('gmodels/' + el.value); if (!m) return;
+  const upd = {}; for (const f of GM_FIELDS) upd[f] = m[f] ?? null;
+  DB.update(P(S.cid, `frac/${S.fsid}/groups/${d.g}`), upd); toast(`Modèle « ${esc(m.name)} » appliqué.`);
+};
+function saveGroupModel(g) {
+  const def = `${g.reps} × ${g.dist} m`;
+  modal(`<h2>Enregistrer le modèle de groupe</h2>
+    <p class="small muted">Seul le travail du groupe est enregistré : <b>${planLine(g)}</b>. Le modèle sera proposé dans chaque groupe, dans toutes les classes.</p>
+    <label class="f"><span>Nom du modèle</span><input id="gm-name" value="${esc(def)}"></label>
+    <div class="row end"><button class="btn" data-close>Annuler</button><button class="btn pri" id="gm-ok">Enregistrer</button></div>`, (box, close) => {
+    const inp = box.querySelector('#gm-name'); setTimeout(() => { inp.focus(); inp.select(); }, 50);
+    box.querySelector('#gm-ok').onclick = () => { DB.push('gmodels', { ...gWork(g), name: inp.value.trim() || def, createdAt: Date.now() }); close(); toast('Modèle de groupe enregistré.'); };
+  });
+}
+A.gSaveModel = (d) => { const g = fracOf(S.cid, S.fsid)?.groups?.[d.g]; if (g) saveGroupModel(g); };
 A.fracSavePlan = () => {
-  const fs = fracOf(S.cid, S.fsid); const groups = {};
-  groupsSorted(fs).forEach(([, g], i) => { const { members, startedAt, ...rest } = g; groups['g' + i] = { ...rest, order: i }; });
-  DB.push('plans', { name: fs.name || 'Fractionné', groups, createdAt: Date.now(), level: CL(S.cid).info.level });
-  toast('Modèle enregistré. Il est proposé à chaque nouvelle séance, dans toutes les classes.');
+  const fs = fracOf(S.cid, S.fsid); const gs = groupsSorted(fs);
+  if (gs.length === 1) { saveGroupModel(gs[0][1]); return; }
+  modal(`<h2>Quel groupe enregistrer comme modèle ?</h2><p class="small muted">Seul le travail du groupe choisi est enregistré, sans les élèves.</p>
+    <div class="stack">${gs.map(([gid, g]) => `<button class="btn" data-gm="${gid}"><span class="dot" style="background:${colorHex(g.color)}"></span> ${esc(g.name)} · ${planLine(g)}</button>`).join('')}</div>
+    <div class="row end"><button class="btn" data-close>Annuler</button></div>`, (box, close) => {
+    box.querySelectorAll('[data-gm]').forEach(b => b.onclick = () => { close(); saveGroupModel(fs.groups[b.dataset.gm]); });
+  });
 };
 A.fracReco = () => {
   const cid = S.cid; const fs = fracOf(cid, S.fsid); const ref = +($('#fs-ref')?.value || 1600);
@@ -2992,7 +3147,7 @@ function fracRecap(cid, fs) {
       ${seg(fs.repr === false ? '0' : '1', [['1', 'Oui, elle compte'], ['0', 'Non, ne pas la compter']], 'fracRepr')}
       <label class="f"><span>Remarque</span><input id="fs-note" value="${esc(fs.note || '')}" data-c="fracNote" placeholder="Ex. : tablette éteinte au 3e passage du groupe 2"></label></section>
     ${blocks}
-    <div class="row"><button class="btn" data-a="fracReopen">Rouvrir la séance</button><button class="btn" data-a="fracPrint" data-k="groups">Fiches des groupes</button><button class="btn" data-a="fracSavePlan">Enregistrer comme modèle</button><button class="btn danger" data-a="fracDel">Supprimer</button></div>`;
+    <div class="row"><button class="btn" data-a="fracReopen">Rouvrir la séance</button><button class="btn" data-a="fracPrint" data-k="groups">Fiches des groupes</button><button class="btn" data-a="fracSavePlan">Enregistrer un groupe comme modèle</button><button class="btn danger" data-a="fracDel">Supprimer</button></div>`;
 }
 
 /* ---------- Rectifier une séance (V34) ----------
@@ -3010,7 +3165,7 @@ A.fracWork = (d) => {
       <label class="f"><span>Répétitions</span><input data-w="reps" type="number" min="1" max="40" value="${g.reps}"></label>
       <label class="f"><span>Cible</span><select data-w="mode"><option value="time" ${g.mode !== 'speed' ? 'selected' : ''}>Temps cible</option><option value="speed" ${g.mode === 'speed' ? 'selected' : ''}>Vitesse cible</option></select></label>
       ${g.mode === 'speed' ? `<label class="f"><span>Vitesse (km/h)</span><input data-w="speed" type="number" step="0.5" min="5" max="25" value="${g.speed}"></label>` : `<label class="f"><span>Temps par répétition</span><input data-w="target" value="${fmtT(g.target)}"></label>`}
-      <label class="f"><span>Récupération</span><input data-w="rest" value="${fmtT(g.rest || 0)}"></label>
+      <label class="f"><span>Récupération</span><input data-w="rest" value="${fmtT(g.rest || 0)}" placeholder="30 ou 1'30" onfocus="this.select()"></label>
       <label class="f"><span>Type de récup</span><select data-w="restType"><option value="passive" ${g.restType !== 'active' ? 'selected' : ''}>Passive</option><option value="active" ${g.restType === 'active' ? 'selected' : ''}>Active</option></select></label>
       ${g.restType === 'active' ? `<label class="f"><span>Distance de la récup active (m)</span><input data-w="jog" type="number" min="0" max="800" step="10" value="${+g.jog || 0}"></label>` : ''}
     </div>${g.restType === 'active' ? `<p>${jogNote}</p>` : ''}
@@ -3022,7 +3177,7 @@ A.fracWork = (d) => {
       box.querySelectorAll('[data-w]').forEach(el => el.addEventListener('change', () => {
         const f = el.dataset.w; let v = el.value;
         if (['dist', 'reps', 'speed', 'jog'].includes(f)) v = parseFloat(String(v).replace(',', '.')) || 0;
-        if (f === 'target' || f === 'rest') { v = f === 'rest' ? parseRest(v) : parseT(v); if (v == null) { toast('Durée non reconnue : écris par exemple 1\'30 ou 45".'); v = g[f]; } }
+        if (f === 'target' || f === 'rest') { v = f === 'rest' ? parseRest(v) : parseT(v); if (v == null) { toast(DUR_BAD); v = g[f]; } else if (f === 'rest') restToast(v); }
         if (f === 'restType' && v === 'active' && !(+g.jog > 0)) g.jog = jogGuess(g);
         g[f] = v; box.innerHTML = body(); mount();
       }));
@@ -3106,9 +3261,14 @@ const planGroups = (p) => Object.entries(p?.groups || {}).sort((a, b) => (a[1].o
 const planTotal = (p) => Math.max(0, ...planGroups(p).map(([, g]) => groupDuration(g)));
 VIEWS.plans = () => {
   const plans = Object.entries(DB.get('plans') || {}).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+  const gms = gModels();
+  const gmHtml = `<section class="sec"><div class="sec-h"><h2>Modèles de groupe</h2></div>
+    <p class="muted small">Enregistrés depuis un groupe (bouton « 💾 Modèle »). Dans une séance, chaque groupe peut reprendre un de ces modèles.</p>
+    ${gms.length ? `<div class="stack">${gms.map(([id, m]) => `<div class="row card" style="padding:8px 12px"><input id="gmn-${id}" value="${esc(m.name)}" data-c="gmName" data-id="${id}" style="max-width:220px;font-weight:700" aria-label="Nom du modèle"><span class="small grow">${planLine(m)} · ${fmtT(groupDuration(m))}</span><button class="btn sm danger" data-a="gmDel" data-id="${id}">Supprimer</button></div>`).join('')}</div>` : empty('Aucun modèle de groupe pour l\'instant.')}</section>
+    <section class="sec"><div class="sec-h"><h2>Séances complètes</h2></div></section>`;
   return {
     title: 'Modèles de fractionné', sub: 'Réutilisables dans toutes les classes',
-    body: `<div class="row"><button class="btn pri" data-a="planNew">Créer un modèle</button><span class="muted small grow">Un modèle est proposé à chaque nouvelle séance de fractionné, dans toutes les classes. On peut aussi enregistrer une séance comme modèle depuis l'écran du fractionné.</span></div>
+    body: `${gmHtml}<div class="row"><button class="btn pri" data-a="planNew">Créer un modèle</button><span class="muted small grow">Un modèle est proposé à chaque nouvelle séance de fractionné, dans toutes les classes. Une séance complète garde tous ses groupes.</span></div>
     ${plans.length ? `<div class="grid">${plans.map(([id, p]) => `<div class="card"><div class="row"><h3 class="grow">${esc(p.name)}</h3>${p.level ? lvlPill(p.level) : ''}</div>
       ${planGroups(p).map(([, g]) => `<p class="small"><span class="dot" style="background:${colorHex(g.color)}"></span> <b>${esc(g.name)}</b> : ${planLine(g)} · ${fmtT(groupDuration(g))}</p>`).join('')}
       <div class="row"><button class="btn sm" data-a="go" data-v="planEdit" data-pid="${id}">Modifier</button><button class="btn sm" data-a="planDup" data-id="${id}">Dupliquer</button><span class="grow"></span><button class="btn sm danger" data-a="planDel" data-id="${id}">Supprimer</button></div></div>`).join('')}</div>` : empty('Aucun modèle enregistré. Crée ton premier modèle avec le bouton ci-dessus.')}`
@@ -3127,7 +3287,7 @@ CH.pField = (el, d) => {
   let v = el.value;
   if (d.f === 'name') v = v.trim() || 'Groupe';
   if (['dist', 'reps', 'speed', 'jog'].includes(d.f)) v = parseFloat(String(v).replace(',', '.')) || 0;
-  if (['target', 'rest'].includes(d.f)) { v = d.f === 'rest' ? parseRest(v) : parseT(v); if (v == null) { toast('Durée non reconnue : écris par exemple 1\'30 ou 45".'); render(); return; } }
+  if (['target', 'rest'].includes(d.f)) { v = d.f === 'rest' ? parseRest(v) : parseT(v); if (v == null) { toast(DUR_BAD); render(); return; } if (d.f === 'rest') restToast(v); }
   const pg = planOf(S.pid)?.groups?.[d.gk];
   if (d.f === 'restType' && v === 'active' && pg && !(+pg.jog > 0)) updPlan(`groups/${d.gk}/jog`, jogGuess(pg));
   updPlan(`groups/${d.gk}/${d.f}`, v);
@@ -3154,7 +3314,7 @@ VIEWS.planEdit = () => {
           <label class="f"><span>Cible</span><select id="pm-${gk}" data-c="pField" data-gk="${gk}" data-f="mode"><option value="time" ${g.mode !== 'speed' ? 'selected' : ''}>Temps cible</option><option value="speed" ${g.mode === 'speed' ? 'selected' : ''}>Vitesse cible</option></select></label>
           ${g.mode === 'speed' ? `<label class="f"><span>Vitesse (km/h)</span><input id="pv-${gk}" type="number" step="0.5" min="5" max="25" value="${g.speed}" data-c="pField" data-gk="${gk}" data-f="speed"></label>`
             : `<label class="f"><span>Temps par répétition</span><input id="pt-${gk}" value="${fmtT(g.target)}" data-c="pField" data-gk="${gk}" data-f="target" placeholder="1'00"></label>`}
-          <label class="f"><span>Récupération</span><input id="pre-${gk}" value="${fmtT(g.rest || 0)}" data-c="pField" data-gk="${gk}" data-f="rest" placeholder="30&quot;"></label>
+          ${restInput('pre-' + gk, g, `data-c="pField" data-gk="${gk}"`)}
           <label class="f"><span>Type de récup</span><select id="prt-${gk}" data-c="pField" data-gk="${gk}" data-f="restType"><option value="passive" ${g.restType !== 'active' ? 'selected' : ''}>Passive</option><option value="active" ${g.restType === 'active' ? 'selected' : ''}>Active</option></select></label>
           ${jogField(g, `data-c="pField" data-gk="${gk}"`, 'pj-' + gk)}
         </div>${g.restType === 'active' ? jogNote : ''}
@@ -3171,6 +3331,8 @@ VIEWS.planEdit = () => {
       <div class="row"><button class="btn" data-a="pAdd">Ajouter un groupe</button><span class="grow"></span><button class="btn pri" data-a="go" data-v="plans">Terminé</button></div>`
   };
 };
+CH.gmName = (el, d) => DB.set('gmodels/' + d.id + '/name', el.value.trim() || 'Modèle');
+A.gmDel = async (d) => { if (await ask('Supprimer ce modèle de groupe ?', '', 'Supprimer', true)) DB.remove('gmodels/' + d.id); };
 A.planDel = async (d) => { if (await ask('Supprimer ce modèle ?', '', 'Supprimer', true)) DB.remove('plans/' + d.id); };
 /* =====================================================================
    ÉVALUATION
@@ -3332,14 +3494,50 @@ function classStats(cid) {
   <tr><td><b>Séquence</b></td><td></td><td></td><td class="n"><b>${wN ? fr(wOk / wN * 100, 0) + ' %' : '–'}</b></td><td></td><td class="n"><b>${km(totalM)}</b></td><td class="n">${st.length ? km(totalM / st.length) : '–'}</td></tr></tbody></table></div>` : empty('Aucune leçon.')}</section>
   ${per.length > 1 ? `<div class="grid"><div class="card"><h3>Vitesse moyenne par leçon (km/h)</h3>${lineChart({ series: [{ name: 'km/h', pts: per.map(x => x.sp?.v ?? null) }], xs: per.map(x => 'L' + x.l.num), yLabel: 'km/h', height: 200 })}</div>
   <div class="card"><h3>Échauffement réussi sans arrêt (%)</h3>${lineChart({ series: [{ name: '%', color: '#2E8B3A', pts: per.map(x => x.w?.pct ?? null) }], xs: per.map(x => 'L' + x.l.num), yLabel: '%', yMin: 0, yMax: 100, yfmt: v => fr(v, 0), height: 200 })}</div></div>` : ''}
-  ${(() => { const act = S.cmpAct || 'tours'; const c = compareLessons(cid, act); return `<section class="card"><div class="sec-h"><h2>Comparer une activité d'une leçon à l'autre</h2>${seg(act, [['tours', '4/5 tours'], ['collectif', '3000 m'], ['l1', 'Tests L1'], ['800', '800 m'], ['warm', 'Échauffement']], 'cmpAct')}</div>
+  ${(() => { const act = S.cmpAct || 'tours'; const c = compareLessons(cid, act); return `<section class="card"><div class="sec-h"><h2>Comparer une activité d'une leçon à l'autre</h2>${seg(act, [['tours', '4/5 tours'], ['collectif', '3000 m'], ['l1', 'Tests L1'], ['800', 'Relais'], ['warm', 'Échauffement']], 'cmpAct')}</div>
     <p class="small muted">${act === 'warm' ? 'Part des élèves encore sans arrêt à chaque minute.' : 'Vitesse moyenne de la classe à chaque tour ou passage, une courbe par leçon.'} Touche le graphique pour l'agrandir.</p>
     ${c.series.length ? lineChart({ ...c, height: 260 }) : empty('Pas encore de données pour cette activité.')}</section>`; })()}
+  ${classRelaySection(cid)}
   <section class="sec"><h2>Arrêts de course</h2>${Object.keys(abC).length ? `<div class="row">${REASONS.filter(([k]) => abC[k]).map(([k, e, l]) => `<span class="pill" style="font-size:14px;padding:4px 10px">${e} ${l} : ${abC[k]}</span>`).join('')}</div>` : '<p class="muted">Aucun arrêt de course.</p>'}</section>
   <section class="sec"><div class="sec-h"><h2>Distances par élève</h2></div><div class="tw"><table><thead><tr><th class="n">N°</th><th>Élève</th><th class="n">Distance</th><th class="n">Temps cumulé</th><th>Ville atteinte</th><th>Marathon</th></tr></thead><tbody>
   ${st.map(s => { const d = distancesOf(cid, s.id); const c = cityReached(d.total); const m = marathonInfo(cid, s.id); return `<tr class="click" data-a="go" data-v="student" data-sid="${s.id}" data-from="class"><td class="n">${s.num}</td><td>${esc(sfull(s))}${hx(cid, s.id)}</td><td class="n">${km(d.total)}</td><td class="n">${fmtT(d.time)}</td><td>${c.reached ? esc(c.reached.n) : '–'}</td><td class="small">${m.at ? `atteint en L${m.at}` : m.need ? `≈ ${m.need} leçons` : '–'}</td></tr>`; }).join('')}</tbody></table></div>
   <p class="small muted">${settings().countWarm ? `L'échauffement est compté avec les tours saisis dans son bilan ; sinon à la vitesse moyenne de l'élève sur ses échauffements comptés, ou à défaut à ${fr(settings().warmKmh, 0)} km/h (réglable).` : 'L\'échauffement n\'est pas compté.'} Les relais sont partagés entre les coureurs de l'équipe. Villes à vol d'oiseau depuis Villemomble.</p></section>
   <div class="row"><button class="btn pri" data-a="printFiche" data-sid="all">Fiches élèves (2 par page)</button><button class="btn" data-a="printDip" data-sid="all">Diplômes de la classe</button></div>`;
+}
+
+/* ---------- Relais dans les statistiques (V38) ---------- */
+const RELAY_CAT = { F: 'Filles', G: 'Garçons', X: 'Mixte' };
+/** Équipes de relais arrivées d'une classe (option : d'une leçon) : { r, l, u, un, x, D, cat } */
+function relayResults(cid, lid = null) {
+  const sm = stuMap(cid); const out = [];
+  for (const r of racesOf(cid, lid, '800')) {
+    if (!r.startedAt) continue; const l = CL(cid).lessons?.[r.lid];
+    for (const [u, un] of Object.entries(r.units || {})) {
+      if (un.inc === false) continue; const x = unitRes(cid, r, u); if (!x?.finished || x.abandon) continue;
+      const mem = unitMembers(un).filter(s => sm[s]); const cat = un.cat || (mem.every(s => sm[s].sex === 'F') ? 'F' : mem.every(s => sm[s].sex === 'G') ? 'G' : 'X');
+      out.push({ r, l, u, un, x, D: x.total || relayDist(r), cat, n: mem.length, mem });
+    }
+  }
+  return out;
+}
+/** Vitesse moyenne (km/h) des équipes de relais d'une leçon */
+function relaySpeedLesson(cid, lid) { const rs = relayResults(cid, lid); return rs.length ? avg(rs.map(o => o.x.speed)) : null; }
+function classRelaySection(cid) {
+  const rs = relayResults(cid); if (!rs.length) return '';
+  rs.sort((a, b) => (a.l?.num || 0) - (b.l?.num || 0) || a.D - b.D || a.x.time - b.x.time);
+  return `<section class="sec"><div class="sec-h"><h2>Relais</h2><span class="muted small">Équipes arrivées, par leçon</span></div><div class="tw"><table><thead><tr><th>Leçon</th><th class="n">Distance</th><th>Équipe</th><th class="n">Coureurs</th><th class="n">Temps</th><th class="n">km/h</th></tr></thead><tbody>
+    ${rs.map(o => `<tr><td>${o.l ? lessonTag(o.l) + ' · ' + dateFr(o.l.date) : '–'}</td><td class="n">${o.D} m</td><td>${colorDot(o.un.color)} ${esc(o.un.label)} <span class="small muted">${RELAY_CAT[o.cat]}</span></td><td class="n">${o.n}</td><td class="n"><b>${fmtT(o.x.time, true)}</b></td><td class="n">${fr(o.x.speed)}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+/** Comparer les classes : meilleur temps de relais par distance et par catégorie */
+function relayBoard(cls) {
+  const all = cls.flatMap(c => relayResults(c.id).map(o => ({ ...o, c })));
+  if (!all.length) return '';
+  const dists = [...new Set(all.map(o => o.D))].sort((a, b) => a - b);
+  const cell = (o) => o ? `<b class="tabnum">${fmtT(o.x.time, true)}</b> <span class="small muted">${fr(o.x.speed)} km/h · ${esc(o.un.label)}</span>` : '–';
+  return `<section class="sec"><div class="sec-h"><h2>Relais entre classes</h2></div><p class="muted small">Meilleur temps de chaque classe, par distance. Non mixte : équipes de filles ou de garçons ; mixte : équipes mélangées.</p>
+    ${dists.map(D => `<h3 style="margin:12px 0 6px">Relais ${D} m</h3><div class="tw"><table><thead><tr><th>Classe</th><th>Filles</th><th>Garçons</th><th>Mixte</th><th class="n">Vitesse moyenne</th></tr></thead><tbody>
+      ${cls.map(c => { const mine = all.filter(o => o.c.id === c.id && o.D === D); if (!mine.length) return ''; const best = (k) => mine.filter(o => o.cat === k).sort((a, b) => a.x.time - b.x.time)[0];
+        return `<tr><td><b>${esc(c.name)}</b> ${lvlPill(c.level)}</td><td>${cell(best('F'))}</td><td>${cell(best('G'))}</td><td>${cell(best('X'))}</td><td class="n">${fr(avg(mine.map(o => o.x.speed)))} km/h</td></tr>`; }).join('')}</tbody></table></div>`).join('')}</section>`;
 }
 
 /* =====================================================================
@@ -3354,25 +3552,28 @@ VIEWS.compare = () => {
     const l = lessonsOf(c.id).find(x => x.num === n); if (!l) return null;
     if (metric === 'speed') return classSpeedLesson(c.id, l.id)?.v ?? null;
     if (metric === 'warm') return warmStatsLesson(c.id, l.id)?.pct ?? null;
+    if (metric === 'relay') return relaySpeedLesson(c.id, l.id);
     return classDistLesson(c.id, l.id).perStudent;
   };
-  const fmt = (v) => v == null ? '–' : metric === 'speed' ? fr(v) : metric === 'warm' ? fr(v, 0) + ' %' : km(v);
+  const fmt = (v) => v == null ? '–' : metric === 'speed' || metric === 'relay' ? fr(v) : metric === 'warm' ? fr(v, 0) + ' %' : km(v);
   const seqVal = (c) => {
     if (metric === 'speed') return avg(lessonsOf(c.id).map(l => classSpeedLesson(c.id, l.id)?.v).filter(Boolean));
+    if (metric === 'relay') { const rs = relayResults(c.id); return rs.length ? avg(rs.map(o => o.x.speed)) : null; }
     if (metric === 'warm') { const w = lessonsOf(c.id).map(l => warmStatsLesson(c.id, l.id)).filter(Boolean); const n = sum(w.map(x => x.n)); return n ? sum(w.map(x => x.ok)) / n * 100 : null; }
     const st = studentsOf(c.id); return st.length ? sum(st.map(s => distancesOf(c.id, s.id).total)) / st.length : null;
   };
   const rows = cls.map(c => ({ c, v: nums.map(n => val(c, n)), seq: seqVal(c) }));
-  const lbl = { speed: `Vitesse moyenne (${settings().rate80} % des élèves), km/h`, warm: 'Élèves sans arrêt à l\'échauffement, %', dist: 'Distance moyenne par élève présent' }[metric];
+  const lbl = { speed: `Vitesse moyenne (${settings().rate80} % des élèves), km/h`, warm: 'Élèves sans arrêt à l\'échauffement, %', relay: 'Relais : vitesse moyenne des équipes, km/h', dist: 'Distance moyenne par élève présent' }[metric];
   return {
     title: 'Comparer les classes', sub: 'Par leçon et sur la séquence',
     body: `
     <div class="row"><span class="label">Niveau</span>${seg(lvl, [['all', 'Tous'], ...LEVELS.map(l => [l, l])], 'cmpLvl')}</div>
-    <div class="row"><span class="label">Indicateur</span>${seg(metric, [['speed', 'Vitesse km/h'], ['warm', 'Échauffement %'], ['dist', 'Distance / élève']], 'cmpM')}</div>
+    <div class="row"><span class="label">Indicateur</span>${seg(metric, [['speed', 'Vitesse km/h'], ['warm', 'Échauffement %'], ['relay', 'Relais km/h'], ['dist', 'Distance / élève']], 'cmpM')}</div>
     <p class="muted small">Les indicateurs sont ramenés à l'effectif (pourcentages, moyennes) : une classe plus nombreuse n'est pas avantagée. La vitesse retient les ${settings().rate80} % meilleurs élèves de chaque leçon.</p>
     ${rows.length ? `<div class="tw"><table><thead><tr><th>Classe</th>${nums.map(n => `<th class="n">L${n}</th>`).join('')}<th class="n hl">Séquence</th></tr></thead><tbody>
       ${rows.map(({ c, v, seq }) => `<tr class="click" data-a="go" data-v="class" data-cid="${c.id}" data-tab="stats"><td><b>${esc(c.name)}</b> ${lvlPill(c.level)}${c.demo ? ' <span class="pill demo">Exemple</span>' : ''}</td>${v.map(x => `<td class="n">${fmt(x)}</td>`).join('')}<td class="n hl"><b>${fmt(seq)}</b></td></tr>`).join('')}</tbody></table></div>
     ${nums.length ? `<section class="card"><h3>${lbl}</h3>${lineChart({ series: rows.map(({ c, v }) => ({ name: c.name, pts: metric === 'dist' ? v.map(x => x == null ? null : x / 1000) : v })), xs: nums.map(n => 'L' + n), yLabel: metric === 'dist' ? 'km' : metric === 'warm' ? '%' : 'km/h', yfmt: v => fr(v, metric === 'warm' ? 0 : 1) })}</section>` : ''}` : empty('Aucune classe pour ce niveau.')}
+    ${relayBoard(cls)}
     ${recordsBoard(lvl)}`
   };
 };
@@ -3777,7 +3978,7 @@ function lessonPlan(cid, lid) {
     return { laps, target: tourTarget(cid, s, laps), best: best?.res.time ?? null };
   };
   const warmMin = warmOf(cid, lid) ? Math.round(warmOf(cid, lid).dur / 60) : (l.warmMin || 10);
-  return { l, acts, sm, pres, presSet, teams, fs, fgroups, fracOfStu, teamOfStu, proj, warmMin, lvl, coll };
+  return { cid, lid, l, acts, sm, pres, presSet, teams, fs, fgroups, fracOfStu, teamOfStu, proj, warmMin, lvl, coll };
 }
 const subsLabel = (n) => { if (n < 2) return ''; const subs = []; for (let i = 0; i < n; i++) { const k = subIndex(i, n); (subs[k] = subs[k] || []).push(i + 1); } return subs.map(g => `${g.length === 3 ? 'trio' : 'duo'} ${g.join('-')}`).join(' · '); };
 const swatchP = (color) => `<span style="display:inline-block;width:3.2mm;height:3.2mm;border-radius:50%;border:.3mm solid #000;background:${colorHex(color)};vertical-align:-.4mm;margin-right:1mm"></span>`;
@@ -3787,13 +3988,13 @@ function actSummary(p, a) {
   if (a === 'l1') return `<b>Tests de la leçon 1</b> · ${L1_STEPS.map(s => s.label).join(', ')}`;
   if (a === 'tours') return `<b>4 ou 5 tours</b> · chacun court son projet (nombre de tours et temps visé)`;
   if (a === 'collectif') return `<b>3000 m collectif</b> · départ 200 m avant la tablette, puis 7 passages de 400 m en relais (référence : record de France de Cassandre Beaugrand, 8'32"86)`;
-  if (a === '800') return `<b>800 m en relais</b> · une équipe de filles, une de garçons, 2 tours`;
+  if (a === '800') { const r = racesOf(p.cid, p.lid, '800')[0]; const g = relayGrp(r); return `<b>Relais ${relayDist(r)} m</b> · ${g === 'teams' ? 'équipes de la classe' : g === 'mixte' ? `${relayK(r)} équipes mixtes` : relayK(r) > 1 ? `${relayK(r)} équipes de filles, ${relayK(r)} de garçons` : 'une équipe de filles, une de garçons'}, en fin de leçon`; }
   if (a === 'fractionne') return `<b>Fractionné</b>${p.fs ? ` · ${esc(p.fs.name || 'séance')} · ${p.fgroups.length} groupe${p.fgroups.length > 1 ? 's' : ''}` : ' · groupes à préparer'}`;
   return esc(ACTS[a]?.name || a);
 }
 
 /* ---------- Blocs partagés (fiche enseignant et fiches de groupe) ---------- */
-const progLineP = (p) => `<p class="lp-prog"><b>Programme :</b> ${p.acts.map((a, i) => `${i + 1}. ${{ echauffement: `Échauffement ${p.warmMin} min`, l1: 'Tests leçon 1', tours: '4 ou 5 tours', fractionne: 'Fractionné', collectif: '3000 m collectif', '800': '800 m relais' }[a] || esc(ACTS[a]?.name || a)}`).join(' · ')}</p>`;
+const progLineP = (p) => `<p class="lp-prog"><b>Programme :</b> ${p.acts.map((a, i) => `${i + 1}. ${{ echauffement: `Échauffement ${p.warmMin} min`, l1: 'Tests leçon 1', tours: '4 ou 5 tours', fractionne: 'Fractionné', collectif: '3000 m collectif', '800': `Relais ${relayDist(racesOf(p.cid, p.lid, '800')[0])} m` }[a] || esc(ACTS[a]?.name || a)}`).join(' · ')}</p>`;
 /** 4/5 tours : temps cumulé à réaliser à la fin de chaque tour (± 5 s = correct) */
 function toursTblP(p, ids) {
   const maxL = Math.max(4, ...ids.map(s => p.proj(p.sm[s]).laps));
@@ -4071,7 +4272,7 @@ const EL_KEY = 'chronoDF.eleve';
 function elStore() { try { return JSON.parse(localStorage.getItem(EL_KEY)) || {}; } catch (e) { return {}; } }
 function elSave(o) { try { localStorage.setItem(EL_KEY, JSON.stringify(o)); } catch (e) { } }
 const elLevel = () => { const l = S.elLvl || elStore().lvl; return LEVELS.includes(l) ? l : '3e'; };
-const EST_DEF = () => ({ sex: '', warm: [{ d: '', s: '', p: false }, { d: '', s: '', p: false }, { d: '', s: '', p: false }], tours: [{ l: 5, t: '' }, { l: 5, t: '' }], coll: '', c3: { n: 4, goal: '', t: '' }, pc: { h: '', m: '', z: '' }, goalL: 5, goalN: '', am: { on: false } });
+const EST_DEF = () => ({ sex: '', wz: { n: '', s: '', det: [] }, fq: '', fqMode: '', fa: { ...FA_DEF }, tours: [{ l: 5, t: '' }, { l: 5, t: '' }], coll: '', c3: { n: 4, goal: '', t: '' }, pc: { h: '', m: '', z: '' }, goalL: 5, goalN: '', am: { on: false } });
 function estState(lvl) { const st = elStore(); return Object.assign(EST_DEF(), st.est?.[lvl] || {}); }
 function estPut(lvl, est) { const st = elStore(); st.est = { ...(st.est || {}), [lvl]: est }; elSave(st); }
 const num = (v) => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(x) ? x : null; };
@@ -4093,18 +4294,49 @@ function amSection(est, E) {
         ${E.coll && a.on ? `<li><b>3000 m</b> : à chaque relais, tu cours 80 % de la distance puis tu marches les 20 % restants (ex. 100 m → 80 m en courant + 20 m en marchant).</li>` : ''}
       </ul>` : ''}`;
 }
+/* =====================================================================
+   ESTIMATION DE LA NOTE (V38) : grandes cases-boutons, une par partie de l'évaluation
+   Échauffement (leçons + arrêts), 4 ou 5 tours, fractionné (ponctualité), 3000 m collectif (3e)
+   ===================================================================== */
+/** Note du jour à l'échauffement selon le nombre d'arrêts : l'arrêt est compté à la moitié du temps.
+    1 arrêt = 15/20 (moitié du temps + coup de pouce), 2 = 10/20, puis divisé par 2 à chaque arrêt de plus (5 ; 2,5…).
+    Sans bonus (plus d'arrêts que de leçons, détail non donné) : 1 arrêt = 10/20. */
+const warmStopNote = (k, bonus = true) => k <= 0 ? 20 : k === 1 ? (bonus ? 15 : 10) : 10 / 2 ** (k - 2);
+const WZ_MAX = 20;
+/** Échauffements de l'élève : nombre de leçons, arrêts au total, détail facultatif par leçon */
+function warmLessons(wz) {
+  const n = Math.min(WZ_MAX, Math.max(0, Math.floor(num(wz?.n) || 0))); if (!n) return null;
+  const tot = Math.max(0, Math.floor(num(wz.s) || 0));
+  const det = Array.from({ length: n }, (_, i) => { const v = num(wz.det?.[i]); return v == null ? null : Math.max(0, Math.floor(v)); });
+  const sumK = sum(det.filter(v => v != null)); const free = det.map((v, i) => v == null ? i : -1).filter(i => i >= 0);
+  const rest = Math.max(0, tot - sumK); const m = free.length; const over = m > 0 && rest > m;
+  const lessons = det.map(v => v == null ? null : { k: v, bonus: true, given: true });
+  if (m) { const base = Math.floor(rest / m), extra = rest % m; free.forEach((i, j) => { lessons[i] = { k: over ? base + (j < extra ? 1 : 0) : (j < rest ? 1 : 0), bonus: !over, given: false }; }); }
+  lessons.forEach(L => { L.note = warmStopNote(L.k, L.bonus); });
+  return { n, tot, sumK, lessons, over, free: m, lost: !m && tot > sumK ? tot - sumK : 0, more: sumK > tot ? sumK - tot : 0 };
+}
+/** Fractionné : l'élève choisit ce qui lui ressemble le plus ; calcul sur 10 passages avec la règle de l'enseignant (marge comprise) */
+const FQ = [
+  ['t', 'Toujours à l\'heure', 'à moins de 10 s de l\'heure prévue, à chaque passage', [10, 0, 0], 'p-heure'],
+  ['q', 'À l\'heure, quelques fois en retard ou en avance', '1 ou 2 passages sur 10 entre 10 et 20 s d\'écart', [8, 2, 0], 'p-avance'],
+  ['i', 'Irrégulièrement à l\'heure', 'souvent en retard ou en avance de 10 à 20 s', [5, 5, 0], 'p-retard'],
+  ['r', 'Quelques fois très en retard ou très en avance', '2 ou 3 passages sur 10 à plus de 20 s d\'écart', [5, 2, 3], 'p-tresRetard'],
+  ['z', 'Souvent très en retard ou très en avance', 'la moitié des passages ou plus à plus de 20 s d\'écart', [2, 2, 6], 'p-tropAvance'],
+];
+const fqOf = (k) => FQ.find(f => f[0] === k);
+function fracEst(est) {
+  const pc = est.pc || {}; const h = num(pc.h) || 0, m = num(pc.m) || 0, z = num(pc.z) || 0;
+  if (est.fqMode === 'count' && h + m + z > 0) { const ps = ponctScore(h, m, z); return { ps, score: ps.score, n: h + m + z, h, m, z, count: true }; }
+  const f = fqOf(est.fq); if (!f) return null;
+  const ps = ponctScore(...f[3]); return { ps, score: ps.score, f, count: false };
+}
+
 /** Calcul de la note estimée, avec les mêmes règles que le tableau de l'enseignant */
 function estCompute(lvl, est) {
-  const E = EVAL(lvl); const cfg = levelEvalCfg(lvl); const adj = settings().adjPct;
+  const E = EVAL(lvl); const cfg = levelEvalCfg(lvl);
   const am = estAm(est); const projOn = !am && estProjOn(lvl, est); // aménagement / asthme, ou note de projet de la classe
-  const warm = est.warm.map(w => {
-    const d0 = num(w.d); if (!d0 || d0 <= 0) return null;
-    const d = d0;
-    const s = num(w.s); if (s == null || s >= d) return { note: 20, raw: 20, stop: false };
-    const raw = Math.max(0, s) / d * 20; const note = w.p ? raw + (20 - raw) * adj / 100 : raw;
-    return { note, raw, stop: true };
-  });
-  let wl = warm.filter(Boolean).map(w => w.note); const warmN = wl.length;
+  const wz = warmLessons(est.wz);
+  let wl = wz ? wz.lessons.map(L => L.note) : []; const warmN = wl.length;
   wl = warmKeep(wl, cfg.warmMode);
   const warm20 = wl.length ? avg(wl) : null;
   const tours = est.tours.map(r => {
@@ -4117,17 +4349,15 @@ function estCompute(lvl, est) {
   if (tg.length) { const sorted = tg.slice().sort((a, b) => b - a); tours20 = tm === 'best' ? sorted[0] : tm === 'all' ? avg(tg) : avg(sorted.slice(0, 2)); }
   let coll = null;
   if (E.coll) { const t = parseT(est.coll); if (t != null) coll = { t, pts: gradeCollectif(t) }; }
-  const h = num(est.pc.h) || 0, m = num(est.pc.m) || 0, z = num(est.pc.z) || 0; const n = h + m + z;
-  const ps = ponctScore(h, m, z); const ponct = ps ? ps.score : null;
+  const fe = fracEst(est); const ponct = fe ? fe.score : null;
   const warmPts = warm20 != null ? warm20 / 20 * E.warm : null;
   const toursPts = tours20 != null ? tours20 / 20 * E.tours : null;
   const ponctPts = ponct != null ? ponct * E.ponct : null;
   const base = (warmPts || 0) + (toursPts || 0) + (coll?.pts || 0);
   const totalNo = Math.min(20, base); const totalWith = Math.min(20, base + (ponctPts || 0));
-  return { am, E, cfg, warm, warm20, warmN, warmPts, tours, tours20, toursN: tg.length, toursPts, tm, coll, ponct, ps, ponctPts, n, totalNo, totalWith, total: (!E.ponctBonus || cfg.ponctBonus) ? totalWith : totalNo };
+  return { am, E, cfg, wz, warm20, warmN, warmPts, tours, tours20, toursN: tg.length, toursPts, tm, coll, fe, ponct, ps: fe?.ps, ponctPts, n: fe?.n || 0, totalNo, totalWith, total: (!E.ponctBonus || cfg.ponctBonus) ? totalWith : totalNo };
 }
 
-const warmRowOut = (w) => w ? `${fr2(w.note)}/20${w.stop ? '' : ' <span class="pill ok">sans arrêt</span>'}` : '–';
 function toursRowOut(x, lvl) {
   if (!x) return '–';
   if (!x.g) return '<span class="muted">Choisis fille ou garçon</span>';
@@ -4137,14 +4367,207 @@ function toursRowOut(x, lvl) {
   const amT = x.g.am || x.g.pj ? `<span class="small muted">${x.g.noProj ? 'Écris ton temps prévu : sans lui, seule la note du barème compte.' : x.g.pj ? `Barème ${frN(x.g.perf)}/20 × 0,8 + projet ${frN(x.g.projPts)}/${PROJ_STD} (écart ${x.g.gap >= 0 ? '+' : '−'}${Math.round(Math.abs(x.g.gap))} s)` : `Aménagé : ${frN(x.g.perf)}/20 ÷ 2 + projet ${frN(x.g.projPts)}/10 (écart ${x.g.gap >= 0 ? '+' : '−'}${Math.round(Math.abs(x.g.gap))} s)`}</span>` : '';
   return `<b>${x.g.am || x.g.pj ? fr2(x.g.note) : frN(x.g.note)}/20</b>${proj}${amT ? '<br>' + amT : ''}${nx ? '<br>' + nx : ''}${sw ? '<br>' + sw : ''}`;
 }
+/* ---------- Les 4 cases : titre, résumé, points ---------- */
+const EL_PARTS = (E) => [['warm', 'Échauffement', '🔥', 'gA'], ['tours', '4 ou 5 tours', '⏱️', 'gC'], ['frac', 'Fractionné · ponctualité', '🎯', 'gD'], ...(E.coll ? [['c3', 'Projet Beaugrand · 3000 m collectif', '🏃‍♀️', 'gB']] : [])];
+function partInfo(k, lvl, est, r) {
+  const E = r.E;
+  if (k === 'warm') return { pts: r.warmPts, max: E.warm, sum: r.wz ? `${r.wz.n} leçon${r.wz.n > 1 ? 's' : ''} · ${Math.max(r.wz.tot, r.wz.sumK)} arrêt${Math.max(r.wz.tot, r.wz.sumK) > 1 ? 's' : ''} · moyenne <b>${fr2(r.warm20)}/20</b>${warmDropN(r.cfg.warmMode) && r.warmN >= 2 ? (warmDropN(r.cfg.warmMode) === 2 && r.warmN >= 3 ? ' sans les 2 moins bonnes' : ' sans la moins bonne') : ''}` : 'Touche ici : nombre de leçons et nombre d\'arrêts.' };
+  if (k === 'tours') return { pts: r.toursPts, max: E.tours, sum: r.tours20 != null ? `${r.toursN} course${r.toursN > 1 ? 's' : ''} · <b>${fr2(r.tours20)}/20</b> (${MOD_TXT.tours[r.tm].replace(/<\/?b>/g, '')})` : est.sex ? 'Touche ici : nombre de tours et ton temps. Prépare aussi ton projet de course.' : 'Choisis d\'abord fille ou garçon, en haut.' };
+  if (k === 'frac') return { pts: r.ponctPts, max: E.ponct, bonus: E.ponctBonus, sum: r.fe ? (r.fe.count ? `${r.fe.n} passages comptés` : esc(r.fe.f[1])) + (r.fe.ps.margin ? ' · tous les points (marge)' : ` · ${fr(r.ponct * 100, 0)} % des points`) : 'Touche ici : es-tu à l\'heure à tes passages ? Et découvre ce qu\'est un fractionné.' };
+  if (k === 'c3') return { pts: r.coll?.pts ?? null, max: E.coll, sum: r.coll ? `Temps de mon équipe <b>${fmtT(r.coll.t)}</b> · ${fr(kmh(3000, r.coll.t))} km/h` : 'Touche ici : le temps de ton équipe, et l\'animation des relais.' };
+}
+function caseHead(k, lvl, est, r) {
+  const [, title, ico, cls] = EL_PARTS(r.E).find(p => p[0] === k); const i = partInfo(k, lvl, est, r); const open = S.elOpen === k;
+  return `<button class="el-case-b" data-a="elCase" data-k="${k}" aria-expanded="${open}">
+      <span class="el-ico" aria-hidden="true">${ico}</span>
+      <span class="el-tx"><span class="el-t">${title}${i.bonus ? ' <span class="pill">bonus</span>' : ''}</span><span class="el-s" id="el-sum-${k}">${i.sum}</span></span>
+      <span class="el-p" id="el-pts-${k}">${i.pts != null ? `<b>${fr2(i.pts)}</b>` : '<span class="muted">–</span>'} / ${i.max}</span>
+      <span class="el-chev" aria-hidden="true">${open ? '▴' : '▾'}</span></button>`;
+}
+function elCase(k, lvl, est, r) {
+  const cls = EL_PARTS(r.E).find(p => p[0] === k)[3]; const open = S.elOpen === k;
+  const body = !open ? '' : k === 'warm' ? warmPanel(lvl, est, r) : k === 'tours' ? toursPanel(lvl, est, r) : k === 'frac' ? fracPanel(lvl, est, r) : c3Panel(est, r);
+  return `<section class="el-case ${cls}${open ? ' open' : ''}" id="el-case-${k}">${caseHead(k, lvl, est, r)}${open ? `<div class="el-body">${body}</div>` : ''}</section>`;
+}
+const elInp = (path, val, ph, type = 'text', extra = '') => `<input id="est-${path.replace(/\./g, '-')}" data-est="${path}" type="${type}" ${type === 'number' ? 'inputmode="numeric" min="0" step="1"' : 'inputmode="text" autocomplete="off"'} value="${esc(val ?? '')}" placeholder="${ph}" ${extra}>`;
+
+/* ---------- Échauffement ---------- */
+const WARM_RULE = `<div class="el-rule"><span><b>0 arrêt</b> 20/20</span><span><b>1 arrêt</b> 15/20</span><span><b>2 arrêts</b> 10/20</span><span><b>3 arrêts</b> 5/20</span><span><b>4 arrêts</b> 2,5/20</span><span>… divisé par 2 à chaque arrêt de plus</span></div>`;
+function warmDetHtml(est, r) {
+  const wz = r.wz; if (!wz) return '';
+  return `<p class="small"><b>Si tu t'en souviens</b>, précise le nombre d'arrêts à chaque leçon (laisse vide sinon) :</p>
+    <div class="el-det">${wz.lessons.map((L, i) => `<label class="f el-dl"><span>Leçon ${i + 1}</span>${elInp(`wz.det.${i}`, est.wz?.det?.[i], L.given ? '' : String(L.k), 'number')}<span class="el-dn" id="el-wn-${i}">${warmLessonOut(L)}</span></label>`).join('')}</div>`;
+}
+const warmLessonOut = (L) => `<b>${fr2(L.note)}</b>/20${L.given ? '' : ' <span class="muted">estimé</span>'}`;
+function warmMsg(r) {
+  const wz = r.wz; if (!wz) return '<span class="muted">Indique le nombre de leçons effectuées.</span>';
+  const msgs = [];
+  if (wz.free && !wz.over && wz.tot - wz.sumK > 0) msgs.push(`Sans détail, on compte <b>un seul arrêt par leçon, à la moitié du temps</b>, avec le coup de pouce : 15/20 pour chaque leçon avec un arrêt.`);
+  if (wz.over) msgs.push(`Tu as plus d'arrêts que de leçons : les arrêts sont répartis entre les leçons <b>sans le coup de pouce</b> (1 arrêt = 10/20). Précise tes leçons si tu t'en souviens.`);
+  if (wz.lost) msgs.push(`Ton détail compte ${wz.sumK} arrêt${wz.sumK > 1 ? 's' : ''}, mais tu en as indiqué ${wz.tot} au total : vérifie ton détail.`);
+  if (wz.more) msgs.push(`Ton détail compte ${wz.sumK} arrêts, plus que les ${wz.tot} indiqués : c'est le détail qui compte.`);
+  return msgs.join('<br>');
+}
+function warmPanel(lvl, est, r) {
+  const a = estAm(est);
+  return `<p class="small">Chaque leçon a une note d'échauffement. On compte que tu t'es arrêté·e <b>à la moitié du temps</b> : un arrêt vaut 15/20 (la moitié des points, plus le coup de pouce), deux arrêts 10/20, puis la note est divisée par 2 à chaque arrêt de plus dans la même leçon.</p>
+    ${WARM_RULE}
+    <div class="est-prep">
+      <label class="f"><span>Leçons effectuées</span>${elInp('wz.n', est.wz?.n, 'ex. 4', 'number', `max="${WZ_MAX}"`)}</label>
+      <label class="f"><span>Arrêts au total depuis le début</span>${elInp('wz.s', est.wz?.s, '0', 'number')}</label>
+    </div>
+    <div id="el-wdet" data-n="${r.wz?.n || 0}">${warmDetHtml(est, r)}</div>
+    <p class="small" id="el-wmsg">${warmMsg(r)}</p>
+    ${a ? `<p class="small muted">${a.on ? 'Avec ton aménagement, marcher dans la zone convenue ne compte pas comme un arrêt. ' : ''}${a.asthma ? 'Asthme : si ton professeur a autorisé tes arrêts, ne les compte pas.' : ''}</p>` : ''}
+    <p class="small muted">Ta note d'échauffement = ${MOD_TXT.warm[r.cfg.warmMode] || MOD_TXT.warm.all}, ramenée sur ${r.E.warm} points.</p>`;
+}
+
+/* ---------- 4 ou 5 tours (avec le projet de course) ---------- */
+function toursPanel(lvl, est, r) {
+  const goalNotes = [...new Set([...(BAREME[lvl]?.[+est.goalL || 5]?.F || []), ...(BAREME[lvl]?.[+est.goalL || 5]?.G || [])].map(x => x[1]).filter(g => (+est.goalL === 4 ? g <= 13 : true)))].sort((a, b) => b - a);
+  const pj = estAm(est) || estProjOn(lvl, est);
+  return `<p class="small">Pour chaque course : le <b>nombre de tours</b> (4 tours = 1600 m, 5 tours = 2000 m) et <b>ton temps</b>, comme 8'30. Les 4 et 5 tours comptent ensemble ; au 4 tours la note est plafonnée à 13/20 : dès ${SWITCH5_NOTE}/20, passe au 5 tours.</p>
+    <div class="f"><span>Ma note de 4 ou 5 tours, c'est…</span>${seg(estToursMode(lvl, est), TOURS_MODES, 'estToursMode')}</div>
+    ${estAm(est) ? '' : `<label class="row small est-cb"><input type="checkbox" data-est="projOn" id="est-projon" ${estProjOn(lvl, est) ? 'checked' : ''}><span>Mon professeur compte la <b>note de projet</b> : 2 points sur 10 pour le respect de mon temps prévu (½ point de moins toutes les ${AM_GAP} s d'écart)</span></label>`}
+    <div class="est-rows">${est.tours.map((t, i) => `<div class="est-row${pj ? ' pj' : ''}">
+      <span class="est-n">${i + 1}</span>
+      <label class="f"><span>Tours</span><select id="est-tours-${i}-l" data-est="tours.${i}.l"><option value="4" ${+t.l === 4 ? 'selected' : ''}>4 tours</option><option value="5" ${+t.l !== 4 ? 'selected' : ''}>5 tours</option></select></label>
+      <label class="f"><span>Mon temps</span>${elInp(`tours.${i}.t`, t.t, '8\'30')}</label>
+      ${pj ? `<label class="f est-p"><span>Temps prévu</span>${elInp(`tours.${i}.p`, t.p, '8\'40')}</label>` : ''}
+      <span class="est-o wide" id="est-to-${i}">${toursRowOut(r.tours[i], lvl)}</span>
+      <button class="btn sm ghost" data-a="estDel" data-k="tours" data-i="${i}" aria-label="Retirer">✕</button></div>`).join('')}</div>
+    <div class="row"><button class="btn sm" data-a="estAdd" data-k="tours">+ Ajouter une course</button></div>
+    <h3 class="est-h">Mon projet pour la prochaine course</h3>
+    <div class="est-prep">
+      <div class="f"><span>Distance</span>${seg(+est.goalL || 5, [[4, '4 tours · 1600 m'], [5, '5 tours · 2000 m']], 'estGoalL')}</div>
+      <label class="f"><span>Note visée /20</span><select id="est-goalN" data-est="goalN"><option value="">Choisir…</option>${goalNotes.map(g => `<option value="${g}" ${num(est.goalN) === g ? 'selected' : ''}>${frN(g)}</option>`).join('')}</select></label>
+    </div>
+    <p id="est-goal-out">${goalOut(lvl, est)}</p>`;
+}
+
+/* ---------- Fractionné : ponctualité + animation ---------- */
+function fracPanel(lvl, est, r) {
+  const fe = r.fe; const E = r.E;
+  const opt = (f) => { const ps = ponctScore(...f[3]); const on = est.fqMode !== 'count' && est.fq === f[0]; return `<button class="el-fq ${f[4]}${on ? ' on' : ''}" data-a="estFq" data-val="${f[0]}" aria-pressed="${on}"><span class="el-fq-t">${f[1]}</span><span class="el-fq-s">${f[2]}</span><span class="el-fq-p"><b>${fr2(ps.score * E.ponct)}</b> / ${E.ponct}</span></button>`; };
+  return `<p class="small">Au fractionné, ton groupe doit passer devant la tablette <b>à l'heure prévue</b> (à 10 s près). Choisis ce qui te ressemble le plus sur l'ensemble de tes séances :</p>
+    <div class="el-fqs">${FQ.map(opt).join('')}</div>
+    <details ${est.fqMode === 'count' ? 'open' : ''}><summary class="small">Je préfère compter mes passages</summary>
+      <label class="row small est-cb"><input type="checkbox" id="est-fqcount" data-est="fqMode" ${est.fqMode === 'count' ? 'checked' : ''}><span>Utiliser mes comptes plutôt que le choix ci-dessus</span></label>
+      <div class="est-prep est-pc">
+        <label class="f"><span>À l'heure (±10 s)</span>${elInp('pc.h', est.pc.h, '0', 'number')}</label>
+        <label class="f"><span>10 à 20 s d'écart</span>${elInp('pc.m', est.pc.m, '0', 'number')}</label>
+        <label class="f"><span>Plus de 20 s</span>${elInp('pc.z', est.pc.z, '0', 'number')}</label>
+      </div></details>
+    <p class="small muted">Marge d'adaptation : aucun passage à plus de 20 s et au plus ${settings().ponctMargin} % de passages entre 10 et 20 s = tous les points.${E.ponctBonus ? ' En 3e, c\'est un bonus ajouté si ton professeur le décide.' : ''}</p>
+    ${frAnimSection(est)}`;
+}
+/* Animation : un fractionné, temps accéléré (on ne fait pas attendre 1 min ni 30 s) */
+const FA_DEF = { reps: 8, dist: 200, mode: 'time', t: "1'00", v: '12', rest: '30' };
+const faOf = (est) => ({ ...FA_DEF, ...(est.fa || {}) });
+function faPlan(fa) {
+  const reps = Math.max(1, Math.min(30, Math.round(num(fa.reps) || 8))); const dist = Math.max(50, Math.min(2000, num(fa.dist) || 200));
+  let t = fa.mode === 'speed' ? dist / ((num(fa.v) || 12) / 3.6) : parseT(fa.t); if (!(t > 0)) t = 60;
+  let rest = parseRest(fa.rest); if (rest == null || rest < 0) rest = 30;
+  const total = reps * t + (reps - 1) * rest;
+  return { reps, dist, t, rest, total, v: kmh(dist, t) };
+}
+function frAnimSection(est) {
+  const fa = faOf(est); const p = faPlan(fa);
+  return `<h3 class="est-h">C'est quoi, un fractionné ?</h3>
+    <p class="small">On court une distance en un <b>temps fixé</b>, on récupère, puis on recommence. Programme de base : <b>8 répétitions de 200 m en 1 min, avec 30 s de récupération</b>. Change les réglages et regarde l'animation : le temps défile en accéléré.</p>
+    <div class="c3-wrap"><div class="c3-l">
+      <div class="est-prep">
+        <label class="f"><span>Répétitions</span>${elInp('fa.reps', fa.reps, '8', 'number', 'max="30"')}</label>
+        <label class="f"><span>Distance (m)</span><select id="est-fa-dist" data-est="fa.dist">${[100, 150, 200, 250, 300, 400, 500, 600, 800, 1000].map(d => `<option value="${d}" ${+fa.dist === d ? 'selected' : ''}>${d} m</option>`).join('')}</select></label>
+        <div class="f"><span>Je règle</span>${seg(fa.mode === 'speed' ? 'speed' : 'time', [['time', 'le temps'], ['speed', 'la vitesse']], 'faMode')}</div>
+        ${fa.mode === 'speed' ? `<label class="f"><span>Vitesse (km/h)</span>${elInp('fa.v', fa.v, '12', 'text', 'inputmode="decimal"')}</label>` : `<label class="f"><span>Temps par répétition</span>${elInp('fa.t', fa.t, '1\'00')}</label>`}
+        <label class="f"><span>Récupération</span>${elInp('fa.rest', fa.rest, '30 ou 1\'30')}</label>
+      </div>
+      <div id="fa-out">${faOut(p)}</div>
+    </div>
+    <div class="c3-r">${faSvg()}
+      <div class="row c3-ctl"><button class="btn sm pri" data-a="faPlay" id="fa-play">▶ Animer</button><button class="btn sm" data-a="faReset">↺ Recommencer</button><button class="btn sm" data-a="faSpeed" id="fa-speed">Accéléré ×${FA.speed}</button></div>
+      <p class="small c3-info" id="fa-info">Le point jaune, c'est toi. Pendant la récupération, tu marches ou tu restes sur place (récup passive), puis tu repars de là où tu t'es arrêté·e.</p>
+    </div></div>`;
+}
+function faOut(p) {
+  return `<div class="c3-k">
+    <div><span class="label">Chaque répétition</span><b>${faT(p.t)}</b><span>${p.dist} m à ${fr(p.v)} km/h</span></div>
+    <div><span class="label">Récupération</span><b>${fmtT(p.rest)}</b><span>entre 2 répétitions</span></div>
+    <div><span class="label">Séance</span><b>${fmtT(p.total)}</b><span>${p.reps} × ${p.dist} m = ${p.reps * p.dist} m</span></div>
+  </div>`;
+}
+function faSvg() {
+  return `<svg class="c3-svg" viewBox="0 0 300 170" role="img" aria-label="Schéma animé d'un fractionné">
+    <path id="fa-track" d="${C3_PATH}" fill="none" stroke="var(--line)" stroke-width="14"/>
+    <path d="${C3_PATH}" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="3 4"/>
+    <path id="fa-done" d="" fill="none" stroke="var(--brand)" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+    <g id="fa-marks"></g><g id="fa-run"></g>
+    <text x="150" y="70" text-anchor="middle" class="c3-t2" id="fa-rep">Répétition 1/8</text>
+    <text x="150" y="90" text-anchor="middle" class="c3-t1" id="fa-clock">0'00</text>
+    <text x="150" y="106" text-anchor="middle" class="c3-t2" id="fa-phase">Prêt</text>
+  </svg>`;
+}
+const FA = { raf: 0, run: false, s: 0, speed: 15, last: 0 };
+const faT = (v) => fmtT(v, Math.abs(v - Math.round(v)) > 0.05);
+/** État à la seconde s de la séance : répétition, phase (course / récup), position sur la piste */
+function faState(p, s) {
+  const cyc = p.t + p.rest; let i = Math.min(p.reps - 1, Math.floor(s / cyc)); let into = s - i * cyc;
+  if (s >= p.total) return { i: p.reps - 1, run: false, end: true, into: p.t, m: p.reps * p.dist };
+  const run = into < p.t; const m = i * p.dist + (run ? into / p.t * p.dist : p.dist);
+  return { i, run, into, m, end: false };
+}
+function faDraw() {
+  const path = document.getElementById('fa-track'); if (!path) return false;
+  const est = estState(elLevel()); const p = faPlan(faOf(est)); const st = faState(p, FA.s);
+  const L = path.getTotalLength(); const pt = (m) => path.getPointAtLength(((m % 400 + 400) % 400) / 400 * L);
+  const start = st.i * p.dist; const end = start + p.dist;
+  const a = pt(start), b = pt(end), q = pt(st.m), tb = pt(0);
+  document.getElementById('fa-marks').innerHTML = `<rect x="${tb.x - 3}" y="${tb.y - 13}" width="6" height="26" fill="var(--ink)"/><text x="${tb.x}" y="${tb.y + 24}" text-anchor="middle" class="c3-lab">Tablette</text>
+    <circle cx="${a.x}" cy="${a.y}" r="3.5" fill="#fff" stroke="var(--ink)" stroke-width="1.2"/><circle cx="${b.x}" cy="${b.y}" r="4" fill="var(--ink)"/><text x="${b.x}" y="${b.y + (b.y > 85 ? 22 : -12)}" text-anchor="middle" class="c3-lab">Arrivée de la répétition</text>`;
+  // portion courue pendant la répétition en cours
+  const k = 24; let dd = ''; const from = start, to = st.m; if (to > from) for (let j = 0; j <= k; j++) { const r = pt(from + (to - from) * j / k); dd += (j ? 'L' : 'M') + r.x.toFixed(1) + ' ' + r.y.toFixed(1); }
+  document.getElementById('fa-done').setAttribute('d', dd);
+  document.getElementById('fa-run').innerHTML = `<circle cx="${q.x}" cy="${q.y}" r="8" fill="${st.run ? 'var(--brand)' : '#fff'}" stroke="var(--ink)" stroke-width="1.5"/>${st.run ? '' : `<text x="${q.x}" y="${q.y + 3.5}" text-anchor="middle" class="c3-num">R</text>`}`;
+  document.getElementById('fa-rep').textContent = `Répétition ${st.i + 1}/${p.reps}`;
+  document.getElementById('fa-clock').textContent = st.end ? fmtT(p.total) : st.run ? `${fmtT(Math.floor(st.into))} / ${faT(p.t)}` : `récup ${fmtT(Math.max(0, p.rest - (st.into - p.t)))}`;
+  document.getElementById('fa-phase').textContent = st.end ? `Terminé : ${p.reps * p.dist} m en ${fmtT(p.total)}` : st.run ? `Course : ${Math.round(st.m - start)} m sur ${p.dist} m` : 'Récupération : je souffle, je repars à l\'heure';
+  const info = document.getElementById('fa-info');
+  if (info && (FA.run || FA.s > 0)) info.innerHTML = st.end ? `Bravo ! ${p.reps} répétitions de ${p.dist} m. Temps total de la séance : <b>${fmtT(p.total)}</b> (dont ${fmtT((p.reps - 1) * p.rest)} de récupération).`
+    : st.run ? `Répétition ${st.i + 1} : ${p.dist} m à courir en <b>${faT(p.t)}</b>. Pour être à l'heure, tu dois arriver au point noir quand le chrono affiche ${faT(p.t)}.`
+    : `Récupération de <b>${fmtT(p.rest)}</b>. Le temps défile en accéléré (×${FA.speed}) : en vrai, ${fmtT(p.rest)} c'est ${p.rest >= 60 ? 'plus d\'une minute' : 'quelques respirations'} pour souffler avant de repartir.`;
+  return !st.end;
+}
+function faLoop(ts) {
+  if (!FA.run) return; const dt = FA.last ? Math.min(0.1, (ts - FA.last) / 1000) : 0; FA.last = ts;
+  const p = faPlan(faOf(estState(elLevel()))); FA.s = Math.min(p.total, FA.s + dt * FA.speed);
+  const more = faDraw(); if (!more || FA.s >= p.total) { FA.run = false; faBtn(); return; }
+  FA.raf = requestAnimationFrame(faLoop);
+}
+function faBtn() { const b = document.getElementById('fa-play'); if (!b) return; const p = faPlan(faOf(estState(elLevel()))); b.textContent = FA.run ? '⏸ Pause' : FA.s >= p.total ? '▶ Rejouer' : FA.s > 0 ? '▶ Reprendre' : '▶ Animer'; }
+A.faPlay = () => { if (FA.run) { FA.run = false; cancelAnimationFrame(FA.raf); faBtn(); return; } const p = faPlan(faOf(estState(elLevel()))); if (FA.s >= p.total) FA.s = 0; FA.run = true; FA.last = 0; faBtn(); FA.raf = requestAnimationFrame(faLoop); };
+A.faReset = () => { FA.run = false; cancelAnimationFrame(FA.raf); FA.s = 0; faDraw(); faBtn(); };
+A.faSpeed = (d, el) => { FA.speed = FA.speed === 15 ? 30 : FA.speed === 30 ? 60 : FA.speed === 60 ? 5 : 15; el.textContent = 'Accéléré ×' + FA.speed; };
+A.faMode = (d) => { const lvl = elLevel(); const est = estState(lvl); est.fa = { ...faOf(est), mode: d.val }; estPut(lvl, est); FA.s = 0; render(); };
+A.estFq = (d) => { const lvl = elLevel(); const est = estState(lvl); est.fq = d.val; est.fqMode = ''; estPut(lvl, est); render(); };
+
+/* ---------- 3000 m collectif (3e) ---------- */
+function c3Panel(est, r) {
+  return `<p class="small">Écris le <b>temps réalisé par ton équipe</b> sur 3000 m : il donne tes points (/${r.E.coll}). Choisis aussi le nombre d'élèves de ton groupe pour voir les relais s'animer.</p>
+    <div class="est-row one"><label class="f"><span>Temps de mon équipe</span>${elInp('coll', est.coll, '10\'45')}</label><span class="est-o" id="est-co">${collOut(r)}</span></div>
+    ${c3Section(est)}`;
+}
+const collOut = (r) => r.coll ? `<b>${frN(r.coll.pts)}/${r.E.coll}</b> · ${fr(kmh(3000, r.coll.t))} km/h${r.coll.t < RECORD ? ' · plus rapide que le record de France !' : ` · ${fmtT(r.coll.t - RECORD)} de plus que le record de France`}` : '–';
+
+/* ---------- Résultat ---------- */
 function estResult(lvl, r) {
   const E = r.E; const line = (lbl, pts, max, info, cls) => `<tr class="${cls || ''}"><td>${lbl}${info ? `<br><span class="small muted">${info}</span>` : ''}</td><td class="n">${pts != null ? `<b>${fr2(pts)}</b>` : '<span class="muted">–</span>'} / ${max}</td></tr>`;
   const bonus3 = E.ponctBonus;
-  return `${r.am ? `<p class="small"><span class="pill info"><span class="hx">${HX_SVG}</span> Aménagement pour raison(s) médicale(s)</span> pris en compte dans cette estimation.</p>` : ''}<div class="tw"><table class="est-t"><tbody>
-    ${line('Échauffement', r.warmPts, E.warm, r.warm20 != null ? `moyenne ${fr2(r.warm20)}/20${warmDropN(r.cfg.warmMode) && r.warmN >= 2 ? (warmDropN(r.cfg.warmMode) === 2 && r.warmN >= 3 ? ', sans les 2 moins bons' : ', sans le moins bon') : ''}` : 'à compléter', 'gA')}
-    ${E.coll ? line('3000 m collectif', r.coll?.pts ?? null, E.coll, r.coll ? `temps de l'équipe ${fmtT(r.coll.t)}` : 'à compléter', 'gB') : ''}
+  return `<div class="tw"><table class="est-t"><tbody>
+    ${line('Échauffement', r.warmPts, E.warm, r.warm20 != null ? `moyenne ${fr2(r.warm20)}/20` : 'à compléter', 'gA')}
     ${line('4 ou 5 tours', r.toursPts, E.tours, r.tours20 != null ? `${fr2(r.tours20)}/20 (${MOD_TXT.tours[r.tm].replace(/<\/?b>/g, '')})` : 'à compléter', 'gC')}
-    ${line('Ponctualité au fractionné' + (bonus3 ? ' (bonus)' : ''), r.ponctPts, E.ponct, r.ponct != null ? (r.ps.margin ? `tous les points grâce à la marge d'adaptation (${settings().ponctMargin} %), sur ${r.n} passages` : `${fr(r.ponct * 100, 0)} % des points sur ${r.n} passage${r.n > 1 ? 's' : ''}`) : 'à compléter', 'gD')}
+    ${line('Ponctualité au fractionné' + (bonus3 ? ' (bonus)' : ''), r.ponctPts, E.ponct, r.ponct != null ? (r.ps.margin ? `tous les points grâce à la marge d'adaptation (${settings().ponctMargin} %)` : `${fr(r.ponct * 100, 0)} % des points`) : 'à compléter', 'gD')}
+    ${E.coll ? line('3000 m collectif', r.coll?.pts ?? null, E.coll, r.coll ? `temps de l'équipe ${fmtT(r.coll.t)}` : 'à compléter', 'gB') : ''}
     </tbody></table></div>
     <div class="est-tot">${bonus3 ? `<div><span class="label">Sans le bonus</span><b class="big-n">${fr2(r.totalNo)}</b><span>/20</span></div><div><span class="label">Avec le bonus</span><b class="big-n">${fr2(r.totalWith)}</b><span>/20</span></div>`
       : `<div><span class="label">Note estimée</span><b class="big-n">${fr2(r.total)}</b><span>/20</span></div>`}</div>
@@ -4156,16 +4579,27 @@ function estToursMode(lvl, est) { const m = est.toursMode || levelEvalCfg(lvl).t
 function goalOut(lvl, est) {
   const n = num(est.goalN); const l = +est.goalL || 5;
   if (!est.sex) return '<span class="muted">Choisis d\'abord fille ou garçon (en haut).</span>';
-  if (n == null) return '<span class="muted">Choisis la note que tu vises.</span>';
+  if (n == null) return '<span class="muted">Choisis la note que tu vises : l\'appli te donne le temps à réaliser et ton allure au tour.</span>';
   const t = timeForGrade(lvl, est.sex, l, n);
   if (t == null) return `<span class="muted">Cette note n'existe pas au barème ${l === 4 ? 'du 4 tours (maximum 13)' : 'du 5 tours'}.</span>`;
   return `Cours en moins de <b class="big-n" style="font-size:22px">${fmtT(t)}</b>, soit <b>${fmtT(t / l)}</b> par tour de 400 m (${fmtT(t / l / 2)} aux 200 m), à ${fr(kmh(l * 400, t))} km/h.`;
 }
+/** Le barème en bref, pour que l'élève sache comment estimer sa note */
+function elBareme(lvl, est, E) {
+  const sx = est.sex; const cfg = levelEvalCfg(lvl);
+  const B = (laps) => { const rows = BAREME[lvl]?.[laps]?.[sx === 'F' ? 'F' : 'G'] || []; const cap = laps === 4 ? 13 : 20; return rows.filter(([, g]) => g <= cap && (g % 2 === 0 || g === 13 || g === cap)); };
+  const mini = (laps) => `<table class="est-t el-bt"><thead><tr><th>Note</th><th class="n">${laps === 4 ? '1600 m' : '2000 m'}</th><th class="n">au tour</th></tr></thead><tbody>${B(laps).map(([t, g]) => `<tr><td><b>${frN(g)}</b>/20</td><td class="n">${fmtT(t)}</td><td class="n">${fmtT(t / laps)}</td></tr>`).join('')}</tbody></table>`;
+  return `<details class="card el-bar" ${S.elBar ? 'open' : ''} data-tog="elBar"><summary><h2 style="display:inline">Le barème pour estimer ma note</h2></summary>
+    <div class="el-bars">
+      <div class="gA el-bx"><h3>Échauffement · /${E.warm}</h3>${WARM_RULE}<p class="small">Ta note = ${MOD_TXT.warm[cfg.warmMode] || MOD_TXT.warm.all}.</p></div>
+      <div class="gC el-bx"><h3>4 ou 5 tours · /${E.tours}</h3>${sx ? `<p class="small">Barème ${sx === 'F' ? 'filles' : 'garçons'} ${lvl} (temps maximum pour la note, extrait) :</p><div class="el-bt2">${mini(4)}${mini(5)}</div>` : '<p class="small">Choisis fille ou garçon en haut pour voir ton barème.</p>'}<p class="small">Ta note = ${MOD_TXT.tours[cfg.toursMode] || MOD_TXT.tours.best2}. Barème complet : bouton « Lire le document ».</p></div>
+      <div class="gD el-bx"><h3>Fractionné · ponctualité /${E.ponct}${E.ponctBonus ? ' (bonus)' : ''}</h3><p class="small">À l'heure (±10 s) = tous les points du passage ; 10 à 20 s d'écart = la moitié ; plus de 20 s = 0. Marge : aucun passage à plus de 20 s et au plus ${settings().ponctMargin} % entre 10 et 20 s = tous les points.</p></div>
+      ${E.coll ? `<div class="gB el-bx"><h3>3000 m collectif · /${E.coll}</h3><table class="est-t el-bt"><tbody>${collSteps().map(([t, p]) => `<tr><td>moins de ${fmtT(t)}</td><td class="n"><b>${frN(p)}</b> pts</td></tr>`).join('')}</tbody></table><p class="small">Référence : ${RECORD_LABEL}.</p></div>` : ''}
+    </div></details>`;
+}
 
 VIEWS.eleves = () => {
   const lvl = elLevel(); const E = EVAL(lvl); const est = estState(lvl); const r = estCompute(lvl, est);
-  const inp = (path, val, ph, type = 'text', extra = '') => `<input id="est-${path.replace(/\./g, '-')}" data-est="${path}" type="${type}" ${type === 'number' ? 'inputmode="decimal" min="0" step="0.5"' : 'inputmode="text" autocomplete="off"'} value="${esc(val ?? '')}" placeholder="${ph}" ${extra}>`;
-  const goalNotes = [...new Set([...(BAREME[lvl]?.[+est.goalL || 5]?.F || []), ...(BAREME[lvl]?.[+est.goalL || 5]?.G || [])].map(x => x[1]).filter(g => (+est.goalL === 4 ? g <= 13 : true)))].sort((a, b) => b - a);
   return {
     title: 'Espace élèves', sub: `Demi-fond · ${lvl}`,
     body: `
@@ -4173,59 +4607,19 @@ VIEWS.eleves = () => {
       <span class="label">Je suis</span>${seg(est.sex, [['F', 'Fille'], ['G', 'Garçon']], 'estSex')}</div></section>
 
     <section class="card soft"><h2>Mes modalités d'évaluation · ${lvl}</h2>
-      <p class="small">${E.coll ? `Échauffement <b>/${E.warm}</b> + 3000 m collectif <b>/${E.coll}</b> + 4 ou 5 tours <b>/${E.tours}</b> = /20, et un <b>bonus de ponctualité /${E.ponct}</b> au fractionné.` : `Échauffement <b>/${E.warm}</b> + 4 ou 5 tours <b>/${E.tours}</b> + ponctualité au fractionné <b>/${E.ponct}</b> = /20.`}</p>
-      <div class="row"><button class="btn dark" data-a="go" data-v="modalites" data-mod-lvl="${lvl}" data-from="eleves">Lire le document et les barèmes</button><button class="btn pri" data-a="elPdf">⬇ Télécharger en PDF</button><button class="btn vid" data-a="elVideo">▶ Comprendre mon évaluation en vidéo</button></div></section>
+      <p class="small">${E.coll ? `Échauffement <b>/${E.warm}</b> + 4 ou 5 tours <b>/${E.tours}</b> + 3000 m collectif <b>/${E.coll}</b> = /20, et un <b>bonus de ponctualité /${E.ponct}</b> au fractionné.` : `Échauffement <b>/${E.warm}</b> + 4 ou 5 tours <b>/${E.tours}</b> + ponctualité au fractionné <b>/${E.ponct}</b> = /20.`}</p>
+      <div class="row"><button class="btn dark" data-a="go" data-v="modalites" data-mod-lvl="${lvl}" data-from="eleves">Lire le document et les barèmes</button><button class="btn pri" data-a="elPdf">⬇ Télécharger en PDF</button><button class="btn vid" data-a="elVideo">▶ Comprendre mon évaluation en vidéo</button><button class="btn" data-a="elFiche">📝 Ma fiche de suivi (PDF)</button></div></section>
 
-    <section class="card"><h2>Préparer mon 4 ou 5 tours</h2>
-      <div class="est-prep">
-        <div class="f"><span>Distance</span>${seg(+est.goalL || 5, [[4, '4 tours · 1600 m'], [5, '5 tours · 2000 m']], 'estGoalL')}</div>
-        <label class="f"><span>Note visée /20</span><select id="est-goalN" data-est="goalN"><option value="">Choisir…</option>${goalNotes.map(g => `<option value="${g}" ${num(est.goalN) === g ? 'selected' : ''}>${frN(g)}</option>`).join('')}</select></label>
-      </div>
-      <p id="est-goal-out">${goalOut(lvl, est)}</p></section>
-${E.coll ? c3Section(est) : ''}
+    ${elBareme(lvl, est, E)}
 
-    <section class="card"><h2>Estimer ma note</h2>
-      <p class="small muted">Entre tes performances : la note se calcule au fur et à mesure. Tes données restent sur cet appareil, elles ne sont envoyées à personne.</p>
+    <section class="sec"><h2>Estimer ma note</h2>
+      <p class="small muted">Touche une case pour renseigner tes informations : ta note estimée se calcule au fur et à mesure. Tes données restent sur cet appareil, elles ne sont envoyées à personne.</p>
+      <div class="el-cases">${EL_PARTS(E).map(([k]) => elCase(k, lvl, est, r)).join('')}</div>
+    </section>
 
-      ${amSection(est, E)}
-
-      <h3 class="est-h gA">Échauffement · /${E.warm}</h3>
-      <p class="small muted">Pour chaque échauffement : sa durée, et la minute de ton premier arrêt (vide si tu ne t'es pas arrêté·e).</p>
-      <div class="est-rows">${est.warm.map((w, i) => `<div class="est-row">
-        <span class="est-n">${i + 1}</span>
-        <label class="f"><span>Durée (min)</span>${inp(`warm.${i}.d`, w.d, lvl === '3e' ? '20' : '12', 'number')}</label>
-        <label class="f"><span>Arrêt à (min)</span>${inp(`warm.${i}.s`, w.s, 'sans arrêt', 'number')}</label>
-        <label class="row small est-cb"><input type="checkbox" data-est="warm.${i}.p" id="est-warm-${i}-p" ${w.p ? 'checked' : ''}> Coup de pouce (1 seul arrêt, sérieux)</label>
-        <span class="est-o" id="est-wo-${i}">${warmRowOut(r.warm[i])}</span>
-        <button class="btn sm ghost" data-a="estDel" data-k="warm" data-i="${i}" aria-label="Retirer">✕</button></div>`).join('')}</div>
-      <div class="row"><button class="btn sm" data-a="estAdd" data-k="warm">+ Ajouter un échauffement</button></div>
-
-      ${E.coll ? `<h3 class="est-h gB">3000 m collectif · /${E.coll}</h3>
-      <div class="est-row one"><label class="f"><span>Temps de mon équipe</span>${inp('coll', est.coll, '10\'45')}</label><span class="est-o" id="est-co">${r.coll ? `<b>${frN(r.coll.pts)}/${E.coll}</b>${r.coll.role ? ' · rôle' : ` · ${fr(kmh(3000, r.coll.t))} km/h`}` : '–'}</span></div>` : ''}
-
-      <h3 class="est-h gC">4 ou 5 tours · /${E.tours}</h3>
-      <div class="f"><span>Ma note de 4 ou 5 tours, c'est…</span>${seg(estToursMode(lvl, est), TOURS_MODES, 'estToursMode')}</div>
-      <p class="small muted">Les 4 tours et les 5 tours comptent ensemble : si ta note au 4 tours (maximum 13) est meilleure, elle est prise en compte. Écris ton temps comme 8'30 ou 8:30.${est.toursMode ? '' : ' Calcul choisi par défaut : celui indiqué par ton professeur.'}</p>
-      ${estAm(est) ? '' : `<label class="row small est-cb"><input type="checkbox" data-est="projOn" id="est-projon" ${estProjOn(lvl, est) ? 'checked' : ''}><span>Mon professeur compte la <b>note de projet</b> : 2 points sur 10 pour le respect de mon temps prévu (½ point de moins toutes les ${AM_GAP} s d'écart)</span></label>`}
-      <div class="est-rows">${est.tours.map((t, i) => `<div class="est-row${estAm(est) || estProjOn(lvl, est) ? ' pj' : ''}">
-        <span class="est-n">${i + 1}</span>
-        <label class="f"><span>Distance</span><select id="est-tours-${i}-l" data-est="tours.${i}.l"><option value="4" ${+t.l === 4 ? 'selected' : ''}>4 tours</option><option value="5" ${+t.l !== 4 ? 'selected' : ''}>5 tours</option></select></label>
-        <label class="f"><span>Mon temps</span>${inp(`tours.${i}.t`, t.t, '8\'30')}</label>
-        ${estAm(est) || estProjOn(lvl, est) ? `<label class="f est-p"><span>Temps prévu</span>${inp(`tours.${i}.p`, t.p, '8\'40')}</label>` : ''}
-        <span class="est-o wide" id="est-to-${i}">${toursRowOut(r.tours[i], lvl)}</span>
-        <button class="btn sm ghost" data-a="estDel" data-k="tours" data-i="${i}" aria-label="Retirer">✕</button></div>`).join('')}</div>
-      <div class="row"><button class="btn sm" data-a="estAdd" data-k="tours">+ Ajouter une course</button></div>
-
-      <h3 class="est-h gD">Ponctualité au fractionné · /${E.ponct}${E.ponctBonus ? ' bonus' : ''}</h3>
-      <p class="small muted">Compte tes passages sur l'ensemble de tes fractionnés. Marge d'adaptation : aucun passage à plus de 20 s et au plus ${settings().ponctMargin} % de passages entre 10 et 20 s (ex. 8 à l'heure et 2 entre 10 et 20 s sur 10) = tous les points.</p>
-      <div class="est-prep est-pc">
-        <label class="f"><span>À l'heure (±10 s)</span>${inp('pc.h', est.pc.h, '0', 'number', 'step="1"')}</label>
-        <label class="f"><span>10 à 20 s d'écart</span>${inp('pc.m', est.pc.m, '0', 'number', 'step="1"')}</label>
-        <label class="f"><span>Plus de 20 s</span>${inp('pc.z', est.pc.z, '0', 'number', 'step="1"')}</label>
-      </div>
-
-      <h3 class="est-h">Ma note estimée</h3>
+    <section class="card"><h2>Ma note estimée</h2>
       <div id="est-res">${estResult(lvl, r)}</div>
+      <details class="el-am" ${estAm(est) ? 'open' : ''}><summary class="small">Aménagement pour raison(s) médicale(s)</summary>${amSection(est, E)}</details>
       <div class="row end"><button class="btn sm" data-a="estReset">Tout effacer</button><button class="btn pri" data-a="estPrint">🖨 Imprimer ma page</button></div>
     </section>`
   };
@@ -4233,30 +4627,41 @@ ${E.coll ? c3Section(est) : ''}
 /* Saisie : on met à jour les résultats sans redessiner l'écran (le clavier reste ouvert) */
 function estRefresh() {
   const lvl = elLevel(); const est = estState(lvl); const r = estCompute(lvl, est);
-  r.warm.forEach((w, i) => { const el = document.getElementById('est-wo-' + i); if (el) el.innerHTML = warmRowOut(w); });
+  for (const [k] of EL_PARTS(r.E)) { const i = partInfo(k, lvl, est, r); const s = document.getElementById('el-sum-' + k); if (s) s.innerHTML = i.sum; const p = document.getElementById('el-pts-' + k); if (p) p.innerHTML = `${i.pts != null ? `<b>${fr2(i.pts)}</b>` : '<span class="muted">–</span>'} / ${i.max}`; }
+  const wd = document.getElementById('el-wdet');
+  if (wd) { if (+wd.dataset.n !== (r.wz?.n || 0)) { wd.dataset.n = r.wz?.n || 0; wd.innerHTML = warmDetHtml(est, r); } else r.wz?.lessons.forEach((L, i) => { const el = document.getElementById('el-wn-' + i); if (el) el.innerHTML = warmLessonOut(L); const inp = document.getElementById(`est-wz-det-${i}`); if (inp) inp.placeholder = L.given ? '' : String(L.k); }); }
+  const wm = document.getElementById('el-wmsg'); if (wm) wm.innerHTML = warmMsg(r);
   r.tours.forEach((x, i) => { const el = document.getElementById('est-to-' + i); if (el) el.innerHTML = toursRowOut(x, lvl); });
-  const co = document.getElementById('est-co'); if (co) co.innerHTML = r.coll ? `<b>${frN(r.coll.pts)}/${r.E.coll}</b>${r.coll.role ? ' · rôle' : ` · ${fr(kmh(3000, r.coll.t))} km/h`}` : '–';
+  const co = document.getElementById('est-co'); if (co) co.innerHTML = collOut(r);
   const g = document.getElementById('est-goal-out'); if (g) g.innerHTML = goalOut(lvl, est);
   const c3 = document.getElementById('est-c3-out'); if (c3) { c3.innerHTML = c3Out(est); if (!C3.run) c3Draw(C3.m); }
+  const fo = document.getElementById('fa-out'); if (fo) { const p = faPlan(faOf(est)); fo.innerHTML = faOut(p); if (FA.s > p.total) FA.s = 0; if (!FA.run) { faDraw(); faBtn(); } }
   const res = document.getElementById('est-res'); if (res) res.innerHTML = estResult(lvl, r);
 }
 function estSet(path, val) {
   const lvl = elLevel(); const est = estState(lvl); const ks = path.split('.'); let o = est;
-  for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]];
+  for (let i = 0; i < ks.length - 1; i++) { if (o[ks[i]] == null || typeof o[ks[i]] !== 'object') o[ks[i]] = /^\d+$/.test(ks[i + 1]) ? [] : {}; o = o[ks[i]]; }
   o[ks[ks.length - 1]] = val; estPut(lvl, est);
 }
 document.addEventListener('input', (e) => {
   const el = e.target.closest?.('[data-est]'); if (!el || S.v !== 'eleves') return;
-  estSet(el.dataset.est, el.type === 'checkbox' ? el.checked : el.value);
-  if (['am.on', 'am.asthma', 'projOn'].includes(el.dataset.est)) render(); else estRefresh();
+  let v = el.type === 'checkbox' ? el.checked : el.value;
+  if (el.dataset.est === 'fqMode') v = el.checked ? 'count' : '';
+  estSet(el.dataset.est, v);
+  if (['am.on', 'am.asthma', 'projOn', 'fqMode'].includes(el.dataset.est)) render(); else estRefresh();
 });
+document.addEventListener('toggle', (e) => { const d = e.target; if (d?.dataset?.tog === 'elBar') S.elBar = d.open; }, true);
+A.elCase = (d) => {
+  S.elOpen = S.elOpen === d.k ? null : d.k; FA.run = false; cancelAnimationFrame(FA.raf); FA.s = 0; render();
+  if (S.elOpen) setTimeout(() => document.getElementById('el-case-' + d.k)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+};
 A.elLvl = (d) => { const st = elStore(); st.lvl = d.val; elSave(st); go('eleves', { elLvl: d.val }); };
 A.estToursMode = (d) => { estSet('toursMode', d.val); render(); };
 A.estSex = (d) => { estSet('sex', d.val); render(); };
 A.estGoalL = (d) => { const lvl = elLevel(); const est = estState(lvl); est.goalL = +d.val; if (+d.val === 4 && num(est.goalN) > 13) est.goalN = ''; estPut(lvl, est); render(); };
-A.estAdd = (d) => { const lvl = elLevel(); const est = estState(lvl); if (est[d.k].length >= 12) return; est[d.k].push(d.k === 'warm' ? { d: '', s: '', p: false } : { l: est.tours[est.tours.length - 1]?.l || 5, t: '' }); estPut(lvl, est); render(); };
+A.estAdd = (d) => { const lvl = elLevel(); const est = estState(lvl); if (est[d.k].length >= 12) return; est[d.k].push({ l: est.tours[est.tours.length - 1]?.l || 5, t: '' }); estPut(lvl, est); render(); };
 A.estDel = (d) => { const lvl = elLevel(); const est = estState(lvl); est[d.k].splice(+d.i, 1); if (!est[d.k].length) est[d.k] = EST_DEF()[d.k].slice(0, 1); estPut(lvl, est); render(); };
-A.estReset = async () => { if (!await ask('Tout effacer ?', 'Les performances saisies pour ce niveau seront effacées de cet appareil.', 'Effacer', true)) return; const lvl = elLevel(); const sex = estState(lvl).sex; estPut(lvl, { ...EST_DEF(), sex }); render(); };
+A.estReset = async () => { if (!await ask('Tout effacer ?', 'Les informations saisies pour ce niveau seront effacées de cet appareil.', 'Effacer', true)) return; const lvl = elLevel(); const sex = estState(lvl).sex; estPut(lvl, { ...EST_DEF(), sex }); render(); };
 A.elPdf = () => { S.modLvl = elLevel(); A.modPdf(); };
 // V37 : vidéo explicative selon le niveau (fichiers dans videos/ à côté de index.html)
 const EL_VIDEOS = {
@@ -4334,10 +4739,10 @@ function c3Out(est) {
 }
 function c3Section(est) {
   const c = est.c3 || {}; const n = +c.n || 4; const steps = collSteps();
-  return `<section class="card"><h2>Préparer mon 3000 m en équipe</h2>
+  return `<h3 class="est-h">Préparer notre 3000 m en équipe</h3>
     <div class="c3-wrap"><div class="c3-l">
       <div class="est-prep">
-        <div class="f"><span>Élèves dans mon équipe</span>${seg(n, [3, 4, 5, 6].map(k => [k, k]), 'c3N')}</div>
+        <div class="f"><span>Élèves dans mon groupe</span>${seg(n, [3, 4, 5, 6].map(k => [k, k]), 'c3N')}</div>
         <label class="f"><span>Objectif</span><select id="est-c3-goal" data-est="c3.goal"><option value="">Choisir…</option>
           <option value="${RECORD}" ${num(c.goal) === RECORD ? 'selected' : ''}>Record de France · ${fmtT(RECORD, true)}</option>
           ${steps.map(([t, p], i) => `<option value="${t}" ${num(c.goal) === t ? 'selected' : ''}>${frN(i === 0 ? p : steps[i - 1][1])} pts · moins de ${fmtT(t)}</option>`).join('')}</select></label>
@@ -4348,7 +4753,7 @@ function c3Section(est) {
     <div class="c3-r">${c3Svg(n)}
       <div class="row c3-ctl"><button class="btn sm pri" data-a="c3Play" id="c3-play">▶ Animer</button><button class="btn sm" data-a="c3Reset">↺ Recommencer</button><button class="btn sm" data-a="c3Speed" id="c3-speed">Vitesse ×1</button></div>
       <p class="small c3-info" id="c3-info">Le témoin part du <b>départ</b>, 200 m avant la tablette. Chaque coureur court jusqu'au poste suivant, donne le témoin et <b>reste à ce poste</b>.</p>
-    </div></div></section>`;
+    </div></div>`;
 }
 /* Piste : ligne droite + virages, sens inverse des aiguilles d'une montre ; 0 m = tablette */
 const C3_PATH = 'M200 145 L219 145 A60 60 0 0 0 219 25 L82 25 A60 60 0 0 0 82 145 L200 145';
@@ -4408,25 +4813,24 @@ A.c3Speed = (d, el) => { C3.speed = C3.speed === 1 ? 2 : C3.speed === 2 ? 4 : C3
 A.c3N = (d) => { const lvl = elLevel(); const est = estState(lvl); est.c3 = { ...(est.c3 || {}), n: +d.val }; estPut(lvl, est); C3.run = false; cancelAnimationFrame(C3.raf); C3.m = 0; render(); };
 /* Après chaque rendu de l'espace élèves : redessiner le schéma (l'animation continue) */
 const _render0 = render;
-render = function () { _render0(); if (S.v === 'eleves' && document.getElementById('c3-track')) { C3.n = +(estState(elLevel()).c3?.n || 4); c3Draw(C3.m); c3Btn(); } };
+render = function () { _render0(); if (S.v === 'eleves' && document.getElementById('c3-track')) { C3.n = +(estState(elLevel()).c3?.n || 4); c3Draw(C3.m); c3Btn(); } if (S.v === 'eleves' && document.getElementById('fa-track')) { faDraw(); faBtn(); } };
 
 /* ---------- Impression de la page d'auto-évaluation ---------- */
 A.estPrint = () => {
   const lvl = elLevel(); const E = EVAL(lvl); const est = estState(lvl); const r = estCompute(lvl, est);
   const row = (a, b) => `<tr><td>${a}</td><td class="c">${b}</td></tr>`;
-  const warm = est.warm.map((w, i) => r.warm[i] ? row(`Échauffement ${i + 1} : ${num(w.d)} min${num(w.s) != null && num(w.s) < num(w.d) ? `, arrêt à ${frN(num(w.s))} min${w.p ? ' (coup de pouce)' : ''}` : ', sans arrêt'}`, `${fr2(r.warm[i].note)}/20`) : '').join('');
+  const warm = r.wz ? r.wz.lessons.map((L, i) => row(`Échauffement leçon ${i + 1} : ${L.k ? L.k + ' arrêt' + (L.k > 1 ? 's' : '') : 'sans arrêt'}${L.given ? '' : ' (estimé)'}`, `${fr2(L.note)}/20`)).join('') : '';
   const tours = est.tours.map((t, i) => r.tours[i]?.g ? row(`${+t.l === 4 ? '4 tours · 1600 m' : '5 tours · 2000 m'} en ${fmtT(r.tours[i].t)}`, `${frN(r.tours[i].g.note)}/20`) : '').join('');
   const goal = num(est.goalN) != null && est.sex ? (() => { const t = timeForGrade(lvl, est.sex, +est.goalL || 5, num(est.goalN)); return t ? `<p><b>Mon objectif au ${+est.goalL === 4 ? '4' : '5'} tours :</b> ${frN(num(est.goalN))}/20, soit moins de <b>${fmtT(t)}</b> (${fmtT(t / (+est.goalL || 5))} par tour).</p>` : ''; })() : '';
   const T3 = E.coll ? c3Target(est) : null;
   const c3 = E.coll && T3 ? `<p><b>Projet 3000 m :</b> équipe de ${+(est.c3?.n || 4)}, objectif ${fmtT(T3)} (${frN(gradeCollectif(T3))}/4), soit ${fmtT(T3 / 30, true)} aux 100 m et ${fmtT(T3 / 15, true)} aux 200 m.</p>` : '';
-  const h = num(est.pc.h) || 0, m = num(est.pc.m) || 0, z = num(est.pc.z) || 0;
   const html = `<div class="sheet mod"><div class="page">
     <div class="band"><b>Demi-fond · ${esc(lvl)} · Mon auto-évaluation</b><span>${new Date().toLocaleDateString('fr-FR')}</span></div>
     <p>Prénom : ........................................ Classe : ............ ${est.sex ? (est.sex === 'F' ? '· Fille' : '· Garçon') : ''}</p>
     ${goal}${c3}
     ${r.am ? `<p><b>✚ Aménagement pour raison(s) médicale(s)</b>${amEstTxt(r.am, E).length ? ' : ' + amEstTxt(r.am, E).join(' ; ') : ''}.</p>` : ''}
     <div class="cols"><div><h2>Mes performances</h2>
-      <table class="mod-b est-pt"><tbody>${warm || row('Échauffements', '–')}${E.coll ? row(r.coll?.role ? '3000 m : rôle de coach ou de chrono' : '3000 m de mon équipe', r.coll ? `${r.coll.role ? '' : fmtT(r.coll.t) + ' · '}${frN(r.coll.pts)}/4` : '–') : ''}${tours || row('4 ou 5 tours', '–')}${r.n ? row(`Fractionné : ${h} à l'heure, ${m} entre 10 et 20 s, ${z} à plus de 20 s`, r.ps.margin ? 'tous les points (marge)' : `${fr(r.ponct * 100, 0)} %`) : row('Fractionné', '–')}</tbody></table></div>
+      <table class="mod-b est-pt"><tbody>${warm || row('Échauffements', '–')}${E.coll ? row(r.coll?.role ? '3000 m : rôle de coach ou de chrono' : '3000 m de mon équipe', r.coll ? `${r.coll.role ? '' : fmtT(r.coll.t) + ' · '}${frN(r.coll.pts)}/4` : '–') : ''}${tours || row('4 ou 5 tours', '–')}${r.fe ? row(`Fractionné : ${r.fe.count ? `${r.fe.h} à l'heure, ${r.fe.m} entre 10 et 20 s, ${r.fe.z} à plus de 20 s` : esc(r.fe.f[1]).toLowerCase()}`, r.ps.margin ? 'tous les points (marge)' : `${fr(r.ponct * 100, 0)} %`) : row('Fractionné', '–')}</tbody></table></div>
     <div><h2>Ma note estimée</h2>
       <table class="mod-b est-pt"><tbody>
         ${row('Échauffement', `${r.warmPts != null ? fr2(r.warmPts) : '–'} / ${E.warm}`)}
@@ -4443,6 +4847,53 @@ A.estPrint = () => {
 
 /* Premier affichage : stats.js a déjà dessiné l'écran avant le chargement de ce fichier, on redessine avec le verrou */
 render();
+
+/* =====================================================================
+   FICHE DE SUIVI DE L'ÉLÈVE (V38) : A4 recto-verso, à remplir à chaque leçon, enregistrable en PDF
+   ===================================================================== */
+function ficheSuiviSheets(lvl) {
+  const E = EVAL(lvl); const cfg = levelEvalCfg(lvl); const is3 = !!E.coll;
+  const lines = (n, cells) => Array.from({ length: n }, (_, i) => `<tr>${cells(i)}</tr>`).join('');
+  const blank = (k) => Array(k).fill('<td></td>').join('');
+  const fqH = ['Toujours à l\'heure', 'Qq fois en retard / en avance', 'Irrégulièrement à l\'heure', 'Qq fois très en retard / avance', 'Souvent très en retard / avance'].map(t => `<th class="fs-v">${t}</th>`).join('');
+  const head = (side) => `<div class="band"><b>Demi-fond · ${esc(lvl)}${is3 ? ' · Projet Beaugrand' : ''} · Ma fiche de suivi</b><span>${side}</span></div>`;
+  const recto = `<div class="sheet mod fs"><div class="page">
+    ${head('Recto')}
+    <p>Prénom : ................................................ Classe : ............ &nbsp; ☐ Fille &nbsp; ☐ Garçon</p>
+    <p class="mod-f">${is3 ? `Échauffement /${E.warm} + 4 ou 5 tours /${E.tours} + 3000 m collectif /${E.coll} = /20 · bonus ponctualité /${E.ponct}` : `Échauffement /${E.warm} + 4 ou 5 tours /${E.tours} + ponctualité au fractionné /${E.ponct} = /20`}</p>
+    <h2>Échauffement · /${E.warm}</h2>
+    <p class="small">À chaque leçon, note la durée et ton nombre d'arrêts. Note du jour : <b>0 arrêt = 20</b> · <b>1 arrêt = 15</b> · <b>2 = 10</b> · <b>3 = 5</b> · <b>4 = 2,5</b> (divisée par 2 à chaque arrêt de plus). Ta note = ${(MOD_TXT.warm[cfg.warmMode] || MOD_TXT.warm.all).replace(/<\/?b>/g, '')}.</p>
+    <table class="fs-t"><thead><tr><th>Leçon</th><th>Date</th><th>Durée (min)</th><th>Nombre d'arrêts</th><th>À quelle minute ?</th><th>Note du jour /20</th><th>Comment je me suis senti·e</th></tr></thead><tbody>
+      ${lines(10, i => `<td class="c"><b>${i + 1}</b></td>${blank(6)}`)}</tbody></table>
+    <p class="small">Total : ........ leçons, ........ arrêts · moyenne ........ /20 → ........ /${E.warm}</p>
+    <h2>4 ou 5 tours · /${E.tours}</h2>
+    <p class="small">4 tours = 1600 m (note plafonnée à 13/20), 5 tours = 2000 m. Dès ${SWITCH5_NOTE}/20 au 4 tours, je passe au 5 tours. Ta note = ${(MOD_TXT.tours[cfg.toursMode] || MOD_TXT.tours.best2).replace(/<\/?b>/g, '')}.</p>
+    <table class="fs-t"><thead><tr><th>Course</th><th>Leçon</th><th>4 ou 5 tours</th><th>Mon projet : temps prévu</th><th>Temps au tour prévu</th><th>Temps réalisé</th><th>Écart</th><th>Note /20</th></tr></thead><tbody>
+      ${lines(6, i => `<td class="c"><b>${i + 1}</b></td>${blank(7)}`)}</tbody></table>
+    <p class="small"><b>Mon projet pour la prochaine course :</b> je vise ........ /20 au ........ tours, soit moins de ............ , c'est-à-dire ............ par tour.</p>
+  </div></div>`;
+  const verso = `<div class="sheet mod fs"><div class="page">
+    ${head('Verso')}
+    <h2>Fractionné · ponctualité /${E.ponct}${E.ponctBonus ? ' (bonus)' : ''}</h2>
+    <p class="small">Note ton travail (ex. 8 × 200 m en 1'00, récup 30 s) et coche ce qui te ressemble à la fin de la séance. À l'heure = à moins de 10 s de l'heure prévue au passage.</p>
+    <table class="fs-t fs-q"><colgroup><col style="width:12mm"><col><col span="5" style="width:19mm"></colgroup><thead><tr><th>Leçon</th><th>Mon travail : répétitions × distance, temps, récup</th>${fqH}</tr></thead><tbody>
+      ${lines(6, () => `<td></td><td></td>${FQ.map(() => '<td class="c">☐</td>').join('')}`)}</tbody></table>
+    ${is3 ? `<h2>Projet Beaugrand · 3000 m collectif /${E.coll}</h2>
+    <p class="small">Départ 200 m avant la tablette, puis 7 passages de 400 m. Référence : ${RECORD_LABEL}. Barème : ${collSteps().map(([t, p]) => `moins de ${fmtT(t)} = ${frN(p)}`).join(' · ')}.</p>
+    <table class="fs-t"><thead><tr><th>Leçon</th><th>Élèves dans le groupe</th><th>Mon poste / mes relais</th><th>Objectif de l'équipe</th><th>Temps réalisé</th><th>Points /${E.coll}</th></tr></thead><tbody>
+      ${lines(4, () => blank(6))}</tbody></table>` : ''}
+    <h2>Relais (en fin de leçon)</h2>
+    <table class="fs-t"><thead><tr><th>Leçon</th><th>Distance</th><th>Mon équipe</th><th>Temps de l'équipe</th><th>Ce qui a marché / à améliorer</th></tr></thead><tbody>
+      ${lines(is3 ? 3 : 5, () => blank(5))}</tbody></table>
+    <h2>Ma note estimée</h2>
+    <table class="fs-t fs-n"><tbody><tr><td>Échauffement</td><td class="c">...... / ${E.warm}</td><td>4 ou 5 tours</td><td class="c">...... / ${E.tours}</td>${is3 ? `<td>3000 m</td><td class="c">...... / ${E.coll}</td><td>Bonus ponctualité</td><td class="c">...... / ${E.ponct}</td>` : `<td>Ponctualité</td><td class="c">...... / ${E.ponct}</td>`}<td><b>Total</b></td><td class="c"><b>...... / 20</b></td></tr></tbody></table>
+    <h2>Ce que je retiens, mon prochain objectif</h2>
+    <p class="fs-l">..........................................................................................................................................<br>..........................................................................................................................................<br>..........................................................................................................................................</p>
+    <p class="small muted">Retrouve l'estimation de ta note dans l'espace élèves de l'application Projet Beaugrand.</p>
+  </div></div>`;
+  return recto + verso;
+}
+A.elFiche = () => { const lvl = elLevel(); printPreview(ficheSuiviSheets(lvl), `Ma fiche de suivi · ${lvl} (recto-verso)`, `Demi-fond ${lvl} - Ma fiche de suivi`); };
 /* =====================================================================
    SYNCHRONISATION FIREBASE (Realtime Database)
    - Aucun compte : connexion anonyme automatique de Firebase.
@@ -4512,6 +4963,7 @@ function startSync(user) {
       const loc = localShared(); const upd = {};
       for (const [k, v] of Object.entries(loc.classes || {})) if (!remote?.classes?.[k]) upd['classes/' + k] = v;
       for (const [k, v] of Object.entries(loc.plans || {})) if (!remote?.plans?.[k]) upd['plans/' + k] = v;
+      for (const [k, v] of Object.entries(loc.gmodels || {})) if (!remote?.gmodels?.[k]) upd['gmodels/' + k] = v;
       if (!remote?.settings && loc.settings) upd.settings = loc.settings;
       if (Object.keys(upd).length) { try { await Sync.ref.update(upd); toast('Les données de cet appareil ont été envoyées dans la base.'); } catch (e) { syncFail(e); } return; }
     }
