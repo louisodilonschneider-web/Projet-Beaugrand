@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 42 · 08/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 43 · 08/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -389,7 +389,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 42 (élèves observateurs pour toutes les situations : 4/5 tours, 3000 m, relais, leçon 1 et fractionné ; sur téléphone, le bandeau ne garde que le bouton « Confier cet appareil aux observateurs »).
+- Version actuelle : 43 (onglet Leçons de la classe : bouton « 📝 Imprimer les fiches de suivi », fiches préremplies de toute la classe).
+- V42 (élèves observateurs pour toutes les situations : 4/5 tours, 3000 m, relais, leçon 1 et fractionné ; sur téléphone, le bandeau ne garde que le bouton « Confier cet appareil aux observateurs »).
 - V41 (QR code sous la note estimée de la fiche de suivi, vers l'espace élèves ; adresse réglable).
 - V40 (fiche de suivi demi-page A4 paysage recto-verso, 2 par feuille, projet de course intégré au tableau du 4/5 tours, impression préremplie par l'enseignant ; espace élèves : règle de l'échauffement et bloc aménagement retirés).
 - V39 (espace élèves allégé : échauffement, 4/5 tours (note + palier suivant), fractionné et aménagement sans texte d'explication ; fractionné : nouveau profil « Constamment très en retard ou très en avance » = 0/2 ; animation du fractionné sur un terrain coupé en 4 : départ à la tablette, cages de foot = 100 m et 300 m, en face = 200 m, distances de 100 à 800 m ; fiche élève demi-page en cours de validation, propositions dans `propositions/`).

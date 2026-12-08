@@ -1779,7 +1779,7 @@ function classLessons(cid) {
   }).join('');
   return `
   ${!st.length ? `<div class="note">Commence par ajouter les élèves dans l'onglet <b>Élèves</b>.</div>` : ''}
-  <section class="sec"><div class="sec-h"><h2>Leçons de la séquence</h2></div>${ls.length ? `<div class="grid">${rows}</div>` : empty('Aucune leçon. Crée la leçon 1 ci-dessous.')}</section>
+  <section class="sec"><div class="sec-h"><h2>Leçons de la séquence</h2>${st.length ? '<button class="btn sm" data-a="printDemi" data-sid="all" title="Fiche de suivi de chaque élève, préremplie avec ses résultats : 2 demi-pages par feuille A4, recto-verso">📝 Imprimer les fiches de suivi</button>' : ''}</div>${ls.length ? `<div class="grid">${rows}</div>` : empty('Aucune leçon. Crée la leçon 1 ci-dessous.')}</section>
   <section class="card">
     <h2>Nouvelle leçon</h2>
     <form class="stack" data-submit="addLesson">
