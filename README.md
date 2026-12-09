@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 44 · 09/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 45 · 09/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -125,9 +125,19 @@ Le même mode observateurs existe maintenant pour **le 4/5 tours, le 3000 m coll
   - **Modifier le travail du groupe** (bouton dans le récapitulatif, et « Modifier » dans l'en-tête du groupe pendant la séance) : distance, répétitions, temps ou vitesse, récupération, type de récup et distance trottinée. Les jugements sont recalculés aussitôt.
   - **Rectifier les jugements** (récapitulatif) : un tableau passage par passage montre, pour chaque élève, l'écart au temps prévu et le jugement. On peut choisir un autre jugement ou « Ne compte pas » (le passage sort du calcul de la ponctualité), élève par élève ou pour tout le passage d'un coup. Les jugements rectifiés sont marqués ✎ avec le jugement automatique entre parenthèses ; « Tout remettre en automatique » annule les rectifications du groupe.
   - Le récapitulatif signale un groupe en récup active sans distance trottinée.
+- **Graphique vitesses et ponctualité** (V45) : pendant la séance, sous chaque groupe parti (bouton « 📈 Graphiques affichés / masqués » dans la barre du chrono, réglage gardé sur l'appareil), et dans le récapitulatif.
+  - En haut : un point par élève et par passage, à la **vitesse estimée** sur la portion courue depuis le passage précédent du groupe (distance ÷ (temps de course prévu + écart au temps prévu) ; la récupération ne compte pas). Ligne pointillée = vitesse cible. Les bandes de couleur traduisent la tolérance en vitesse : vert = à l'heure (± 10 s), bleu = en avance, orange = en retard. La couleur du point = le jugement retenu (rectifications comprises).
+  - Les passages pendant une récup active (ou sur la ligne en fin de récup active) n'ont pas de vitesse : la colonne est marquée « récup ». Un pointage qui donnerait plus de 1,6 × la vitesse cible est considéré comme douteux et n'est pas placé.
+  - En dessous : une ligne par élève, une case par passage (H à l'heure, A / R en avance / en retard, A+ / R+ au-delà de 20 s, case hachurée = pas encore passé), sa vitesse moyenne et sa ponctualité (1 point à l'heure, ½ entre 10 et 20 s : même calcul que le tableau du récapitulatif). Toucher un élève met sa ligne en évidence sur le graphique.
+  - En tête : % de passages à l'heure du groupe et vitesse moyenne.
 
-### Modèles de fractionné
-- Depuis l'accueil, le bouton **Modèles de fractionné** puis **Créer un modèle** ouvre l'éditeur.
+### Programmes de fractionné (banque)
+- **V45 : chaque programme s'enregistre séparément.** Un programme = le travail d'un groupe (distance, répétitions, temps ou vitesse, récupération, niveau facultatif), sans les élèves. Il n'est plus nécessaire d'enregistrer les trois groupes d'une séance.
+  - Accueil → **Programmes de fractionné** → **➕ Créer un programme** : un programme seul, directement dans la banque. Chaque programme peut être **modifié**, dupliqué, renommé ou supprimé.
+  - Dans une séance (réglage, chrono ou récapitulatif), **💾 Enregistrer des programmes** : on coche un seul groupe, plusieurs ou tous, avec un nom pour chacun (l'appli signale un programme déjà présent dans la banque). Le bouton **💾 Enregistrer ce programme** d'un groupe enregistre ce groupe seul. Dans l'éditeur d'une séance complète, **💾 Programme** fait de même pour un groupe.
+  - **Nouvelle séance** : on coche un ou plusieurs programmes de la banque, chacun devient un groupe (les programmes du niveau de la classe sont en tête). On peut aussi partir d'une séance complète enregistrée ou d'une séance vierge de 1 à 5 groupes. Dans une séance, chaque groupe peut aussi **reprendre un programme de la banque**.
+  - Les programmes sont les anciens « modèles de groupe » (V38) : ceux déjà enregistrés apparaissent dans la banque. Ils sont synchronisés comme le reste (même code de synchronisation).
+- **Séances complètes** : dans **Programmes de fractionné**, **Créer une séance complète** ouvre l'éditeur (tous les groupes ensemble).
 - On y règle le nom du modèle, le niveau (ou tous niveaux), puis chaque groupe : couleur, nom, distance, répétitions, temps ou vitesse cible, récupération active ou passive. La durée totale et les heures de passage s'affichent au fur et à mesure.
 - L'enregistrement est automatique. Un modèle peut être modifié, dupliqué ou supprimé.
 - **Modèles de groupe (V38)** : dans une séance, le bouton **💾 Modèle** d'un groupe enregistre seulement le travail de ce groupe (distance, répétitions, temps ou vitesse, récupération), sans les élèves. Chaque groupe d'une séance peut ensuite **appliquer un modèle de groupe** (liste en haut du groupe). Le bouton « Enregistrer un groupe comme modèle » (bas de l'écran et bilan) demande quel groupe enregistrer. Les modèles de groupe se renomment et se suppriment dans **Modèles de fractionné** ; les anciens modèles de séance complète sont gardés et toujours proposés à la création d'une séance.
@@ -379,6 +389,7 @@ app-demi-fond/
     ├── races.js       courses : 4/5 tours, 3000 m, 800 m, leçon 1, échauffement
     ├── obs.js         élèves observateurs (échauffement, courses, fractionné) : mode observateur, comparaison, précision de l'élève
     ├── frac.js        fractionné
+    ├── fracchart.js   graphique vitesses et ponctualité, banque de programmes, nouvelle séance (V45)
     ├── out.js         retirer un élève qui n'a pas fait la situation (V44) ; relais : retirer avant le départ
     ├── stats.js       statistiques, évaluation, fiches élèves, diplômes, réglages
     ├── lessonprint.js fiches de leçon (enseignant et groupes)
@@ -397,7 +408,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 44 (retirer un élève qui n'a pas fait la situation, à la fin de l'échauffement, du 4/5 tours, du 3000 m, du relais, de la leçon 1 et du fractionné ; relais : retirer un élève avant le départ, équipes refaites).
+- Version actuelle : 45 (fractionné : chaque programme s'enregistre séparément dans la banque, un seul, plusieurs ou tous ; nouvelle séance composée en cochant des programmes ; graphique des vitesses et de la ponctualité pendant la séance et dans le récapitulatif).
+- V44 (retirer un élève qui n'a pas fait la situation, à la fin de l'échauffement, du 4/5 tours, du 3000 m, du relais, de la leçon 1 et du fractionné ; relais : retirer un élève avant le départ, équipes refaites).
 - V43 (onglet Leçons de la classe : bouton « 📝 Imprimer les fiches de suivi », fiches préremplies de toute la classe).
 - V42 (élèves observateurs pour toutes les situations : 4/5 tours, 3000 m, relais, leçon 1 et fractionné ; sur téléphone, le bandeau ne garde que le bouton « Confier cet appareil aux observateurs »).
 - V41 (QR code sous la note estimée de la fiche de suivi, vers l'espace élèves ; adresse réglable).

@@ -626,6 +626,27 @@ label.est-cb > input{margin-top:3px;flex:none}
 .obsbar:not(.on){border:0;padding:0;background:none}
 .obsbar .btn{white-space:normal;text-align:left}
 .obsbar.on>span{flex:1 1 100%}
+/* V45 : graphique vitesses & ponctualité du fractionné, banque de programmes */
+.fchart{border-top:1.5px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.fc-svg{width:100%;height:auto;display:block;max-height:300px}
+.fc-ax{font:600 10px var(--sans);fill:var(--muted)}.fc-ax2{font:500 8.5px var(--sans);fill:var(--muted)}.fc-tg{font:700 10px var(--sans);fill:var(--ink)}
+.fc-leg{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--muted)}.fc-leg span{display:inline-flex;align-items:center;gap:4px}
+.fc-sw{display:inline-block;width:14px;height:10px;border:1.5px solid;border-radius:2px}.fc-ln{display:inline-block;width:18px;border-top:2px dashed var(--ink)}
+.fc-strip{display:flex;flex-direction:column;gap:3px}
+.fc-row{display:grid;grid-template-columns:minmax(64px,92px) 1fr 62px;gap:6px;align-items:center;border:1.5px solid var(--line);background:var(--raised);border-radius:var(--r-sm);padding:4px 6px;font:inherit;text-align:left;cursor:pointer;min-height:36px;touch-action:manipulation;color:var(--ink)}
+.fc-row.on{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--ink)}
+.fc-row.fc-hd{border:none;background:none;cursor:default;min-height:0;padding:0 6px;font-size:10px;color:var(--muted)}
+.fc-nm{font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc-cells{display:grid;gap:2px}
+.fc-cells i{font-style:normal;font:700 10px var(--sans);text-align:center;border-radius:3px;padding:3px 0;min-width:0;overflow:hidden}
+.fc-hd .fc-cells i{font-weight:600;padding:0}
+.fc-cells i.fc-e{background:repeating-linear-gradient(135deg,transparent 0 3px,var(--line) 3px 4px);min-height:18px}
+.fc-cells i.fc-x{background:#E7E3D9;color:var(--muted)}
+.fc-st{font-size:11px;text-align:right;line-height:1.25;color:var(--muted)}.fc-st b{color:var(--ink);font-size:13px}
+.fc-hd .fc-st{font-size:9px}
+.pg-pick{display:flex;align-items:center;gap:10px;cursor:pointer}.pg-pick input[type=checkbox]{width:22px;height:22px;flex:none}
+.pg-list{max-height:40vh;overflow:auto}
+.card.row,.pg-pick.card{flex-direction:row;align-items:center;text-align:left}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -1728,7 +1749,7 @@ VIEWS.home = () => {
     <section class="row">
       <button class="btn dark" data-a="go" data-v="compare">Comparer les classes</button>
       <button class="btn" data-a="go" data-v="eleves">Espace élèves (estimation de la note)</button>
-      <button class="btn" data-a="go" data-v="plans">Modèles de fractionné</button>
+      <button class="btn" data-a="go" data-v="plans">Programmes de fractionné</button>
       <button class="btn" data-a="go" data-v="settings">Réglages et sauvegarde</button>
     </section>`
   };
@@ -3253,23 +3274,7 @@ const restInput = (id, g, attrs) => `<label class="f"><span>Récupération</span
 const schedT = (x) => x.jog ? `entre ${fmtT(x.ws)} et ${fmtT(x.e)}` : fmtT(x.e);
 const groupsSorted = (fs) => Object.entries(fs.groups).sort((a, b) => (a[1].order ?? 0) - (b[1].order ?? 0));
 
-A.newFrac = () => {
-  const plans = Object.entries(DB.get('plans') || {});
-  modal(`<h2>Nouvelle séance de fractionné</h2>
-    <p class="muted">Pars d'un modèle enregistré ou d'une séance vierge.</p>
-    <div class="stack">${plans.map(([id, p]) => `<button class="btn" data-plan="${id}">${esc(p.name)} · ${Object.keys(p.groups || {}).length} groupes</button>`).join('')}
-    <button class="btn pri" data-plan="">Séance vierge (3 groupes)</button></div>
-    <div class="row end"><button class="btn" data-close>Annuler</button></div>`, (box, close) => {
-    box.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', () => {
-      const p = b.dataset.plan ? DB.get('plans/' + b.dataset.plan) : null;
-      const groups = {};
-      if (p) Object.values(p.groups || {}).forEach((g, i) => { groups[uid() + i] = { ...newGroup(i), ...g, members: {}, startedAt: null }; });
-      else for (let i = 0; i < 3; i++) groups[uid() + i] = newGroup(i);
-      const fsid = DB.push(P(S.cid, 'frac'), { lid: S.lid, name: p ? p.name : 'Fractionné', createdAt: Date.now(), repr: true, groups });
-      close(); go('frac', { fsid });
-    }));
-  });
-};
+/* A.newFrac : voir fracchart.js (V45, séance composée depuis la banque de programmes) */
 
 let fracFix = false;
 TICK.fracNext = (d) => {
@@ -3287,7 +3292,7 @@ VIEWS.frac = () => {
   const cid = S.cid; const fs = fracOf(cid, S.fsid); if (!fs) return VIEWS.lesson();
   S.lid = fs.lid; const l = CL(cid).lessons?.[fs.lid] || {};
   const started = Object.values(fs.groups).some(g => g.startedAt);
-  const head = { title: `${esc(fs.name || 'Fractionné')} · ${lessonName(l)}`, sub: `${esc(CL(cid).info.name)} · ${Object.keys(fs.groups).length} groupes` };
+  const head = { title: `${esc(fs.name || 'Fractionné')} · ${lessonName(l)}`, sub: `${esc(CL(cid).info.name)} · ${Object.keys(fs.groups).length} groupe${Object.keys(fs.groups).length > 1 ? 's' : ''}` };
   if (fs.ended) return { ...head, body: fracRecap(cid, fs) };
   if (!started && !fs.ready) return { ...head, body: fracSetup(cid, fs) };
   return { ...head, body: fracLive(cid, fs) };
@@ -3305,7 +3310,7 @@ function fracSetup(cid, fs) {
     const sched = fracSched(g);
     return `<div class="fg tcard" data-drop="frac" data-id="${gid}"><div class="fg-h" style="background:${colorHex(g.color)}22;border-top:8px solid ${colorHex(g.color)}">
         ${colorPick(g.color, 'gSwatch', `data-g="${gid}"`)}<input id="gn-${gid}" value="${esc(g.name)}" data-c="gField" data-g="${gid}" data-f="name" style="max-width:170px;font-weight:700" aria-label="Nom du groupe">
-        <span class="grow"></span><button class="btn sm ghost" data-a="gSaveModel" data-g="${gid}" title="Enregistrer le travail de ce groupe comme modèle">💾 Modèle</button><button class="btn sm ghost" data-a="gDel" data-g="${gid}">Supprimer</button></div>
+        <span class="grow"></span><button class="btn sm ghost" data-a="gSaveModel" data-g="${gid}" title="Enregistrer le travail de ce groupe dans la banque de programmes">💾 Enregistrer ce programme</button><button class="btn sm ghost" data-a="gDel" data-g="${gid}">Supprimer</button></div>
       <div class="fg-b">${gModelPick(gid)}
         <div class="fgrid">
           <label class="f"><span>Distance</span><select id="gd-${gid}" data-c="gField" data-g="${gid}" data-f="dist">${DISTS.map(d => `<option value="${d}" ${d === +g.dist ? 'selected' : ''}>${d} m</option>`).join('')}</select></label>
@@ -3338,7 +3343,7 @@ function fracSetup(cid, fs) {
       <button class="btn pri big" data-a="fracReady">Aller au chrono</button>
       <button class="btn" data-a="fracPrint" data-k="groups">Fiches des groupes (élèves)</button>
       <button class="btn" data-a="fracPrint" data-k="teacher">Synthèse enseignant (papier)</button>
-      <button class="btn" data-a="fracSavePlan">Enregistrer un groupe comme modèle</button>
+      <button class="btn" data-a="fracSavePlan">💾 Enregistrer des programmes</button>
       <button class="btn danger" data-a="fracDel">Supprimer</button></div>`;
 }
 const updFs = (rest, v) => DB.set(P(S.cid, `frac/${S.fsid}/${rest}`), v);
@@ -3391,12 +3396,12 @@ const gModels = () => Object.entries(DB.get('gmodels') || {}).sort((a, b) => (a[
 const gWork = (g) => Object.fromEntries(GM_FIELDS.filter(f => g[f] !== undefined && g[f] !== null).map(f => [f, g[f]]));
 function gModelPick(gid) {
   const ms = gModels(); if (!ms.length) return '';
-  return `<label class="f gm-pick"><span>Appliquer un modèle de groupe</span><select id="gmp-${gid}" data-c="gApplyModel" data-g="${gid}"><option value="">Choisir…</option>${ms.map(([id, m]) => `<option value="${id}">${esc(m.name)} · ${planLine(m)}</option>`).join('')}</select></label>`;
+  return `<label class="f gm-pick"><span>Reprendre un programme de la banque</span><select id="gmp-${gid}" data-c="gApplyModel" data-g="${gid}"><option value="">Choisir…</option>${ms.map(([id, m]) => `<option value="${id}">${esc(m.name)} · ${planLine(m)}</option>`).join('')}</select></label>`;
 }
 CH.gApplyModel = (el, d) => {
   const m = DB.get('gmodels/' + el.value); if (!m) return;
   const upd = {}; for (const f of GM_FIELDS) upd[f] = m[f] ?? null;
-  DB.update(P(S.cid, `frac/${S.fsid}/groups/${d.g}`), upd); toast(`Modèle « ${esc(m.name)} » appliqué.`);
+  DB.update(P(S.cid, `frac/${S.fsid}/groups/${d.g}`), upd); toast(`Programme « ${esc(m.name)} » appliqué.`);
 };
 function saveGroupModel(g) {
   const def = `${g.reps} × ${g.dist} m`;
@@ -3409,15 +3414,7 @@ function saveGroupModel(g) {
   });
 }
 A.gSaveModel = (d) => { const g = fracOf(S.cid, S.fsid)?.groups?.[d.g]; if (g) saveGroupModel(g); };
-A.fracSavePlan = () => {
-  const fs = fracOf(S.cid, S.fsid); const gs = groupsSorted(fs);
-  if (gs.length === 1) { saveGroupModel(gs[0][1]); return; }
-  modal(`<h2>Quel groupe enregistrer comme modèle ?</h2><p class="small muted">Seul le travail du groupe choisi est enregistré, sans les élèves.</p>
-    <div class="stack">${gs.map(([gid, g]) => `<button class="btn" data-gm="${gid}"><span class="dot" style="background:${colorHex(g.color)}"></span> ${esc(g.name)} · ${planLine(g)}</button>`).join('')}</div>
-    <div class="row end"><button class="btn" data-close>Annuler</button></div>`, (box, close) => {
-    box.querySelectorAll('[data-gm]').forEach(b => b.onclick = () => { close(); saveGroupModel(fs.groups[b.dataset.gm]); });
-  });
-};
+A.fracSavePlan = () => { const fs = fracOf(S.cid, S.fsid); if (fs) saveProgsPick(groupsSorted(fs)); };
 A.fracReco = () => {
   const cid = S.cid; const fs = fracOf(cid, S.fsid); const ref = +($('#fs-ref')?.value || 1600);
   const pres = presentOf(cid, fs.lid).map(s => ({ s, t: bestProjected(cid, s.id, ref) })).filter(x => x.t != null).sort((a, b) => a.t - b.t);
@@ -3441,7 +3438,7 @@ A.fracStartAll = () => { const fs = fracOf(S.cid, S.fsid); const now = Date.now(
 A.fracStartOne = (d) => { updFs(`groups/${d.g}/startedAt`, Date.now()); wakeLock(); };
 
 function fracLive(cid, fs) {
-  const sm = stuMap(cid); const { map, states } = fracAssign(cid, fs); const gs = groupsSorted(fs);
+  const charts = fracChartsOn(); const sm = stuMap(cid); const { map, states } = fracAssign(cid, fs); const gs = groupsSorted(fs);
   const panel = ([gid, g]) => {
     const st = states[gid]; const mem = Object.entries(map).filter(([s, a]) => a.gid === gid && sm[s]).map(([s, a]) => ({ s, a })).sort((x, y) => sm[x.s].num - sm[y.s].num);
     const incoming = Object.entries(map).filter(([, a]) => a.pending === gid).map(([s]) => s);
@@ -3461,18 +3458,20 @@ function fracLive(cid, fs) {
             ${a.pending ? `<span class="pc p-retard">→ ${esc(fs.groups[a.pending]?.name)} au prochain passage</span>` : ''}</button>`;
         }).join('') || '<span class="muted small">Aucun élève</span>'}</div>
         ${incoming.length ? `<p class="small muted">Arrivent au prochain passage : ${incoming.map(s => esc(sname(sm[s]))).join(', ')}</p>` : ''}
+        ${charts && g.startedAt ? fracChart(cid, fs, gid, st) : ''}
       </div></div>`;
   };
   return `
     <div class="clockbar" style="position:static"><div><div class="sub">Ponctualité : à l'heure = ± 10 s · en avance / en retard = 10 à 20 s · au-delà : trop d'avance / très en retard</div></div><span class="grow"></span>
       ${gs.some(([, g]) => !g.startedAt) ? `${gs.every(([, g]) => !g.startedAt) ? '<button class="btn sm" data-a="fracUnready">Modifier les groupes</button>' : ''}<button class="btn pri big" data-a="fracStartAll">Départ de ${gs.every(([, g]) => !g.startedAt) ? 'tous les groupes' : 'tous les groupes restants'}</button>` : ''}
       <button class="btn sm ${fracFix ? 'pri' : ''}" data-a="fracFix">${fracFix ? 'Correction active' : 'Corriger un pointage'}</button>
+      <button class="btn sm ${charts ? 'pri' : ''}" data-a="fracCharts" aria-pressed="${charts}">📈 Graphiques ${charts ? 'affichés' : 'masqués'}</button>
       <button class="btn sm" data-a="fracMove">Changer un élève de groupe</button>
       <button class="btn sm" data-a="fracEnd">Terminer la séance</button></div>
     ${obsBanner('frac', cid, fs.id)}
     <p class="muted small">${fracFix ? 'Mode correction : touche un élève pour retirer son dernier pointage.' : 'Touche un élève quand il passe devant toi. Le mode élèves (chacun pointe son prénom) viendra avec la synchronisation.'}</p>
     <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${gs.map(panel).join('')}</div>
-    <div class="row"><button class="btn" data-a="fracPrint" data-k="groups">Fiches des groupes</button><button class="btn" data-a="fracPrint" data-k="teacher">Synthèse enseignant</button></div>`;
+    <div class="row"><button class="btn" data-a="fracPrint" data-k="groups">Fiches des groupes</button><button class="btn" data-a="fracPrint" data-k="teacher">Synthèse enseignant</button><button class="btn" data-a="fracSavePlan">💾 Enregistrer des programmes</button></div>`;
 }
 A.fracFix = () => { fracFix = !fracFix; render(); };
 A.fCheck = (d) => {
@@ -3514,6 +3513,7 @@ function fracRecap(cid, fs) {
     const warnActive = g.restType === 'active' && !jogOf(g);
     return `<section class="card"><div class="row"><span class="dot" style="background:${colorHex(g.color)};width:20px;height:20px"></span><h3 class="grow">${esc(g.name)}</h3><span class="small muted">${planLine(g)}</span></div>
       ${warnActive ? `<p class="small" style="background:var(--warn-soft);padding:6px 8px;border-radius:6px">Récup active sans distance : l'appli a calculé les passages comme si le groupe repartait de l'endroit où il s'était arrêté. Touche « Modifier le travail du groupe » et indique la distance de la récup active : les jugements seront recalculés.</p>` : ''}
+      ${st.checks.length ? fracChart(cid, fs, gid, st) : ''}
       ${sids.length ? `<div class="tw"><table><thead><tr><th>Élève</th><th class="n">Pointages</th>${cats.map(k => `<th class="n">${PONCT[k].label}</th>`).join('')}<th class="n">Ponctualité</th></tr></thead><tbody>
       ${sids.map(s => { const mine = st.checks.filter(c => c.sid === s); const ok = mine.filter(c => c.cat); const sc = ok.length ? avg(ok.map(c => PONCT[c.cat].score)) : null; const nx = mine.length - ok.length; return `<tr><td>${esc(sfull(sm[s]))}${hx(cid, s)}</td><td class="n">${mine.length}/${st.sched.length}${nx ? ` <span class="small muted">(${nx} ne compte${nx > 1 ? 'nt' : ''} pas)</span>` : ''}</td>${cats.map(k => `<td class="n">${ok.filter(c => c.cat === k).length || ''}</td>`).join('')}<td class="n"><b>${sc != null ? fr(sc * 100, 0) + ' %' : '–'}</b></td></tr>`; }).join('')}</tbody></table></div>` : empty('Aucun pointage pour ce groupe.')}
       <div class="row"><button class="btn sm" data-a="fracWork" data-g="${gid}">Modifier le travail du groupe</button>${st.checks.length ? `<button class="btn sm" data-a="fracJudge" data-g="${gid}">Rectifier les jugements</button>` : ''}${nOver ? `<span class="pill">${nOver} jugement${nOver > 1 ? 's' : ''} rectifié${nOver > 1 ? 's' : ''}</span>` : ''}</div></section>`;
@@ -3528,7 +3528,7 @@ function fracRecap(cid, fs) {
       <label class="f"><span>Remarque</span><input id="fs-note" value="${esc(fs.note || '')}" data-c="fracNote" placeholder="Ex. : tablette éteinte au 3e passage du groupe 2"></label></section>
     ${blocks}
     ${outSection('frac')}
-    <div class="row"><button class="btn" data-a="fracReopen">Rouvrir la séance</button><button class="btn" data-a="fracPrint" data-k="groups">Fiches des groupes</button><button class="btn" data-a="fracSavePlan">Enregistrer un groupe comme modèle</button><button class="btn danger" data-a="fracDel">Supprimer</button></div>`;
+    <div class="row"><button class="btn" data-a="fracReopen">Rouvrir la séance</button><button class="btn" data-a="fracPrint" data-k="groups">Fiches des groupes</button><button class="btn" data-a="fracSavePlan">💾 Enregistrer des programmes</button><button class="btn danger" data-a="fracDel">Supprimer</button></div>`;
 }
 
 /* ---------- Rectifier une séance (V34) ----------
@@ -3643,13 +3643,14 @@ const planTotal = (p) => Math.max(0, ...planGroups(p).map(([, g]) => groupDurati
 VIEWS.plans = () => {
   const plans = Object.entries(DB.get('plans') || {}).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
   const gms = gModels();
-  const gmHtml = `<section class="sec"><div class="sec-h"><h2>Modèles de groupe</h2></div>
-    <p class="muted small">Enregistrés depuis un groupe (bouton « 💾 Modèle »). Dans une séance, chaque groupe peut reprendre un de ces modèles.</p>
-    ${gms.length ? `<div class="stack">${gms.map(([id, m]) => `<div class="row card" style="padding:8px 12px"><input id="gmn-${id}" value="${esc(m.name)}" data-c="gmName" data-id="${id}" style="max-width:220px;font-weight:700" aria-label="Nom du modèle"><span class="small grow">${planLine(m)} · ${fmtT(groupDuration(m))}</span><button class="btn sm danger" data-a="gmDel" data-id="${id}">Supprimer</button></div>`).join('')}</div>` : empty('Aucun modèle de groupe pour l\'instant.')}</section>
+  const gmHtml = `<section class="sec"><div class="sec-h"><h2>Banque de programmes</h2></div>
+    <p class="muted small">Un programme = le travail d'un groupe (distance, répétitions, allure, récupération), sans les élèves. Chaque programme s'enregistre séparément : crée-le ici, ou enregistre un seul groupe, plusieurs ou tous depuis une séance (« 💾 Enregistrer des programmes »). Une nouvelle séance peut ensuite être composée en cochant les programmes voulus.</p>
+    <div class="row"><button class="btn pri" data-a="progNew">➕ Créer un programme</button></div>
+    ${gms.length ? `<div class="stack">${gms.map(([id, m]) => `<div class="row card" style="padding:8px 12px"><input id="gmn-${id}" value="${esc(m.name)}" data-c="gmName" data-id="${id}" style="max-width:220px;font-weight:700" aria-label="Nom du programme">${m.level ? lvlPill(m.level) : ''}<span class="small grow">${planLine(m)} · ${fmtT(groupDuration(m))}</span><button class="btn sm" data-a="progEdit" data-id="${id}">Modifier</button><button class="btn sm" data-a="progDup" data-id="${id}">Dupliquer</button><button class="btn sm danger" data-a="gmDel" data-id="${id}">Supprimer</button></div>`).join('')}</div>` : empty('Aucun programme pour l\'instant.')}</section>
     <section class="sec"><div class="sec-h"><h2>Séances complètes</h2></div></section>`;
   return {
-    title: 'Modèles de fractionné', sub: 'Réutilisables dans toutes les classes',
-    body: `${gmHtml}<div class="row"><button class="btn pri" data-a="planNew">Créer un modèle</button><span class="muted small grow">Un modèle est proposé à chaque nouvelle séance de fractionné, dans toutes les classes. Une séance complète garde tous ses groupes.</span></div>
+    title: 'Programmes de fractionné', sub: 'Banque commune à toutes les classes',
+    body: `${gmHtml}<div class="row"><button class="btn" data-a="planNew">Créer une séance complète</button><span class="muted small grow">Une séance complète garde tous ses groupes ensemble. Pour garder un seul programme, utilise plutôt la banque ci-dessus.</span></div>
     ${plans.length ? `<div class="grid">${plans.map(([id, p]) => `<div class="card"><div class="row"><h3 class="grow">${esc(p.name)}</h3>${p.level ? lvlPill(p.level) : ''}</div>
       ${planGroups(p).map(([, g]) => `<p class="small"><span class="dot" style="background:${colorHex(g.color)}"></span> <b>${esc(g.name)}</b> : ${planLine(g)} · ${fmtT(groupDuration(g))}</p>`).join('')}
       <div class="row"><button class="btn sm" data-a="go" data-v="planEdit" data-pid="${id}">Modifier</button><button class="btn sm" data-a="planDup" data-id="${id}">Dupliquer</button><span class="grow"></span><button class="btn sm danger" data-a="planDel" data-id="${id}">Supprimer</button></div></div>`).join('')}</div>` : empty('Aucun modèle enregistré. Crée ton premier modèle avec le bouton ci-dessus.')}`
@@ -3687,7 +3688,7 @@ VIEWS.planEdit = () => {
     const sched = fracSched(g);
     return `<div class="fg"><div class="fg-h" style="background:${colorHex(g.color)}22;border-top:8px solid ${colorHex(g.color)}">
         ${colorPick(g.color, 'pSwatch', `data-gk="${gk}"`)}<input id="pn-${gk}" value="${esc(g.name)}" data-c="pField" data-gk="${gk}" data-f="name" style="max-width:190px;font-weight:700" aria-label="Nom du groupe">
-        <span class="grow"></span><button class="btn sm ghost" data-a="pDel" data-gk="${gk}">Retirer</button></div>
+        <span class="grow"></span><button class="btn sm ghost" data-a="pSaveProg" data-gk="${gk}" title="Enregistrer ce groupe seul dans la banque de programmes">💾 Programme</button><button class="btn sm ghost" data-a="pDel" data-gk="${gk}">Retirer</button></div>
       <div class="fg-b">
         <div class="fgrid">
           <label class="f"><span>Distance</span><select id="pd-${gk}" data-c="pField" data-gk="${gk}" data-f="dist">${DISTS.map(x => `<option value="${x}" ${x === +g.dist ? 'selected' : ''}>${x} m</option>`).join('')}</select></label>
@@ -3709,12 +3710,211 @@ VIEWS.planEdit = () => {
         <label class="f"><span>Niveau</span><select id="p-level" data-c="pLevel"><option value="">Tous niveaux</option>${['6e', '5e', '4e', '3e'].map(l => `<option ${p.level === l ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       </div><p class="small muted">${gs.length} groupe${gs.length > 1 ? 's' : ''} · séance la plus longue : ${fmtT(planTotal(p))}. Les élèves sont placés dans les groupes au moment de la séance.</p></section>
       <div class="grid">${gs.map(card).join('')}</div>
-      <div class="row"><button class="btn" data-a="pAdd">Ajouter un groupe</button><span class="grow"></span><button class="btn pri" data-a="go" data-v="plans">Terminé</button></div>`
+      <div class="row"><button class="btn" data-a="pAdd">Ajouter un groupe</button><button class="btn" data-a="planSaveProgs">💾 Enregistrer des programmes</button><span class="grow"></span><button class="btn pri" data-a="go" data-v="plans">Terminé</button></div>`
   };
 };
 CH.gmName = (el, d) => DB.set('gmodels/' + d.id + '/name', el.value.trim() || 'Modèle');
-A.gmDel = async (d) => { if (await ask('Supprimer ce modèle de groupe ?', '', 'Supprimer', true)) DB.remove('gmodels/' + d.id); };
+A.gmDel = async (d) => { if (await ask('Supprimer ce programme de la banque ?', '', 'Supprimer', true)) DB.remove('gmodels/' + d.id); };
 A.planDel = async (d) => { if (await ask('Supprimer ce modèle ?', '', 'Supprimer', true)) DB.remove('plans/' + d.id); };
+/* =====================================================================
+   V45 · FRACTIONNÉ : GRAPHIQUE VITESSES & PONCTUALITÉ, BANQUE DE PROGRAMMES
+   ===================================================================== */
+
+/* ---------- Graphique (V45) ----------
+   Pour chaque passage devant la tablette, on estime la vitesse de course de l'élève sur la portion courue depuis le passage
+   précédent du groupe : distance courue ÷ (temps de course prévu + écart au temps prévu). Les temps de récupération ne comptent pas.
+   Les bandes de couleur traduisent la tolérance de ponctualité en vitesse : ± 10 s = à l'heure, 10 à 20 s = en avance / en retard. */
+let fracHi = null; // élève mis en évidence (touché dans la liste sous le graphique)
+const fracChartsOn = () => localStorage.getItem('fracCharts') !== '0';
+A.fracCharts = () => { localStorage.setItem('fracCharts', fracChartsOn() ? '0' : '1'); render(); };
+A.fracHi = (d) => { fracHi = fracHi === d.sid ? null : d.sid; render(); };
+const PONCT_SHORT = { tropAvance: 'A+', avance: 'A', heure: 'H', retard: 'R', tresRetard: 'R+' };
+const PONCT_COL = { tropAvance: '#123f80', avance: '#1D4E89', heure: '#2E6B3A', retard: '#9A4A00', tresRetard: '#A3261B' };
+
+/** Portion courue depuis le passage précédent et vitesse estimée de chaque pointage */
+function fracSegs(st) {
+  const g = st.g; const D = +g.dist || 400; const T = repSec(g);
+  return st.cps.map((cp) => {
+    const run0 = cp.idx ? st.cps[cp.idx - 1].sch.run : 0; const dRun = cp.sch.run - run0;
+    const runT = dRun > 0 ? dRun / D * T : 0;
+    const ok = dRun > 0 && !cp.sch.jog; // passage pendant la récup active : pas de vitesse
+    const v = (dt) => ok && runT + dt >= runT * 0.6 ? kmh(dRun, runT + dt) : null; // plus de 1,6 × la vitesse cible : pointage douteux, pas de vitesse
+    return { cp, dRun, runT, ok, v, pts: cp.checks.map(c => ({ c, speed: v(c.delta) })) };
+  });
+}
+
+function fracChart(cid, fs, gid, st) {
+  const sm = stuMap(cid); const g = st.g; const segs = fracSegs(st); const target = repSpeed(g);
+  const N = st.sched.length;
+  const sids = [...new Set(st.checks.map(c => c.sid))].filter(s => sm[s]).sort((a, b) => sm[a].num - sm[b].num);
+  const judged = st.checks.filter(c => c.cat); const nH = judged.filter(c => c.cat === 'heure').length;
+  const speeds = segs.flatMap(s => s.pts.map(p => p.speed)).filter(x => x != null);
+  // Échelle verticale : cible ± 25 %, élargie aux points mesurés
+  let lo = target * 0.75, hi = target * 1.25;
+  for (const v of speeds) { lo = Math.min(lo, v - 0.5); hi = Math.max(hi, v + 0.5); }
+  hi = Math.min(hi, target * 1.7); lo = Math.max(lo, target * 0.4);
+  lo = Math.max(0, Math.floor(lo)); hi = Math.ceil(hi);
+  const W = 360, H = 190, L = 34, R = 8, Tp = 10, B = 30; const pw = W - L - R, ph = H - Tp - B;
+  const colW = pw / Math.max(1, N); const X = (j) => L + colW * (j + 0.5); const Y = (v) => Tp + ph * (1 - (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo));
+  const step = hi - lo > 12 ? 4 : hi - lo > 6 ? 2 : 1; const ticks = []; for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v);
+  // Bandes de tolérance par passage (prévu : on les dessine pour tous les passages, même à venir)
+  const D = +g.dist || 400; const T = repSec(g);
+  const bands = st.sched.map((sc, j) => {
+    const run0 = j ? st.sched[j - 1].run : 0; const dRun = sc.run - run0; if (dRun <= 0 || sc.jog) return '';
+    const rt = dRun / D * T; const v = (dt) => kmh(dRun, Math.max(rt * 0.6, rt + dt));
+    const x0 = L + colW * j + 1, w = colW - 2;
+    const r = (a, b, col) => { const y1 = Y(a), y2 = Y(b); return `<rect x="${x0.toFixed(1)}" y="${Math.min(y1, y2).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.abs(y2 - y1).toFixed(1)}" fill="${col}"/>`; };
+    return r(v(-20), v(-10), 'var(--info-soft)') + r(v(-10), v(10), 'var(--success-soft)') + r(v(10), v(20), 'var(--warn-soft)');
+  }).join('');
+  const recup = st.sched.map((sc, j) => sc.jog ? `<text x="${X(j).toFixed(1)}" y="${(Tp + ph / 2).toFixed(1)}" text-anchor="middle" class="fc-ax" transform="rotate(-90 ${X(j).toFixed(1)} ${(Tp + ph / 2).toFixed(1)})">récup</text>` : '').join('');
+  // Une ligne par élève (grise), mise en évidence si touchée ; points colorés selon le jugement
+  const off = (i) => sids.length > 1 ? (i / (sids.length - 1) - 0.5) * Math.min(colW * 0.5, 26) : 0;
+  const lines = sids.map((s, i) => {
+    const pts = segs.flatMap(sg => sg.pts.filter(p => p.c.sid === s && p.speed != null).map(p => [X(sg.cp.idx) + off(i), Y(p.speed)]));
+    if (pts.length < 2) return '';
+    const on = fracHi === s;
+    return `<polyline points="${pts.map(p => p.map(x => x.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${on ? 'var(--ink)' : '#B9B2A3'}" stroke-width="${on ? 2.5 : 1.2}" stroke-linejoin="round" ${on ? '' : 'opacity=".8"'}/>`;
+  });
+  const dots = sids.map((s, i) => segs.flatMap(sg => sg.pts.filter(p => p.c.sid === s && p.speed != null).map(p => {
+    const on = fracHi === s; const dim = fracHi && !on; const col = p.c.cat ? PONCT_COL[p.c.cat] : '#8A8478';
+    return `<circle cx="${(X(sg.cp.idx) + off(i)).toFixed(1)}" cy="${Y(p.speed).toFixed(1)}" r="${on ? 6 : 4.5}" fill="${col}" stroke="#fff" stroke-width="2" ${dim ? 'opacity=".35"' : ''}><title>${esc(sname(sm[s]))} · passage ${sg.cp.idx + 1} : ${fr(p.speed)} km/h, ${sgn(p.c.delta)}${p.c.cat ? ' · ' + PONCT[p.c.cat].label : ' · ne compte pas'}</title></circle>`;
+  })).join(''));
+  // L'élève en évidence est dessiné en dernier, par-dessus les autres
+  const hiIdx = sids.indexOf(fracHi); const order = sids.map((_, i) => i).filter(i => i !== hiIdx); if (hiIdx >= 0) order.push(hiIdx);
+  const xl = st.sched.map((sc, j) => N <= 12 || j % 2 === 0 ? `<text x="${X(j).toFixed(1)}" y="${H - B + 13}" text-anchor="middle" class="fc-ax">${j + 1}</text>${N <= 8 ? `<text x="${X(j).toFixed(1)}" y="${H - B + 25}" text-anchor="middle" class="fc-ax2">${sc.x} m</text>` : ''}` : '').join('');
+  const svg = `<svg class="fc-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Vitesse estimée de chaque élève à chaque passage, comparée à la vitesse cible de ${fr(target)} km/h">
+    ${ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/><text x="${L - 4}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end" class="fc-ax">${v}</text>`).join('')}
+    ${bands}${recup}
+    <line x1="${L}" x2="${W - R}" y1="${Y(target).toFixed(1)}" y2="${Y(target).toFixed(1)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="${W - R - 2}" y="${(Y(target) - 4).toFixed(1)}" text-anchor="end" class="fc-tg" paint-order="stroke" stroke="#fff" stroke-width="3" stroke-linejoin="round">cible ${fr(target)} km/h</text>
+    ${order.map(i => lines[i]).join('')}${order.map(i => dots[i]).join('')}
+    <text x="${L - 4}" y="${Tp - 1}" text-anchor="end" class="fc-ax2">km/h</text>
+    ${xl}</svg>`;
+  // Bande de ponctualité : une case par passage et par élève
+  const strip = sids.map(s => {
+    const mine = st.checks.filter(c => c.sid === s); const ok = mine.filter(c => c.cat);
+    const sp = segs.flatMap(sg => sg.pts.filter(p => p.c.sid === s && p.speed != null).map(p => p.speed));
+    const cells = Array.from({ length: N }, (_, j) => { const c = mine.find(x => x.cp === j); return c ? `<i class="${c.cat ? 'p-' + c.cat : 'fc-x'}" title="Passage ${j + 1} : ${sgn(c.delta)}">${c.cat ? PONCT_SHORT[c.cat] : '×'}</i>` : '<i class="fc-e"></i>'; }).join('');
+    const h = ok.length ? Math.round(avg(ok.map(c => PONCT[c.cat].score)) * 100) : null; // même calcul que le tableau de ponctualité
+    return `<button class="fc-row ${fracHi === s ? 'on' : ''}" data-a="fracHi" data-sid="${s}" aria-pressed="${fracHi === s}"><span class="fc-nm">${esc(sname(sm[s]))}</span><span class="fc-cells" style="grid-template-columns:repeat(${N},minmax(0,1fr))">${cells}</span><span class="fc-st">${sp.length ? fr(avg(sp)) + ' km/h' : '–'}<br><b>${h != null ? h + ' %' : '–'}</b></span></button>`;
+  }).join('');
+  const avgV = speeds.length ? avg(speeds) : null;
+  return `<div class="fchart">
+    <div class="row small" style="gap:6px"><b>Vitesses et ponctualité</b><span class="grow"></span>
+      ${judged.length ? `<span class="pill">${Math.round(nH / judged.length * 100)} % à l'heure</span>` : ''}${avgV ? `<span class="pill">${fr(avgV)} km/h en moyenne</span>` : ''}</div>
+    ${st.checks.length ? svg : `<p class="small muted">Le graphique se remplit à chaque passage pointé. Cible : ${fr(target)} km/h.</p>`}
+    <div class="fc-leg small"><span><i class="fc-sw" style="background:var(--success-soft);border-color:var(--success)"></i>à l'heure (± 10 s)</span><span><i class="fc-sw" style="background:var(--info-soft);border-color:var(--info)"></i>en avance</span><span><i class="fc-sw" style="background:var(--warn-soft);border-color:var(--warn)"></i>en retard</span><span><i class="fc-ln"></i>cible</span></div>
+    ${sids.length ? `<div class="fc-strip"><div class="fc-row fc-hd" aria-hidden="true"><span class="fc-nm">Élève</span><span class="fc-cells" style="grid-template-columns:repeat(${N},minmax(0,1fr))">${Array.from({ length: N }, (_, j) => `<i>${j + 1}</i>`).join('')}</span><span class="fc-st">vitesse<br>ponctualité</span></div>${strip}</div>
+      <p class="small muted" style="margin:0">Touche un élève pour suivre sa ligne. Ponctualité : 1 point à l'heure, ½ en avance ou en retard (comme le récapitulatif). H = à l'heure, A = en avance, R = en retard, A+ / R+ = plus de 20 s. Vitesse estimée sur la portion courue depuis le passage précédent, récupération non comptée.</p>` : ''}
+  </div>`;
+}
+
+/* ---------- Banque de programmes (V45) ----------
+   Un programme = le travail d'un groupe (distance, répétitions, cible, récup), sans les élèves (stocké dans gmodels/, comme les
+   « modèles de groupe » de la V38). On enregistre chaque programme séparément : un seul, deux, ou tous les groupes d'une séance. */
+const PROG_FIELDS = ['dist', 'reps', 'mode', 'target', 'speed', 'rest', 'restType', 'jog'];
+/** Fenêtre de réglage d'un programme (création ou modification dans la banque) */
+function progEditor(init, title, okLabel, onOk) {
+  const g = { ...newGroup(0), ...init }; delete g.members;
+  const body = () => {
+    const sched = fracSched(g);
+    return `<h2>${title}</h2>
+    <div class="fgrid">
+      <label class="f" style="grid-column:1/-1"><span>Nom du programme</span><input data-p="name" value="${esc(g.pname || '')}" placeholder="${g.reps} × ${g.dist} m"></label>
+      <label class="f"><span>Distance</span><select data-p="dist">${DISTS.map(x => `<option value="${x}" ${x === +g.dist ? 'selected' : ''}>${x} m</option>`).join('')}</select></label>
+      <label class="f"><span>Répétitions</span><input data-p="reps" type="number" min="1" max="40" value="${g.reps}"></label>
+      <label class="f"><span>Cible</span><select data-p="mode"><option value="time" ${g.mode !== 'speed' ? 'selected' : ''}>Temps cible</option><option value="speed" ${g.mode === 'speed' ? 'selected' : ''}>Vitesse cible</option></select></label>
+      ${g.mode === 'speed' ? `<label class="f"><span>Vitesse (km/h)</span><input data-p="speed" type="number" step="0.5" min="5" max="25" value="${g.speed}"></label>` : `<label class="f"><span>Temps par répétition</span><input data-p="target" value="${fmtT(g.target)}" placeholder="1'00"></label>`}
+      <label class="f"><span>Récupération</span><input data-p="rest" value="${fmtT(g.rest || 0)}" placeholder="30 ou 1'30" onfocus="this.select()"></label>
+      <label class="f"><span>Type de récup</span><select data-p="restType"><option value="passive" ${g.restType !== 'active' ? 'selected' : ''}>Passive</option><option value="active" ${g.restType === 'active' ? 'selected' : ''}>Active</option></select></label>
+      ${g.restType === 'active' ? `<label class="f"><span>Distance de la récup active (m)</span><input data-p="jog" type="number" min="0" max="800" step="10" value="${+g.jog || 0}"></label>` : ''}
+      <label class="f"><span>Niveau</span><select data-p="level"><option value="">Tous niveaux</option>${['6e', '5e', '4e', '3e'].map(l => `<option ${g.level === l ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    </div>
+    <p class="small"><b>${planLine(g)}</b><br>Durée totale <b>${fmtT(groupDuration(g))}</b> · ${g.reps * g.dist} m · passages devant la tablette à ${sched.map(schedT).join(', ')}</p>
+    <div class="row end"><button class="btn" data-close>Annuler</button><button class="btn pri" id="pg-ok">${okLabel}</button></div>`;
+  };
+  modal(body(), (box, close) => {
+    const mount = () => {
+      box.querySelector('[data-p="name"]').addEventListener('input', (e) => { g.pname = e.target.value; });
+      box.querySelectorAll('[data-p]').forEach(el => el.addEventListener('change', () => {
+        const f = el.dataset.p; let v = el.value;
+        if (f === 'name') { g.pname = v.trim(); return; }
+        if (['dist', 'reps', 'speed', 'jog'].includes(f)) v = parseFloat(String(v).replace(',', '.')) || 0;
+        if (f === 'target' || f === 'rest') { v = f === 'rest' ? parseRest(v) : parseT(v); if (v == null) { toast(DUR_BAD); v = g[f]; } else if (f === 'rest') restToast(v); }
+        if (f === 'restType' && v === 'active' && !(+g.jog > 0)) g.jog = jogGuess(g);
+        g[f] = v; box.innerHTML = body(); mount();
+      }));
+      box.querySelector('#pg-ok').onclick = () => {
+        const nm = box.querySelector('[data-p="name"]').value.trim();
+        const rec = { name: nm || `${g.reps} × ${g.dist} m`, level: g.level || '' }; for (const f of PROG_FIELDS) rec[f] = g[f] ?? null;
+        close(); onOk(rec);
+      };
+    };
+    mount();
+  });
+}
+A.progNew = () => progEditor({}, 'Nouveau programme', 'Enregistrer dans la banque', (rec) => { DB.push('gmodels', { ...rec, createdAt: Date.now() }); toast(`Programme « ${esc(rec.name)} » enregistré.`); });
+A.progEdit = (d) => { const m = DB.get('gmodels/' + d.id); if (!m) return; progEditor({ ...m, pname: m.name }, 'Modifier le programme', 'Enregistrer', (rec) => { DB.update('gmodels/' + d.id, rec); toast('Programme modifié.'); }); };
+A.progDup = (d) => { const m = DB.get('gmodels/' + d.id); if (!m) return; DB.push('gmodels', { ...m, name: (m.name || 'Programme') + ' (copie)', createdAt: Date.now() }); toast('Programme dupliqué.'); };
+
+/** Enregistrer dans la banque les programmes choisis parmi des groupes (séance en cours ou séance complète enregistrée) */
+function saveProgsPick(gs) {
+  if (!gs.length) return;
+  const def = (g) => `${g.reps} × ${g.dist} m`;
+  const dup = (g) => gModels().find(([, m]) => PROG_FIELDS.every(f => String(m[f] ?? '') === String(g[f] ?? '')));
+  modal(`<h2>Enregistrer des programmes</h2>
+    <p class="small muted">Coche seulement les programmes à garder : un seul, plusieurs ou tous. Chaque programme est enregistré séparément dans la banque, sans les élèves, et sera proposé dans toutes les classes.</p>
+    <div class="stack">${gs.map(([gid, g]) => { const d = dup(g); return `<label class="pg-pick card" style="padding:8px 12px"><input type="checkbox" data-pk="${gid}" ${gs.length === 1 ? 'checked' : ''}>
+      <span class="grow"><span class="row" style="gap:6px"><span class="dot" style="background:${colorHex(g.color)}"></span><b>${esc(g.name || 'Groupe')}</b></span><span class="small">${planLine(g)}</span>${d ? `<span class="small muted">Déjà dans la banque : « ${esc(d[1].name)} »</span>` : ''}</span>
+      <input data-pn="${gid}" value="${esc(def(g))}" aria-label="Nom du programme" style="max-width:150px"></label>`; }).join('')}</div>
+    <div class="row end"><button class="btn" data-close>Annuler</button><button class="btn pri" id="pk-ok">Enregistrer</button></div>`, (box, close) => {
+    const upd = () => { const n = box.querySelectorAll('[data-pk]:checked').length; const b = box.querySelector('#pk-ok'); b.disabled = !n; b.textContent = n ? `Enregistrer ${n} programme${n > 1 ? 's' : ''}` : 'Coche au moins un programme'; };
+    box.querySelectorAll('[data-pk]').forEach(c => c.addEventListener('change', upd));
+    box.querySelectorAll('[data-pn]').forEach(i => i.addEventListener('input', () => { const c = box.querySelector(`[data-pk="${i.dataset.pn}"]`); if (c && !c.checked) { c.checked = true; upd(); } }));
+    upd();
+    box.querySelector('#pk-ok').onclick = () => {
+      const picked = [...box.querySelectorAll('[data-pk]:checked')].map(c => c.dataset.pk); if (!picked.length) return;
+      const now = Date.now();
+      picked.forEach((gid, i) => { const g = gs.find(x => x[0] === gid)[1]; const nm = box.querySelector(`[data-pn="${gid}"]`).value.trim() || def(g); DB.push('gmodels', { ...gWork(g), name: nm, createdAt: now + i }); });
+      close(); toast(`${picked.length} programme${picked.length > 1 ? 's' : ''} enregistré${picked.length > 1 ? 's' : ''} dans la banque.`);
+    };
+  });
+}
+A.planSaveProgs = () => { const p = planOf(S.pid); if (p) saveProgsPick(planGroups(p)); };
+A.pSaveProg = (d) => { const p = planOf(S.pid); const g = p?.groups?.[d.gk]; if (g) saveProgsPick([[d.gk, g]]); };
+
+/** Nouvelle séance (V45) : à partir de programmes de la banque (1 groupe par programme coché), d'une séance complète, ou vierge */
+A.newFrac = () => {
+  const plans = Object.entries(DB.get('plans') || {});
+  const lvl = CL(S.cid).info?.level;
+  const ms = gModels().sort((a, b) => (b[1].level === lvl) - (a[1].level === lvl));
+  const create = (groups, name) => { const fsid = DB.push(P(S.cid, 'frac'), { lid: S.lid, name, createdAt: Date.now(), repr: true, groups }); go('frac', { fsid }); };
+  modal(`<h2>Nouvelle séance de fractionné</h2>
+    ${ms.length ? `<section><h3 style="margin:0 0 4px">À partir de la banque de programmes</h3><p class="small muted" style="margin:0 0 6px">Coche un ou plusieurs programmes : chacun devient un groupe.</p>
+      <div class="stack pg-list">${ms.map(([id, m]) => `<label class="pg-pick card" style="padding:6px 10px"><input type="checkbox" data-nm="${id}"><span class="grow"><b>${esc(m.name)}</b>${m.level ? ' ' + lvlPill(m.level) : ''}<br><span class="small">${planLine(m)} · ${fmtT(groupDuration(m))}</span></span></label>`).join('')}</div>
+      <div class="row end"><button class="btn pri" id="nf-progs" disabled>Coche au moins un programme</button></div></section>` : ''}
+    ${plans.length ? `<section><h3 style="margin:8px 0 4px">Séances complètes enregistrées</h3><div class="stack">${plans.map(([id, p]) => `<button class="btn" data-plan="${id}">${esc(p.name)} · ${Object.keys(p.groups || {}).length} groupes</button>`).join('')}</div></section>` : ''}
+    <section><h3 style="margin:8px 0 4px">Séance vierge</h3><div class="row">${[1, 2, 3, 4, 5].map(n => `<button class="btn ${n === 3 ? 'pri' : ''}" data-blank="${n}">${n} groupe${n > 1 ? 's' : ''}</button>`).join('')}</div></section>
+    <div class="row end"><button class="btn" data-close>Annuler</button></div>`, (box, close) => {
+    const bt = box.querySelector('#nf-progs');
+    const upd = () => { const n = box.querySelectorAll('[data-nm]:checked').length; bt.disabled = !n; bt.textContent = n ? `Créer la séance avec ${n} programme${n > 1 ? 's' : ''}` : 'Coche au moins un programme'; };
+    box.querySelectorAll('[data-nm]').forEach(c => c.addEventListener('change', upd));
+    if (bt) bt.onclick = () => {
+      const ids = [...box.querySelectorAll('[data-nm]:checked')].map(c => c.dataset.nm); const groups = {};
+      ids.forEach((id, i) => { const m = DB.get('gmodels/' + id) || {}; const w = {}; for (const f of PROG_FIELDS) if (m[f] != null) w[f] = m[f]; groups[uid() + i] = { ...newGroup(i), ...w }; });
+      close(); create(groups, ids.length === 1 ? (DB.get('gmodels/' + ids[0])?.name || 'Fractionné') : 'Fractionné');
+    };
+    box.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', () => {
+      const p = DB.get('plans/' + b.dataset.plan); const groups = {};
+      Object.values(p?.groups || {}).forEach((g, i) => { groups[uid() + i] = { ...newGroup(i), ...g, members: {}, startedAt: null }; });
+      close(); create(groups, p?.name || 'Fractionné');
+    }));
+    box.querySelectorAll('[data-blank]').forEach(b => b.addEventListener('click', () => {
+      const groups = {}; for (let i = 0; i < +b.dataset.blank; i++) groups[uid() + i] = newGroup(i);
+      close(); create(groups, 'Fractionné');
+    }));
+  });
+};
 /* =====================================================================
    V44 : retirer un élève qui n'a pas fait la situation
    - à la fin de l'échauffement, du 4/5 tours, du 3000 m, du relais, des tests L1 et du fractionné :
