@@ -1199,7 +1199,7 @@ function warmStops(cid, lid, sid, src) {
 function warmEnded(w) { return !!(w && w.startedAt && (w.endedAt || Date.now() - w.startedAt >= w.dur * 1000)); }
 function warmRes(cid, lid, sid, src) {
   const w = warmOf(cid, lid); if (!w || !w.startedAt) return null;
-  if (attOf(cid, warmBase(lid), sid) !== 'P') return null;
+  if (attOf(cid, warmBase(lid), sid) !== 'P' || CL(cid).warmOut?.[lid]?.[sid]) return null;  // V44 : élève retiré
   const am = amOf(cid, sid); const tol = 0; // aménagement : même durée, zone de marche (les marches dans la zone ne sont pas touchées)
   // asthme : l'enseignant choisit à chaque échauffement (normal, arrêts autorisés, effort réduit à X min)
   const asth = am?.asthma ? (CL(cid).warmAsth?.[lid]?.[sid] || null) : null;
@@ -1229,7 +1229,7 @@ const warmLapsOf = (cid, lid, sid, src) => {
 };
 function warmRunSec(w) { return w.endedAt ? Math.max(0, Math.min(w.dur, (w.endedAt - w.startedAt) / 1000)) : w.dur; }
 function warmDist(cid, lid, sid, src) {
-  const w = warmOf(cid, lid); if (!w || !w.startedAt || attOf(cid, warmBase(lid), sid) !== 'P') return null;
+  const w = warmOf(cid, lid); if (!w || !w.startedAt || attOf(cid, warmBase(lid), sid) !== 'P' || CL(cid).warmOut?.[lid]?.[sid]) return null;
   const sec = warmRunSec(w); const laps = warmLapsOf(cid, lid, sid, src);
   if (laps != null) return { m: laps * 400, laps, sec, est: false, kmh: sec ? kmh(laps * 400, sec) : null };
   const ref = warmRefKmh(cid, sid); const v = ref.v ?? settings().warmKmh;
@@ -1240,7 +1240,7 @@ function warmDist(cid, lid, sid, src) {
 function warmRefKmh(cid, sid) {
   const sp = [];
   for (const [lid, w] of Object.entries(CL(cid).warmups || {})) {
-    if (!w?.startedAt || attOf(cid, warmBase(lid), sid) !== 'P') continue;
+    if (!w?.startedAt || attOf(cid, warmBase(lid), sid) !== 'P' || CL(cid).warmOut?.[lid]?.[sid]) continue;
     const laps = warmLapsOf(cid, lid, sid); const sec = warmRunSec(w);
     if (laps != null && laps > 0 && sec > 0) sp.push(kmh(laps * 400, sec));
   }
@@ -1423,7 +1423,7 @@ function fracGroupState(cid, fs, gid, src) {
   const raw = (o) => Object.entries(o || {}).map(([id, c]) => ({ id, ...c }));
   const pc = raw(CL(cid).fracChecks?.[fs.id]?.[gid]); const oc = src === 'prof' ? [] : raw(CL(cid).fracObs?.[fs.id]?.checks?.[gid]);
   const checks = (src === 'prof' ? pc : src === 'obs' ? oc : !oc.length && !fracObsOf(cid, fs.id) ? pc
-    : [...pc.filter(c => fracSrc(cid, fs.id, c.sid) !== 'obs'), ...oc.filter(c => fracSrc(cid, fs.id, c.sid) === 'obs')]).sort((a, b) => a.at - b.at);
+    : [...pc.filter(c => fracSrc(cid, fs.id, c.sid) !== 'obs'), ...oc.filter(c => fracSrc(cid, fs.id, c.sid) === 'obs')]).filter(c => !fs.out?.[c.sid]).sort((a, b) => a.at - b.at);  // V44 : élève retiré
   // V34 : jugements rectifiés par l'enseignant (fracOver/<fsid>/<gid>/<checkId> = catégorie de PONCT, ou 'x' = ne compte pas)
   const over = CL(cid).fracOver?.[fs.id]?.[gid] || {};
   const cps = [];
@@ -1456,7 +1456,7 @@ function fracAssign(cid, fs) {
   const states = {}; for (const gid of Object.keys(fs.groups)) states[gid] = fracGroupState(cid, fs, gid);
   const map = {};
   // absents et inaptes de la leçon retirés des groupes (V35)
-  for (const [gid, g] of Object.entries(fs.groups)) for (const sid of Object.keys(g.members || {})) if (attOf(cid, fs.lid, sid) === 'P') map[sid] = { gid, pending: null };
+  for (const [gid, g] of Object.entries(fs.groups)) for (const sid of Object.keys(g.members || {})) if (attOf(cid, fs.lid, sid) === 'P' && !fs.out?.[sid]) map[sid] = { gid, pending: null };
   const moves = Object.entries(CL(cid).fracMoves?.[fs.id] || {}).map(([id, m]) => ({ id, ...m })).sort((a, b) => a.at - b.at);
   for (const m of moves) {
     const cur = map[m.sid]; if (!cur || cur.pending) continue;
@@ -2224,7 +2224,7 @@ VIEWS.warm = () => {
         <button class="btn pri big" data-a="warmStart">Lancer l'échauffement</button>`}</div>
       ${obsLiveBanner(cid, lid)}
       <p class="muted small">${!started ? 'Sur 20 min, 1 point par minute courue avant le premier arrêt ; sur une durée plus courte, la note est ramenée au prorata. Fais l\'appel avant : les absents et inaptes n\'apparaissent pas.' : warmFix ? 'Mode correction : toucher un élève retire son dernier arrêt.' : 'Touche un élève à chaque fois qu\'il marche ou s\'arrête.'}</p>
-      <div class="tiles">${pres.map(s => {
+      <div class="tiles">${pres.filter(s => !warmIsOut(cid, lid, s.id)).map(s => {
         const r = started ? warmRes(cid, lid, s.id, 'prof') || { stops: 0 } : { stops: 0 };
         return `<button class="tile ${r.stops ? 'warn-stop' : ''}" data-a="warmStop" data-sid="${s.id}">
           <span class="no">${s.num}</span><span class="nm">${esc(sname(s))}${hx(cid, s.id)}</span>
@@ -2259,6 +2259,7 @@ VIEWS.warm = () => {
       <td class="n"><input id="wk-${s.id}" style="width:82px;text-align:right" inputmode="decimal" placeholder="${d ? '≈ ' + fr(d.m / 1000, 2) : ''}" value="${d && !d.est ? decIn(d.m / 1000, 3) : ''}" data-c="warmKm" data-sid="${s.id}" aria-label="Distance exacte en km pour ${esc(s.first)}">
         <br><span class="small muted">${d ? (d.est ? `≈ ${fr(d.kmh, 1)} km/h ${d.refN ? `(moy. de ${d.refN} échauf. compté${d.refN > 1 ? 's' : ''})` : '(par défaut)'}` : `km · ${fr(d.kmh, 1)} km/h`) : ''}</span></td></tr>`).join('')}
     <tr><td></td><td><b>Classe</b></td><td class="n">${sum(rows.map(x => x.r.stops))}</td><td></td><td></td><td class="n"><b>${classAvg}</b>/20${nParen ? `<br><span class="small muted">sans ${nParen} note${nParen > 1 ? 's' : ''} entre parenthèses</span>` : ''}</td><td></td><td class="n"><b>${km(totM)}</b></td></tr></tbody></table></div></section>
+    ${outSection('warm')}
     ${(() => { const ks = warmKeys(cid, S.lid).filter(k => warmOf(cid, k)?.startedAt); return ks.length > 1 ? `<section class="card soft"><h3>Échauffements de la leçon</h3>
       <div class="row">${ks.map(k => { const ww = warmOf(cid, k); return `<button class="btn sm ${k === lid ? 'pri' : ''}" data-a="go" data-v="warm" data-wk="${k}">N°${warmNo(k)} · ${Math.round(ww.dur / 60)} min${ww.noEval ? ' · ne compte pas' : ''}</button>`; }).join('')}</div>
       <div class="row" style="margin-top:8px"><span class="label">Cet échauffement (n°${no}) dans la note</span>${seg(w.noEval ? '0' : '1', [['1', 'Compte'], ['0', 'Ne compte pas']], 'warmEval')}</div>
@@ -2398,7 +2399,7 @@ function relaySplit(cid, ids, k) {
   return out;
 }
 function build800(cid, lid, r = {}) {
-  const pres = presentOf(cid, lid); const units = {}; const segs = relaySegs(relayDist(r)); const grp = relayGrp(r); const k = relayK(r); const sm = stuMap(cid);
+  const pres = presentOf(cid, lid).filter(s => !r.pre?.[s.id]); const units = {}; const segs = relaySegs(relayDist(r)); const grp = relayGrp(r); const k = relayK(r); const sm = stuMap(cid);
   const add = (key, lbl, col, ids, cat, extra = {}) => { if (ids.length) units[key] = { kind: 'team', label: lbl, color: col, num: key, cat, members: Object.fromEntries(ids.map(s => [s, true])), posts: ids, segs, inc: true, ...extra }; };
   const catOf = (ids) => ids.every(s => sm[s]?.sex === 'F') ? 'F' : ids.every(s => sm[s]?.sex === 'G') ? 'G' : 'X';
   if (grp === 'teams') {
@@ -2488,7 +2489,8 @@ function relaySetup(cid, r, sm) {
       <div class="row"><span class="label">Équipes</span>${seg(grp, [['sex', 'Non mixtes (filles / garçons)'], ['mixte', 'Mixtes'], ['teams', 'Équipes de la classe']], 'relayGrp')}</div>
       ${grp === 'teams' ? '<p class="small muted">Les équipes de l\'onglet Équipes de la classe, avec les présents.</p>' : `<div class="row"><span class="label">${grp === 'sex' ? 'Équipes par sexe' : 'Nombre d\'équipes'}</span>${seg(k, kOpts.map(x => [x, x]), 'relayK')}<span class="small muted">Équipes de niveau proche, d'après la meilleure course de chacun.</span></div>`}</section>
     <p class="small muted">${keys.length > 1 ? 'Touche un prénom pour le passer dans l\'équipe suivante.' : ''}</p>
-    <div class="grid">${keys.map(u => { const un = units[u]; return `<div class="card" style="border-top:8px solid ${colorHex(un.color)}"><h3>${esc(un.label)} · ${un.posts.length} coureur${un.posts.length > 1 ? 's' : ''}</h3><p class="small muted">${un.cat === 'X' ? 'mixte' : un.cat === 'F' ? 'filles' : 'garçons'} · environ ${Math.round(D / un.posts.length)} m chacun</p><div class="chips">${un.posts.map(sid => `<button class="chip" data-a="relayMove" data-sid="${sid}" data-u="${u}">${esc(sname(sm[sid]))}${hx(cid, sid)}</button>`).join('')}</div></div>`; }).join('') || empty('Aucun présent.')}</div>`;
+    <div class="grid">${keys.map(u => { const un = units[u]; return `<div class="card" style="border-top:8px solid ${colorHex(un.color)}"><h3>${esc(un.label)} · ${un.posts.length} coureur${un.posts.length > 1 ? 's' : ''}</h3><p class="small muted">${un.cat === 'X' ? 'mixte' : un.cat === 'F' ? 'filles' : 'garçons'} · environ ${Math.round(D / un.posts.length)} m chacun</p><div class="chips">${un.posts.map(sid => `<button class="chip" data-a="relayMove" data-sid="${sid}" data-u="${u}">${esc(sname(sm[sid]))}${hx(cid, sid)}</button>`).join('')}</div></div>`; }).join('') || empty('Aucun présent.')}</div>
+    ${outSection('pre')}`;
 }
 CH.relayDist = (el) => {
   const D = Math.round(parseFloat(String(el.value).replace(',', '.')) / 50) * 50; if (!(D >= 200 && D <= 10000)) { if (el.value) toast('Distance de relais entre 200 et 10 000 m.'); return; }
@@ -2623,7 +2625,8 @@ function raceLive(cid, r) {
       <button class="btn sm" data-a="raceEnd">Terminer</button>`}</div>
     ${obsBanner('race', cid, r.id)}
     <p class="muted small">${!r.startedAt ? 'Tout est prêt : lance le départ quand les coureurs sont sur la ligne.' : raceFix ? 'Mode correction : touche un coureur pour retirer un passage ou signaler un arrêt de course.' : (r.type === 'collectif' || r.type === '800') ? 'Touche la couleur de l\'équipe à chaque passage du témoin devant la tablette.' : 'Touche le numéro du coureur à chaque passage sur la ligne.'}</p>
-    ${tiles}`;
+    ${tiles}
+    ${!r.startedAt && r.type === '800' ? outSection('pre') : ''}`;
 }
 A.pass = (d, el) => {
   const r = raceOf(S.cid, S.rid); if (!r || r.endedAt) return;
@@ -2724,7 +2727,7 @@ function raceResults(cid, r) {
   const sm = stuMap(cid); const nums = raceNums(cid, r); const lvl = CL(cid).info.level;
   const ids = Object.keys(r.units);
   const rows = ids.map(u => ({ u, un: r.units[u], x: unitRes(cid, r, u) })).sort((a, b) => (b.x.finished ? b.x.total : 0) - (a.x.finished ? a.x.total : 0) || (a.x.time ?? 1e9) - (b.x.time ?? 1e9) || b.x.n - a.x.n);
-  const maxSegs = Math.max(...rows.map(o => o.x.segs.length));
+  const maxSegs = Math.max(0, ...rows.map(o => o.x.segs.length));
   const lapsLbl = (segs) => { let c = 0; return segs.map(s => { c += s; return c >= 1000 ? fr(c / 1000, c % 1000 ? 1 : 0) + ' km' : c + ' m'; }); };
   let tbl = '';
   const ed = S.editT === r.id;
@@ -2774,6 +2777,7 @@ function raceResults(cid, r) {
     <section class="sec"><div class="sec-h"><h2>Résultats</h2><div class="row">${r.type !== 'collectif' && !ed ? '<span class="muted small">Touche une ligne pour voir sa courbe.</span>' : ''}<button class="btn sm ${ed ? 'pri' : ''}" data-a="editTimes">${ed ? '✓ Terminer' : '✏️ Modifier les temps'}</button></div></div>
       ${ed ? `<p class="edit-on small">Tape le bon temps dans la colonne Temps (ex. <b>1'11"4</b>, <b>8'45</b> ou <b>8:45</b>), puis passe à la ligne suivante : c'est enregistré aussitôt. Pour un élève non arrivé, saisir un temps le compte comme arrivé${r.type === 'tours' ? ' et recalcule sa note' : ''}. Les temps de passage intermédiaires sont gardés.</p>` : ''}
       ${tbl}${r.type === 'l1' ? `<p class="small muted" style="margin-top:6px">${medalRules()} Réglables dans Réglages.</p>` : ''}${recLegend(r, rows)}</section>
+    ${outSection('race')}
     ${maxSegs > 1 ? `<section class="card"><h2>Vitesse à chaque ${r.type === 'collectif' ? 'passage' : 'tour'} (km/h)</h2>${lineChart({ series, xs, yLabel: 'km/h' })}</section>` : ''}
     <div class="row">${r.type === 'l1' ? '<button class="btn pri" data-a="go" data-v="l1">Retour aux tests de la leçon 1</button>' : ''}<button class="btn" data-a="raceReopen">Rouvrir la course</button><button class="btn danger" data-a="raceDel">Supprimer</button></div>`;
 }
@@ -3523,6 +3527,7 @@ function fracRecap(cid, fs) {
       ${seg(fs.repr === false ? '0' : '1', [['1', 'Oui, elle compte'], ['0', 'Non, ne pas la compter']], 'fracRepr')}
       <label class="f"><span>Remarque</span><input id="fs-note" value="${esc(fs.note || '')}" data-c="fracNote" placeholder="Ex. : tablette éteinte au 3e passage du groupe 2"></label></section>
     ${blocks}
+    ${outSection('frac')}
     <div class="row"><button class="btn" data-a="fracReopen">Rouvrir la séance</button><button class="btn" data-a="fracPrint" data-k="groups">Fiches des groupes</button><button class="btn" data-a="fracSavePlan">Enregistrer un groupe comme modèle</button><button class="btn danger" data-a="fracDel">Supprimer</button></div>`;
 }
 
@@ -3711,6 +3716,122 @@ CH.gmName = (el, d) => DB.set('gmodels/' + d.id + '/name', el.value.trim() || 'M
 A.gmDel = async (d) => { if (await ask('Supprimer ce modèle de groupe ?', '', 'Supprimer', true)) DB.remove('gmodels/' + d.id); };
 A.planDel = async (d) => { if (await ask('Supprimer ce modèle ?', '', 'Supprimer', true)) DB.remove('plans/' + d.id); };
 /* =====================================================================
+   V44 : retirer un élève qui n'a pas fait la situation
+   - à la fin de l'échauffement, du 4/5 tours, du 3000 m, du relais, des tests L1 et du fractionné :
+     l'élève ne compte plus (ni note, ni temps, ni distance, ni moyenne de la classe) ;
+   - au relais, aussi avant le départ : les équipes sont recalculées sans lui.
+   Données (toujours réversibles, bouton « Remettre ») :
+     warmOut/<clé échauffement>/<sid> = true
+     races/<rid>/out/<sid> = { u, at, unit (copie de l'unité avant retrait), posts (ordre des relayeurs avant retrait) }
+     races/<rid>/pre/<sid> = true        (relais, avant le départ)
+     frac/<fsid>/out/<sid> = true
+   ===================================================================== */
+const warmIsOut = (cid, k, sid) => !!CL(cid).warmOut?.[k]?.[sid];
+const raceOutIds = (r) => Object.keys(r?.out || {});
+const fracOutIds = (fs) => Object.keys(fs?.out || {}).filter(s => fs.out[s]);
+
+/** Contexte de la situation affichée : qui peut être retiré, qui l'est déjà */
+function outCtx(kind) {
+  const cid = S.cid; const sm = stuMap(cid);
+  if (kind === 'warm') {
+    const k = WK(); const outs = Object.keys(CL(cid).warmOut?.[k] || {}).filter(s => sm[s]);
+    const ids = presentOf(cid, S.lid).map(s => s.id).filter(s => !warmIsOut(cid, k, s) && !obsIds(warmObsOf(cid, k)).includes(s));
+    return { cid, sm, ids, outs, what: 'l\'échauffement', effect: 'Sa note d\'échauffement et sa distance ne comptent pas pour cette leçon.' };
+  }
+  if (kind === 'race' || kind === 'pre') {
+    const r = raceOf(cid, S.rid); if (!r) return null;
+    if (kind === 'pre') {
+      const units = rebuildUnits(cid, r); const ids = Object.values(units).flatMap(un => un.posts || unitMembers(un));
+      return { cid, sm, r, ids, outs: Object.keys(r.pre || {}).filter(s => sm[s]), what: 'le relais', effect: 'Les équipes sont recalculées sans lui.' };
+    }
+    const ids = [...new Set(Object.values(r.units || {}).flatMap(unitMembers))].filter(s => sm[s]);
+    const team = isTeamRace(r);
+    return { cid, sm, r, ids, outs: raceOutIds(r).filter(s => sm[s]), what: r.type === 'tours' ? 'le 4/5 tours' : esc(r.label), team,
+      effect: team ? 'Il ne reçoit pas le temps ni les points de son équipe ; le temps de l\'équipe reste celui de la course.' : 'Son temps et sa note ne comptent pas.' };
+  }
+  const fs = fracOf(cid, S.fsid); if (!fs) return null;
+  const ids = Object.keys(fracAssign(cid, fs).map).filter(s => sm[s]);
+  return { cid, sm, fs, ids, outs: fracOutIds(fs).filter(s => sm[s]), what: 'le fractionné', effect: 'Ses pointages ne comptent pas dans la ponctualité.' };
+}
+
+/** Encadré « Un élève n'a pas fait la situation ? » (bas des résultats, ou préparation du relais) */
+function outSection(kind) {
+  const c = outCtx(kind); if (!c) return '';
+  const pre = kind === 'pre';
+  return `<section class="card soft out-sec"><div class="row"><h3 class="grow">${pre ? 'Un élève ne fait pas le relais ?' : 'Un élève n\'a pas fait la situation ?'}</h3><button class="btn sm" data-a="outPick" data-k="${kind}">➖ Retirer un élève</button></div>
+    ${c.outs.length ? `<div class="row out-list"><span class="small muted">Retiré${c.outs.length > 1 ? 's' : ''} :</span>${c.outs.map(s => `<button class="chip out-chip" data-a="outBack" data-k="${kind}" data-sid="${s}" title="Remettre ${esc(sname(c.sm[s]))}"><b class="tabnum">${c.sm[s].num}</b> ${esc(sname(c.sm[s]))} <span class="small">↩ Remettre</span></button>`).join('')}</div>`
+      : `<p class="small muted" style="margin:0">${pre ? 'Retire un élève présent qui ne court pas : les équipes sont refaites sans lui.' : `Il ne comptera pas : ${c.effect.charAt(0).toLowerCase() + c.effect.slice(1)}`}</p>`}</section>`;
+}
+
+A.outPick = (d) => {
+  const kind = d.k; const c = outCtx(kind); if (!c) return;
+  const list = c.ids.map(s => c.sm[s]).filter(Boolean).sort((a, b) => a.num - b.num);
+  if (!list.length) { toast('Aucun élève à retirer.'); return; }
+  const sel = new Set();
+  const btn = (s) => `<button type="button" class="btn obs-pick" data-sid="${s.id}" aria-pressed="false"><span class="obs-ck" aria-hidden="true">✓</span><b class="tabnum">${s.num}</b> ${esc(sname(s))}${hx(c.cid, s.id)}</button>`;
+  modal(`<h2>${kind === 'pre' ? 'Retirer du relais' : 'Retirer un élève'}</h2>
+    <p class="muted small">Touche le ou les élèves qui n'ont pas fait ${c.what}. ${c.effect} Tu pourras le remettre à tout moment.</p>
+    <div class="obs-list">${list.map(btn).join('')}</div>
+    <div class="row end"><span class="grow small muted" id="out-n"></span><button class="btn" data-close>Annuler</button><button class="btn danger" id="out-ok">Retirer</button></div>`, (box, close) => {
+    const okB = box.querySelector('#out-ok'), nB = box.querySelector('#out-n');
+    const upd = () => { okB.disabled = !sel.size; okB.textContent = sel.size > 1 ? `Retirer ${sel.size} élèves` : 'Retirer'; nB.textContent = sel.size ? '' : 'Sélectionne au moins un élève'; };
+    box.querySelectorAll('.obs-pick').forEach(b => b.onclick = () => { const id = b.dataset.sid; sel.has(id) ? sel.delete(id) : sel.add(id); b.classList.toggle('on', sel.has(id)); b.setAttribute('aria-pressed', sel.has(id)); upd(); });
+    upd();
+    okB.onclick = () => { if (!sel.size) return; const ids = [...sel]; close(); outApply(kind, c, ids); };
+  });
+};
+
+function outApply(kind, c, ids) {
+  const names = ids.map(s => c.sm[s]?.first || '').filter(Boolean).join(', ');
+  if (kind === 'warm') {
+    const k = WK(); DB.update(P(c.cid), Object.fromEntries(ids.map(s => [`warmOut/${k}/${s}`, true])));
+  } else if (kind === 'frac') {
+    DB.update(P(c.cid, 'frac/' + c.fs.id), Object.fromEntries(ids.map(s => ['out/' + s, true])));
+  } else if (kind === 'pre') {
+    const upd = Object.fromEntries(ids.map(s => ['pre/' + s, true]));
+    const r2 = { ...c.r, pre: { ...(c.r.pre || {}), ...Object.fromEntries(ids.map(s => [s, true])) } };
+    if (c.r.ready && !c.r.startedAt) upd.units = build800(c.cid, c.r.lid, r2);  // chrono prêt : on refait les équipes
+    DB.update(P(c.cid, 'races/' + c.r.id), upd);
+  } else {
+    const r = clone(c.r); const upd = {};
+    for (const sid of ids) {
+      const u = Object.keys(r.units || {}).find(k => r.units[k].members?.[sid]); if (!u) continue;
+      const un = r.units[u]; const entry = { u, at: Date.now(), unit: clone(un) };
+      if (Array.isArray(un.posts)) entry.posts = un.posts.slice();
+      delete un.members[sid]; if (Array.isArray(un.posts)) un.posts = un.posts.filter(x => x !== sid);
+      if (!unitMembers(un).length) { delete r.units[u]; upd['units/' + u] = null; }
+      else { upd[`units/${u}/members/${sid}`] = null; if (Array.isArray(un.posts)) upd[`units/${u}/posts`] = un.posts; }
+      upd['out/' + sid] = entry;
+    }
+    DB.update(P(c.cid, 'races/' + r.id), upd);
+  }
+  const fem = ids.every(s => c.sm[s]?.sex === 'F'); const pl = ids.length > 1; const acc = `retiré${fem ? 'e' : ''}${pl ? 's' : ''}`;
+  toast(kind === 'pre' ? `${names} ${acc} du relais : équipes refaites.` : `${names} ${acc} : ne compte${pl ? 'nt' : ''} pas.`, { undo: () => ids.forEach(s => outRestore(kind, s)) });
+}
+
+function outRestore(kind, sid) {
+  const cid = S.cid;
+  if (kind === 'warm') { DB.set(P(cid, `warmOut/${WK()}/${sid}`), null); return; }
+  if (kind === 'frac') { DB.set(P(cid, `frac/${S.fsid}/out/${sid}`), null); return; }
+  const r = raceOf(cid, S.rid); if (!r) return;
+  if (kind === 'pre') {
+    const upd = { ['pre/' + sid]: null }; const pre = { ...(r.pre || {}) }; delete pre[sid];
+    if (r.ready && !r.startedAt) upd.units = build800(cid, r.lid, { ...r, pre });
+    DB.update(P(cid, 'races/' + r.id), upd); return;
+  }
+  const e = r.out?.[sid]; if (!e) return; const upd = { ['out/' + sid]: null };
+  const un = r.units?.[e.u];
+  if (un) {
+    upd[`units/${e.u}/members/${sid}`] = true;
+    if (Array.isArray(un.posts)) { const back = new Set([...unitMembers(un), sid]); const order = (e.posts || []).filter(x => back.has(x)); unitMembers(un).forEach(x => { if (!order.includes(x)) order.push(x); }); if (!order.includes(sid)) order.push(sid); upd[`units/${e.u}/posts`] = order; }
+  } else if (e.unit) {
+    const snap = clone(e.unit); snap.members = { [sid]: true }; if (Array.isArray(snap.posts)) snap.posts = [sid];
+    upd['units/' + e.u] = snap;
+  }
+  DB.update(P(cid, 'races/' + r.id), upd);
+}
+A.outBack = (d) => { outRestore(d.k, d.sid); const s = stuMap(S.cid)[d.sid]; toast(`${esc(s?.first || '')} remis${s?.sex === 'F' ? 'e' : ''} dans la situation.`); };
+/* =====================================================================
    ÉVALUATION
    ===================================================================== */
 const evalCfg = (cid) => Object.assign({ warmMode: 'dropWorst', fracMode: 'all', toursMode: 'best2', ponctBonus: false, collMode: 'best', projet: false }, CL(cid).evalCfg || {});
@@ -3823,7 +3944,7 @@ VIEWS.student = () => {
       <div class="card"><h3>Mes courses comparées : vitesse par tour</h3>${fin.length ? lineChart({ series: fin.map((t, k) => ({ name: `L${t.lesson?.num ?? ''} · ${t.laps} tours`, pts: [...t.res.speeds, ...Array(Math.max(0, 5 - t.res.speeds.length)).fill(null)], width: k === fin.length - 1 ? 3.5 : 2 })), xs: ['T1', 'T2', 'T3', 'T4', 'T5'].slice(0, Math.max(...fin.map(t => t.laps))), yLabel: 'km/h', height: 200 }) : empty('—')}</div></div>` : empty('Aucune course de 4 ou 5 tours.')}
     </section>
     <section class="sec"><h2>Échauffements</h2>
-      ${warmRows.length ? `<div class="tw"><table><thead><tr><th>Leçon</th><th class="n">Durée</th><th class="n">Arrêts</th><th class="n">1er arrêt</th><th class="n">Note /20</th><th class="n">Distance</th></tr></thead><tbody>${warmRows.map(({ l, k, w, r, att }) => `<tr><td>${warmTag(l.num, k)} · ${dateFr(l.date)}${w.noEval ? ' <span class="pill">ne compte pas</span>' : ''}${r?.state ? `<br><span class="pill ${r.paren ? 'bad' : 'warn'}">${esc(warmStateLabel(r.state))}</span>` : ''}</td><td class="n">${Math.round(w.dur / 60)} min</td><td class="n">${att !== 'P' ? (att === 'A' ? 'Absent' : 'Inapte') : r.stops ? `<span class="pill bad">${r.stops}</span>` : '<span class="pill ok">0</span>'}</td><td class="n">${r?.first != null ? fmtT(r.first) : '–'}</td><td class="n">${r ? warmNoteTxt(r) + (r.adj ? ' (adaptée)' : '') : '–'}</td><td class="n">${(() => { const d = warmDist(cid, k, s.id); return d ? (d.est ? '≈ ' : '') + fr(d.m / 1000, 2) + ' km' + (d.est ? '' : ` (${decIn(d.laps, 2)} tours)`) : '–'; })()}</td></tr>`).join('')}</tbody></table></div>` : empty('Aucun échauffement.')}
+      ${warmRows.length ? `<div class="tw"><table><thead><tr><th>Leçon</th><th class="n">Durée</th><th class="n">Arrêts</th><th class="n">1er arrêt</th><th class="n">Note /20</th><th class="n">Distance</th></tr></thead><tbody>${warmRows.map(({ l, k, w, r, att }) => `<tr><td>${warmTag(l.num, k)} · ${dateFr(l.date)}${w.noEval ? ' <span class="pill">ne compte pas</span>' : ''}${r?.state ? `<br><span class="pill ${r.paren ? 'bad' : 'warn'}">${esc(warmStateLabel(r.state))}</span>` : ''}</td><td class="n">${Math.round(w.dur / 60)} min</td><td class="n">${att !== 'P' ? (att === 'A' ? 'Absent' : 'Inapte') : !r ? '<span class="pill">retiré</span>' : r.stops ? `<span class="pill bad">${r.stops}</span>` : '<span class="pill ok">0</span>'}</td><td class="n">${r?.first != null ? fmtT(r.first) : '–'}</td><td class="n">${r ? warmNoteTxt(r) + (r.adj ? ' (adaptée)' : '') : '–'}</td><td class="n">${(() => { const d = warmDist(cid, k, s.id); return d ? (d.est ? '≈ ' : '') + fr(d.m / 1000, 2) + ' km' + (d.est ? '' : ` (${decIn(d.laps, 2)} tours)`) : '–'; })()}</td></tr>`).join('')}</tbody></table></div>` : empty('Aucun échauffement.')}
     </section>
     ${obsStudentCard(cid, s)}
     ${relays.length ? `<section class="sec"><h2>Relais, tests et 3000 m</h2><div class="tw"><table><thead><tr><th>Leçon</th><th>Course</th><th>Avec</th><th class="n">Temps</th><th class="n">km/h</th><th></th></tr></thead><tbody>${relays.map(p => `<tr><td>L${p.lesson?.num ?? '?'}</td><td>${esc(p.race.label)}</td><td class="small">${p.solo ? 'Seul' : unitMembers(p.unit).filter(x => x !== s.id).map(x => esc(sname(sm[x]))).join(', ')}</td><td class="n">${p.res.finished ? fmtT(p.res.time, true) : '–'}</td><td class="n">${fr(p.res.speed)}</td><td>${p.race.type === 'collectif' && p.res.finished ? `${frN(gradeCollectif(p.res.time))}/4` : p.race.type === 'l1' && p.res.finished ? medalPill(medalOf(p.res.time / p.res.segs.length, medalCat(cid, p.unit))) : ''}</td></tr>`).join('')}</tbody></table></div></section>` : ''}

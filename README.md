@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 43 · 08/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 44 · 09/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -140,6 +140,13 @@ Le même mode observateurs existe maintenant pour **le 4/5 tours, le 3000 m coll
 - **Équipes** : non mixtes par défaut (filles / garçons, 1 à 4 équipes par sexe), mixtes (2 à 6 équipes), ou équipes de la classe. Les équipes sont de niveau proche (répartition en serpentin d'après la meilleure course de chacun). Toucher un prénom le fait passer dans l'équipe suivante.
 - **Statistiques** : section « Relais » dans les statistiques de la classe (équipes arrivées, temps, km/h) ; dans **Comparer les classes**, indicateur « Relais km/h » par leçon et tableau « Relais entre classes » (meilleur temps filles, garçons, mixte par distance).
 - Les anciens 800 m restent lus comme des relais de 800 m filles / garçons.
+- **Retirer un élève avant le départ (V44)** : sous les équipes, « ➖ Retirer un élève » : l'élève présent qui ne court pas est sorti du relais et les équipes sont refaites sans lui (aussi depuis l'écran du chrono tant que le départ n'est pas donné). « ↩ Remettre » le replace.
+
+### Retirer un élève qui n'a pas fait la situation (V44)
+- À la fin de chaque situation (**échauffement, 4/5 tours, 3000 m, relais, tests de la leçon 1, fractionné**), un encadré « Un élève n'a pas fait la situation ? » propose **➖ Retirer un élève**. On touche un ou plusieurs élèves, puis « Retirer ».
+- L'élève retiré **ne compte plus du tout** pour cette situation : pas de note, pas de temps, pas de distance, pas dans la moyenne de la classe ni dans les records. Il reste marqué présent à la leçon.
+- Échauffement : sa note et sa distance du jour disparaissent (fiche élève : « retiré »). 4/5 tours : sa ligne disparaît des résultats. 3000 m et relais : il ne reçoit pas le temps ni les points de son équipe, le temps de l'équipe ne change pas. Fractionné : ses pointages ne comptent pas dans la ponctualité.
+- Rien n'est effacé : le nom apparaît dans l'encadré avec **↩ Remettre**, qui rend l'élève et ses données (passages, arrêts, pointages).
 
 ---
 
@@ -372,6 +379,7 @@ app-demi-fond/
     ├── races.js       courses : 4/5 tours, 3000 m, 800 m, leçon 1, échauffement
     ├── obs.js         élèves observateurs (échauffement, courses, fractionné) : mode observateur, comparaison, précision de l'élève
     ├── frac.js        fractionné
+    ├── out.js         retirer un élève qui n'a pas fait la situation (V44) ; relais : retirer avant le départ
     ├── stats.js       statistiques, évaluation, fiches élèves, diplômes, réglages
     ├── lessonprint.js fiches de leçon (enseignant et groupes)
     ├── modalites.js   document élève des modalités d'évaluation (PDF)
@@ -389,7 +397,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 43 (onglet Leçons de la classe : bouton « 📝 Imprimer les fiches de suivi », fiches préremplies de toute la classe).
+- Version actuelle : 44 (retirer un élève qui n'a pas fait la situation, à la fin de l'échauffement, du 4/5 tours, du 3000 m, du relais, de la leçon 1 et du fractionné ; relais : retirer un élève avant le départ, équipes refaites).
+- V43 (onglet Leçons de la classe : bouton « 📝 Imprimer les fiches de suivi », fiches préremplies de toute la classe).
 - V42 (élèves observateurs pour toutes les situations : 4/5 tours, 3000 m, relais, leçon 1 et fractionné ; sur téléphone, le bandeau ne garde que le bouton « Confier cet appareil aux observateurs »).
 - V41 (QR code sous la note estimée de la fiche de suivi, vers l'espace élèves ; adresse réglable).
 - V40 (fiche de suivi demi-page A4 paysage recto-verso, 2 par feuille, projet de course intégré au tableau du 4/5 tours, impression préremplie par l'enseignant ; espace élèves : règle de l'échauffement et bloc aménagement retirés).
