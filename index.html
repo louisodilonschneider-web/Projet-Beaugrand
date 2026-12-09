@@ -647,6 +647,17 @@ label.est-cb > input{margin-top:3px;flex:none}
 .pg-pick{display:flex;align-items:center;gap:10px;cursor:pointer}.pg-pick input[type=checkbox]{width:22px;height:22px;flex:none}
 .pg-list{max-height:40vh;overflow:auto}
 .card.row,.pg-pick.card{flex-direction:row;align-items:center;text-align:left}
+/* V46 : bouton du graphique, notes 4 / 5 tours */
+.fc-btn{align-self:flex-start}
+.fc-note b,.fc-pn b{color:var(--ink)}
+.fc-row{grid-template-columns:minmax(64px,92px) 1fr minmax(92px,auto)}
+.fc-pn{font-size:10.5px;white-space:nowrap}
+.fg-off{background:repeating-linear-gradient(135deg,var(--raised) 0 12px,#F4F1EA 12px 14px)}.fg-repr{gap:8px}
+/* V47 : diplôme, un point par leçon sur le trajet */
+.dip .rleg{font-size:7.5pt;line-height:1.35;color:#3d382f}
+.dip .rleg .nw{white-space:nowrap;margin-right:1.5mm}
+.dip .rdot{display:inline-block;width:2.2mm;height:2.2mm;border-radius:50%;background:#fff;border:.3mm solid #1A1712;vertical-align:-.3mm;margin-right:.6mm}
+.dip .rdot.b{background:#1A1712}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -1496,7 +1507,7 @@ function ponctOf(cid, sid, mode = 'all') {
   for (const fs of fracList(cid)) {
     if (fs.repr === false) continue;
     const cats = [];
-    for (const gid of Object.keys(fs.groups)) { const st = fracGroupState(cid, fs, gid); for (const c of st.checks) if (c.sid === sid && c.cat) cats.push(c.cat); }
+    for (const gid of Object.keys(fs.groups)) { if (fs.groups[gid].repr === false) continue; /* V46 : groupe qui ne compte pas */ const st = fracGroupState(cid, fs, gid); for (const c of st.checks) if (c.sid === sid && c.cat) cats.push(c.cat); }
     if (cats.length) sess.push({ fs, cats, sc: avg(cats.map(k => PONCT[k].score)) });
   }
   const drop = Math.min(warmDropN(mode), Math.max(0, sess.length - 1));
@@ -2444,16 +2455,16 @@ function build800(cid, lid, r = {}) {
 }
 const isTeamRace = (r) => r.type === 'collectif' || r.type === '800' || (r.type === 'l1' && L1_STEPS[r.step].mode !== 'solo');
 function rebuildUnits(cid, r) {
-  if (r.type === 'collectif') return buildTeamUnits(cid, r.lid, 'team', 0, [200, 400, 400, 400, 400, 400, 400, 400]);
-  if (r.type === '800') return build800(cid, r.lid, r);
-  const st = L1_STEPS[r.step]; return buildTeamUnits(cid, r.lid, st.mode, st.laps);
+  if (r.type === 'collectif') return stripOutUnits(buildTeamUnits(cid, r.lid, 'team', 0, [200, 400, 400, 400, 400, 400, 400, 400]), r);
+  if (r.type === '800') return stripOutUnits(build800(cid, r.lid, r), r);
+  const st = L1_STEPS[r.step]; return stripOutUnits(buildTeamUnits(cid, r.lid, st.mode, st.laps), r);
 }
 /** Courses individuelles (4/5 tours, solo L1) : l'appel a pu changer depuis la préparation (V35).
     Les absents et inaptes sont retirés, les nouveaux présents ajoutés. */
 function soloSync(cid, r) {
   const upd = {}; if (r.startedAt) return upd; const pres = presentOf(cid, r.lid); const has = new Set();
   for (const [u, un] of Object.entries(r.units || {})) { const m = unitMembers(un); m.forEach(s => has.add(s)); if (m.length && m.every(s => attOf(cid, r.lid, s) !== 'P')) upd['units/' + u] = null; }
-  for (const s of pres) if (!has.has(s.id)) {
+  for (const s of pres) if (!has.has(s.id) && !r.out?.[s.id]) {   // V47 : un élève retiré (observateur) n'est pas remis
     if (r.type === 'tours') { const laps = defaultLaps(cid, s.id); upd['units/' + s.id] = soloUnit(s, Array(laps).fill(400), { target: tourTarget(cid, s, laps) }); }
     else if (r.type === 'l1' && L1_STEPS[r.step]?.mode === 'solo') upd['units/' + s.id] = soloUnit(s, Array(L1_STEPS[r.step].laps).fill(400));
   }
@@ -2929,15 +2940,17 @@ A.obsGive = (d = {}) => {
     const fs = fracOf(cid, S.fsid); if (!fs) return; key = fs.id; lid = fs.lid; sit = `les pointages du fractionné (${esc(fs.name || 'Fractionné')})`;
     runners = new Set(Object.keys(fracAssign(cid, fs).map)); rules = 'ils pointent chaque élève qui passe devant la tablette';
   }
-  const all = studentsOf(cid); const isOut = (s) => runners ? !runners.has(s.id) : attOf(cid, lid, s.id) !== 'P';
+  // V47 : un élève absent ne peut pas être observateur (les inaptes, eux, le peuvent)
+  const root = OBS_ROOT[kind]; const cur = obsDataOf(cid, kind, key); const sel = new Set(obsIds(cur)); const prev = new Set(sel);
+  const all = studentsOf(cid).filter(s => attOf(cid, lid, s.id) !== 'A' || sel.has(s.id));
+  const isOut = (s) => runners ? !runners.has(s.id) && !obsAutoIs(cid, kind, key, s.id) : attOf(cid, lid, s.id) !== 'P';
   const notP = all.filter(isOut), pres = all.filter(s => !isOut(s));
-  const root = OBS_ROOT[kind]; const cur = obsDataOf(cid, kind, key); const sel = new Set(obsIds(cur));
   const btn = (s) => `<button type="button" class="btn obs-pick${sel.has(s.id) ? ' on' : ''}" data-sid="${s.id}" aria-pressed="${sel.has(s.id)}"><span class="obs-ck" aria-hidden="true">✓</span><b class="tabnum">${s.num}</b> ${esc(sname(s))}${attOf(cid, lid, s.id) === 'I' ? ' <span class="pill">inapte</span>' : attOf(cid, lid, s.id) === 'A' ? ' <span class="pill">absent</span>' : ''}</button>`;
   modal(`<h2>Confier cet appareil aux observateurs</h2>
     <p class="muted small">Fais-le sur la <b>tablette que tu prêtes</b>, connectée à internet. Sélectionne <b>un ou plusieurs élèves</b> : ${rules}, pendant que tu fais la même chose sur ton téléphone. La tablette n'affichera plus que ${sit} ; pour la récupérer, il faudra saisir le code de synchronisation. Le chrono est commun et les deux saisies restent séparées : à la fin, tu compares et tu choisis celle qui compte.</p>
     ${cur ? `<p class="note small">Observateurs actuels : ${esc(obsNames(cid, cur))}. Leur saisie est gardée si tu ajoutes ou retires un élève.</p>` : ''}
     ${notP.length ? `<h3>${kind === 'warm' ? 'Élèves qui ne courent pas aujourd\'hui' : 'Élèves qui ne courent pas dans cette situation'}</h3><div class="obs-list">${notP.map(btn).join('')}</div>` : ''}
-    ${pres.length ? `<h3>${kind === 'warm' ? `Élèves présents ${notP.length ? '(ils ne seront plus comptés comme coureurs)' : ''}` : 'Élèves qui courent dans cette situation'}</h3><div class="obs-list">${pres.map(btn).join('')}</div>` : ''}
+    ${pres.length ? `<h3>${kind === 'warm' ? 'Élèves présents' : 'Élèves qui courent dans cette situation'}</h3><p class="small muted" style="margin:-4px 0 6px">Un élève présent choisi comme observateur est retiré de la situation : il ne compte pas (ni note, ni temps, ni distance). Si tu le retires des observateurs, il est remis.</p><div class="obs-list">${pres.map(btn).join('')}</div>` : ''}
     <div class="row end"><span class="grow small muted" id="og-n"></span><button class="btn" data-close>Annuler</button><button class="btn pri" id="og-ok">Confier la tablette</button></div>`, (box, close) => {
     const okB = box.querySelector('#og-ok'), nB = box.querySelector('#og-n');
     const upd = () => { okB.disabled = !sel.size; nB.textContent = sel.size ? `${sel.size} observateur${sel.size > 1 ? 's' : ''} sélectionné${sel.size > 1 ? 's' : ''}` : 'Sélectionne au moins un élève'; };
@@ -2946,10 +2959,13 @@ A.obsGive = (d = {}) => {
     okB.onclick = () => {
       if (!sel.size) return; const ids = all.map(s => s.id).filter(id => sel.has(id)); close();
       const who = Object.fromEntries(ids.map(id => [id, true]));
+      // V47 : les présents aptes choisis sont retirés de la situation ; ceux qu'on enlève des observateurs y sont remis
+      const pids = new Set(pres.map(s => s.id));
+      const nOut = obsAutoOut(kind, cid, key, ids.filter(id => pids.has(id) && attOf(cid, lid, id) === 'P'), [...prev].filter(id => !sel.has(id)));
       if (cur) DB.update(P(cid, `${root}/${key}`), { who, by: ids[0] }); else DB.set(P(cid, `${root}/${key}`), { who, by: ids[0], at: Date.now() });
       obsSave(kind === 'warm' ? { kind, cid, lid, k: key, dur } : kind === 'race' ? { kind, cid, lid, rid: key } : { kind, cid, lid, fsid: key });
       obsFix = false; render(); window.scrollTo(0, 0);
-      toast(`Tablette confiée : ${esc(obsNames(cid, { who }))}`);
+      toast(`Tablette confiée : ${esc(obsNames(cid, { who }))}${nOut ? ` · ${nOut > 1 ? `${nOut} élèves retirés` : '1 élève retiré'} de la situation` : ''}`, { ms: 4500 });
     };
   });
 };
@@ -3322,7 +3338,7 @@ function fracSetup(cid, fs) {
           <label class="f"><span>Type de récup</span><select id="grt-${gid}" data-c="gField" data-g="${gid}" data-f="restType"><option value="passive" ${g.restType !== 'active' ? 'selected' : ''}>Passive</option><option value="active" ${g.restType === 'active' ? 'selected' : ''}>Active</option></select></label>
           ${jogField(g, `data-c="gField" data-g="${gid}"`, 'gj-' + gid)}
         </div>${g.restType === 'active' ? jogNote : ''}
-        <p class="small"><b>${planLine(g)}</b><br>Durée totale <b>${fmtT(groupDuration(g))}</b> · ${g.reps * g.dist} m · ${sched.length} passage${sched.length > 1 ? 's' : ''} devant la tablette (${sched.map(schedT).join(', ')})</p>
+        <p class="small"><b>${planLine(g)}</b><br>Durée totale <b>${fmtT(groupDuration(g))}</b> · ${g.reps * g.dist} m · ${sched.length} passage${sched.length > 1 ? 's' : ''} devant la tablette (${sched.map(schedT).join(', ')})${(() => { const lv = CL(cid).info?.level; const sx = [...new Set(mem.map(x => sm[x].sex === 'F' ? 'F' : 'G'))].sort(); return BAREME[lv] ? '<br>' + projLine(lv, repSpeed(g), sx.length ? sx : ['F', 'G']) : ''; })()}</p>
         <div class="row small"><span class="label">${mem.length} élève${mem.length > 1 ? 's' : ''}</span>${spread ? `<span class="pill ${spread > 60 ? 'bad' : 'ok'}">écart ${fmtT(spread)} sur 1600 m</span>` : ''}</div>
         <div class="chips">${mem.map(s => fchip(cid, sm[s], gid)).join('') || '<span class="muted small">Dépose des élèves ici</span>'}</div>
       </div></div>`;
@@ -3438,7 +3454,7 @@ A.fracStartAll = () => { const fs = fracOf(S.cid, S.fsid); const now = Date.now(
 A.fracStartOne = (d) => { updFs(`groups/${d.g}/startedAt`, Date.now()); wakeLock(); };
 
 function fracLive(cid, fs) {
-  const charts = fracChartsOn(); const sm = stuMap(cid); const { map, states } = fracAssign(cid, fs); const gs = groupsSorted(fs);
+  const sm = stuMap(cid); const { map, states } = fracAssign(cid, fs); const gs = groupsSorted(fs);
   const panel = ([gid, g]) => {
     const st = states[gid]; const mem = Object.entries(map).filter(([s, a]) => a.gid === gid && sm[s]).map(([s, a]) => ({ s, a })).sort((x, y) => sm[x.s].num - sm[y.s].num);
     const incoming = Object.entries(map).filter(([, a]) => a.pending === gid).map(([s]) => s);
@@ -3458,14 +3474,13 @@ function fracLive(cid, fs) {
             ${a.pending ? `<span class="pc p-retard">→ ${esc(fs.groups[a.pending]?.name)} au prochain passage</span>` : ''}</button>`;
         }).join('') || '<span class="muted small">Aucun élève</span>'}</div>
         ${incoming.length ? `<p class="small muted">Arrivent au prochain passage : ${incoming.map(s => esc(sname(sm[s]))).join(', ')}</p>` : ''}
-        ${charts && g.startedAt ? fracChart(cid, fs, gid, st) : ''}
+        ${g.startedAt ? fracChartBtn(cid, fs, gid, st) : ''}
       </div></div>`;
   };
   return `
     <div class="clockbar" style="position:static"><div><div class="sub">Ponctualité : à l'heure = ± 10 s · en avance / en retard = 10 à 20 s · au-delà : trop d'avance / très en retard</div></div><span class="grow"></span>
       ${gs.some(([, g]) => !g.startedAt) ? `${gs.every(([, g]) => !g.startedAt) ? '<button class="btn sm" data-a="fracUnready">Modifier les groupes</button>' : ''}<button class="btn pri big" data-a="fracStartAll">Départ de ${gs.every(([, g]) => !g.startedAt) ? 'tous les groupes' : 'tous les groupes restants'}</button>` : ''}
       <button class="btn sm ${fracFix ? 'pri' : ''}" data-a="fracFix">${fracFix ? 'Correction active' : 'Corriger un pointage'}</button>
-      <button class="btn sm ${charts ? 'pri' : ''}" data-a="fracCharts" aria-pressed="${charts}">📈 Graphiques ${charts ? 'affichés' : 'masqués'}</button>
       <button class="btn sm" data-a="fracMove">Changer un élève de groupe</button>
       <button class="btn sm" data-a="fracEnd">Terminer la séance</button></div>
     ${obsBanner('frac', cid, fs.id)}
@@ -3502,6 +3517,9 @@ A.fracMove = () => {
 A.fracEnd = async () => { if (await ask('Terminer la séance ?', 'Tu verras le récapitulatif de ponctualité et pourras indiquer si la séance est représentative.', 'Terminer')) updFs('ended', Date.now()); };
 A.fracReopen = () => updFs('ended', null);
 A.fracRepr = (d) => updFs('repr', d.val === '1');
+/* V46 : représentativité groupe par groupe (ex. problème de chrono sur un seul groupe) */
+A.fracGRepr = (d) => updFs(`groups/${d.g}/repr`, d.val === '1' ? null : false);
+CH.fracGNote = (el, d) => updFs(`groups/${d.g}/reprNote`, el.value.trim() || null);
 CH.fracNote = (el) => updFs('note', el.value);
 
 function fracRecap(cid, fs) {
@@ -3511,9 +3529,13 @@ function fracRecap(cid, fs) {
     st.checks.forEach(c => { if (c.cat) all.push(c); });
     const nOver = st.checks.filter(c => c.over).length;
     const warnActive = g.restType === 'active' && !jogOf(g);
-    return `<section class="card"><div class="row"><span class="dot" style="background:${colorHex(g.color)};width:20px;height:20px"></span><h3 class="grow">${esc(g.name)}</h3><span class="small muted">${planLine(g)}</span></div>
+    const gOff = g.repr === false;
+    return `<section class="card ${gOff ? 'fg-off' : ''}"><div class="row"><span class="dot" style="background:${colorHex(g.color)};width:20px;height:20px"></span><h3 class="grow">${esc(g.name)}${gOff || fs.repr === false ? ' <span class="pill warn">Ne compte pas</span>' : ''}</h3><span class="small muted">${planLine(g)}</span></div>
+      <div class="row small fg-repr"><b>Ce groupe compte-t-il ?</b>${seg(gOff ? '0' : '1', [['1', 'Oui, il compte'], ['0', 'Non, ne pas le compter']], 'fracGRepr', `data-g="${gid}"`)}
+        ${gOff ? `<input id="fgn-${gid}" value="${esc(g.reprNote || '')}" data-c="fracGNote" data-g="${gid}" placeholder="Raison : ex. chrono arrêté au 3e passage" style="flex:1;min-width:200px" aria-label="Raison">` : ''}
+        ${fs.repr === false ? '<span class="muted">Toute la séance ne compte pas (réglage ci-dessus).</span>' : ''}</div>
       ${warnActive ? `<p class="small" style="background:var(--warn-soft);padding:6px 8px;border-radius:6px">Récup active sans distance : l'appli a calculé les passages comme si le groupe repartait de l'endroit où il s'était arrêté. Touche « Modifier le travail du groupe » et indique la distance de la récup active : les jugements seront recalculés.</p>` : ''}
-      ${st.checks.length ? fracChart(cid, fs, gid, st) : ''}
+      ${st.checks.length ? fracChartBtn(cid, fs, gid, st) : ''}
       ${sids.length ? `<div class="tw"><table><thead><tr><th>Élève</th><th class="n">Pointages</th>${cats.map(k => `<th class="n">${PONCT[k].label}</th>`).join('')}<th class="n">Ponctualité</th></tr></thead><tbody>
       ${sids.map(s => { const mine = st.checks.filter(c => c.sid === s); const ok = mine.filter(c => c.cat); const sc = ok.length ? avg(ok.map(c => PONCT[c.cat].score)) : null; const nx = mine.length - ok.length; return `<tr><td>${esc(sfull(sm[s]))}${hx(cid, s)}</td><td class="n">${mine.length}/${st.sched.length}${nx ? ` <span class="small muted">(${nx} ne compte${nx > 1 ? 'nt' : ''} pas)</span>` : ''}</td>${cats.map(k => `<td class="n">${ok.filter(c => c.cat === k).length || ''}</td>`).join('')}<td class="n"><b>${sc != null ? fr(sc * 100, 0) + ' %' : '–'}</b></td></tr>`; }).join('')}</tbody></table></div>` : empty('Aucun pointage pour ce groupe.')}
       <div class="row"><button class="btn sm" data-a="fracWork" data-g="${gid}">Modifier le travail du groupe</button>${st.checks.length ? `<button class="btn sm" data-a="fracJudge" data-g="${gid}">Rectifier les jugements</button>` : ''}${nOver ? `<span class="pill">${nOver} jugement${nOver > 1 ? 's' : ''} rectifié${nOver > 1 ? 's' : ''}</span>` : ''}</div></section>`;
@@ -3523,7 +3545,7 @@ function fracRecap(cid, fs) {
     <div class="grid k">${kpi(all.length, 'pointages')}${dist.map(([k, n]) => kpi(all.length ? fr(n / all.length * 100, 0) + ' %' : '–', PONCT[k].label)).join('')}</div>
     ${fracObsSection(cid, fs)}
     <section class="card soft"><h3>Cette séance est-elle représentative ?</h3>
-      <p class="small">Si un problème a faussé les pointages (bug, batterie, oubli de toucher un élève, consigne mal comprise), indique-le : la séance ne comptera pas dans le bonus de ponctualité.</p>
+      <p class="small">Si un problème a faussé les pointages (bug, batterie, oubli de toucher un élève, consigne mal comprise), indique-le : la séance ne comptera pas dans le bonus de ponctualité. Si le problème ne touche qu'un groupe (ex. chrono arrêté), règle-le plutôt dans le groupe concerné, plus bas : « Ce groupe compte-t-il ? ».</p>${gs.some(([, g]) => g.repr === false) ? `<p class="small"><b>Groupes qui ne comptent pas :</b> ${gs.filter(([, g]) => g.repr === false).map(([, g]) => esc(g.name) + (g.reprNote ? ` (${esc(g.reprNote)})` : '')).join(', ')}</p>` : ''}
       ${seg(fs.repr === false ? '0' : '1', [['1', 'Oui, elle compte'], ['0', 'Non, ne pas la compter']], 'fracRepr')}
       <label class="f"><span>Remarque</span><input id="fs-note" value="${esc(fs.note || '')}" data-c="fracNote" placeholder="Ex. : tablette éteinte au 3e passage du groupe 2"></label></section>
     ${blocks}
@@ -3725,8 +3747,26 @@ A.planDel = async (d) => { if (await ask('Supprimer ce modèle ?', '', 'Supprime
    précédent du groupe : distance courue ÷ (temps de course prévu + écart au temps prévu). Les temps de récupération ne comptent pas.
    Les bandes de couleur traduisent la tolérance de ponctualité en vitesse : ± 10 s = à l'heure, 10 à 20 s = en avance / en retard. */
 let fracHi = null; // élève mis en évidence (touché dans la liste sous le graphique)
-const fracChartsOn = () => localStorage.getItem('fracCharts') !== '0';
-A.fracCharts = () => { localStorage.setItem('fracCharts', fracChartsOn() ? '0' : '1'); render(); };
+/* V46 : le graphique s'ouvre avec un bouton, groupe par groupe (fermé par défaut) */
+const fracOpen = new Set();
+A.fracChartTog = (d) => { const k = S.fsid + '/' + d.g; fracOpen.has(k) ? fracOpen.delete(k) : fracOpen.add(k); render(); };
+const fracChartBtn = (cid, fs, gid, st) => {
+  const on = fracOpen.has(fs.id + '/' + gid);
+  return `<button class="btn ${on ? 'dark' : ''} fc-btn" data-a="fracChartTog" data-g="${gid}" aria-expanded="${on}">📈 Vitesses, ponctualité et notes ${on ? '▴' : '▾'}</button>${on ? fracChart(cid, fs, gid, st) : ''}`;
+};
+/* V46 : note du 4 tours (1600 m) et du 5 tours (2000 m) si l'élève tenait cette vitesse, barème du niveau de la classe */
+const nf = (x) => x == null ? '–' : fr(x, x % 1 ? 1 : 0);
+function projNotes(level, sex, v) {
+  if (!v || !BAREME[level]) return null;
+  const a = gradeTours(level, sex, 4, 1600 / v * 3.6), b = gradeTours(level, sex, 5, 2000 / v * 3.6);
+  return { n4: a?.note, p4: a?.proj, n5: b?.note, t4: 1600 / v * 3.6, t5: 2000 / v * 3.6 };
+}
+const projTxt = (pn) => pn ? `4 tours <b>${nf(pn.n4)}</b>${pn.p4 ? ` (${nf(pn.p4)})` : ''} · 5 tours <b>${nf(pn.n5)}</b>` : '';
+/** Résumé pour une vitesse donnée : filles et garçons (réglage des groupes, banque) */
+function projLine(level, v, sexes = ['F', 'G']) {
+  if (!BAREME[level] || !v) return '';
+  return `Si on tient ${fr(v)} km/h (barème ${esc(level)}) : ${sexes.map(sx => `${sx === 'F' ? 'filles' : 'garçons'} ${projTxt(projNotes(level, sx, v))}`).join(' ; ')} <span class="muted">(4 tours en ${fmtT(1600 / v * 3.6)}, 5 tours en ${fmtT(2000 / v * 3.6)} ; dès ${SWITCH5_NOTE}/20 au 4 tours, on passe au 5 tours)</span>`;
+}
 A.fracHi = (d) => { fracHi = fracHi === d.sid ? null : d.sid; render(); };
 const PONCT_SHORT = { tropAvance: 'A+', avance: 'A', heure: 'H', retard: 'R', tresRetard: 'R+' };
 const PONCT_COL = { tropAvance: '#123f80', avance: '#1D4E89', heure: '#2E6B3A', retard: '#9A4A00', tresRetard: '#A3261B' };
@@ -3744,7 +3784,7 @@ function fracSegs(st) {
 }
 
 function fracChart(cid, fs, gid, st) {
-  const sm = stuMap(cid); const g = st.g; const segs = fracSegs(st); const target = repSpeed(g);
+  const sm = stuMap(cid); const g = st.g; const segs = fracSegs(st); const target = repSpeed(g); const level = CL(cid).info?.level;
   const N = st.sched.length;
   const sids = [...new Set(st.checks.map(c => c.sid))].filter(s => sm[s]).sort((a, b) => sm[a].num - sm[b].num);
   const judged = st.checks.filter(c => c.cat); const nH = judged.filter(c => c.cat === 'heure').length;
@@ -3796,16 +3836,19 @@ function fracChart(cid, fs, gid, st) {
     const sp = segs.flatMap(sg => sg.pts.filter(p => p.c.sid === s && p.speed != null).map(p => p.speed));
     const cells = Array.from({ length: N }, (_, j) => { const c = mine.find(x => x.cp === j); return c ? `<i class="${c.cat ? 'p-' + c.cat : 'fc-x'}" title="Passage ${j + 1} : ${sgn(c.delta)}">${c.cat ? PONCT_SHORT[c.cat] : '×'}</i>` : '<i class="fc-e"></i>'; }).join('');
     const h = ok.length ? Math.round(avg(ok.map(c => PONCT[c.cat].score)) * 100) : null; // même calcul que le tableau de ponctualité
-    return `<button class="fc-row ${fracHi === s ? 'on' : ''}" data-a="fracHi" data-sid="${s}" aria-pressed="${fracHi === s}"><span class="fc-nm">${esc(sname(sm[s]))}</span><span class="fc-cells" style="grid-template-columns:repeat(${N},minmax(0,1fr))">${cells}</span><span class="fc-st">${sp.length ? fr(avg(sp)) + ' km/h' : '–'}<br><b>${h != null ? h + ' %' : '–'}</b></span></button>`;
+    return `<button class="fc-row ${fracHi === s ? 'on' : ''}" data-a="fracHi" data-sid="${s}" aria-pressed="${fracHi === s}"><span class="fc-nm">${esc(sname(sm[s]))}</span><span class="fc-cells" style="grid-template-columns:repeat(${N},minmax(0,1fr))">${cells}</span><span class="fc-st">${sp.length ? fr(avg(sp)) + ' km/h' : '–'} · <b>${h != null ? h + ' %' : '–'}</b>${sp.length && BAREME[level] ? `<br><span class="fc-pn">${projTxt(projNotes(level, sm[s].sex, avg(sp)))}</span>` : ''}</span></button>`;
   }).join('');
   const avgV = speeds.length ? avg(speeds) : null;
+  const sexV = ['F', 'G'].map(sx => { const v = segs.flatMap(sg => sg.pts.filter(p => p.speed != null && sm[p.c.sid]?.sex === sx).map(p => p.speed)); return [sx, v.length ? avg(v) : null]; }).filter(([, v]) => v);
+  const notesHd = BAREME[level] ? sexV.map(([sx, v]) => `<span class="pill fc-note">${sx === 'F' ? 'Filles' : 'Garçons'} à ${fr(v)} km/h : ${projTxt(projNotes(level, sx, v))}</span>`).join('') : '';
   return `<div class="fchart">
-    <div class="row small" style="gap:6px"><b>Vitesses et ponctualité</b><span class="grow"></span>
+    <div class="row small" style="gap:6px"><span class="grow"></span>
       ${judged.length ? `<span class="pill">${Math.round(nH / judged.length * 100)} % à l'heure</span>` : ''}${avgV ? `<span class="pill">${fr(avgV)} km/h en moyenne</span>` : ''}</div>
+    ${notesHd ? `<div class="row small fc-notes" style="gap:6px;justify-content:flex-end"><span class="muted">Note si cette vitesse était tenue :</span>${notesHd}</div>` : ''}
     ${st.checks.length ? svg : `<p class="small muted">Le graphique se remplit à chaque passage pointé. Cible : ${fr(target)} km/h.</p>`}
     <div class="fc-leg small"><span><i class="fc-sw" style="background:var(--success-soft);border-color:var(--success)"></i>à l'heure (± 10 s)</span><span><i class="fc-sw" style="background:var(--info-soft);border-color:var(--info)"></i>en avance</span><span><i class="fc-sw" style="background:var(--warn-soft);border-color:var(--warn)"></i>en retard</span><span><i class="fc-ln"></i>cible</span></div>
-    ${sids.length ? `<div class="fc-strip"><div class="fc-row fc-hd" aria-hidden="true"><span class="fc-nm">Élève</span><span class="fc-cells" style="grid-template-columns:repeat(${N},minmax(0,1fr))">${Array.from({ length: N }, (_, j) => `<i>${j + 1}</i>`).join('')}</span><span class="fc-st">vitesse<br>ponctualité</span></div>${strip}</div>
-      <p class="small muted" style="margin:0">Touche un élève pour suivre sa ligne. Ponctualité : 1 point à l'heure, ½ en avance ou en retard (comme le récapitulatif). H = à l'heure, A = en avance, R = en retard, A+ / R+ = plus de 20 s. Vitesse estimée sur la portion courue depuis le passage précédent, récupération non comptée.</p>` : ''}
+    ${sids.length ? `<div class="fc-strip"><div class="fc-row fc-hd" aria-hidden="true"><span class="fc-nm">Élève</span><span class="fc-cells" style="grid-template-columns:repeat(${N},minmax(0,1fr))">${Array.from({ length: N }, (_, j) => `<i>${j + 1}</i>`).join('')}</span><span class="fc-st">vitesse · ponctualité${BAREME[level] ? '<br>note 4 / 5 tours' : ''}</span></div>${strip}</div>
+      <p class="small muted" style="margin:0">Touche un élève pour suivre sa ligne. Ponctualité : 1 point à l'heure, ½ en avance ou en retard (comme le récapitulatif). H = à l'heure, A = en avance, R = en retard, A+ / R+ = plus de 20 s. Vitesse estimée sur la portion courue depuis le passage précédent, récupération non comptée. Note 4 / 5 tours : celle que l'élève aurait s'il tenait sa vitesse moyenne sur 1600 m et 2000 m (barème ${esc(level || '')} ; au 4 tours, la note officielle s'arrête à 13${level === '6e' ? ', la projection est entre parenthèses' : ''} ; dès ${SWITCH5_NOTE}/20 au 4 tours, on passe au 5 tours).</p>` : ''}
   </div>`;
 }
 
@@ -3830,7 +3873,7 @@ function progEditor(init, title, okLabel, onOk) {
       ${g.restType === 'active' ? `<label class="f"><span>Distance de la récup active (m)</span><input data-p="jog" type="number" min="0" max="800" step="10" value="${+g.jog || 0}"></label>` : ''}
       <label class="f"><span>Niveau</span><select data-p="level"><option value="">Tous niveaux</option>${['6e', '5e', '4e', '3e'].map(l => `<option ${g.level === l ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     </div>
-    <p class="small"><b>${planLine(g)}</b><br>Durée totale <b>${fmtT(groupDuration(g))}</b> · ${g.reps * g.dist} m · passages devant la tablette à ${sched.map(schedT).join(', ')}</p>
+    <p class="small"><b>${planLine(g)}</b><br>Durée totale <b>${fmtT(groupDuration(g))}</b> · ${g.reps * g.dist} m · passages devant la tablette à ${sched.map(schedT).join(', ')}${g.level ? '<br>' + projLine(g.level, repSpeed(g)) : ''}</p>
     <div class="row end"><button class="btn" data-close>Annuler</button><button class="btn pri" id="pg-ok">${okLabel}</button></div>`;
   };
   modal(body(), (box, close) => {
@@ -3959,7 +4002,7 @@ function outSection(kind) {
   const c = outCtx(kind); if (!c) return '';
   const pre = kind === 'pre';
   return `<section class="card soft out-sec"><div class="row"><h3 class="grow">${pre ? 'Un élève ne fait pas le relais ?' : 'Un élève n\'a pas fait la situation ?'}</h3><button class="btn sm" data-a="outPick" data-k="${kind}">➖ Retirer un élève</button></div>
-    ${c.outs.length ? `<div class="row out-list"><span class="small muted">Retiré${c.outs.length > 1 ? 's' : ''} :</span>${c.outs.map(s => `<button class="chip out-chip" data-a="outBack" data-k="${kind}" data-sid="${s}" title="Remettre ${esc(sname(c.sm[s]))}"><b class="tabnum">${c.sm[s].num}</b> ${esc(sname(c.sm[s]))} <span class="small">↩ Remettre</span></button>`).join('')}</div>`
+    ${c.outs.length ? `<div class="row out-list"><span class="small muted">Retiré${c.outs.length > 1 ? 's' : ''} :</span>${c.outs.map(s => `<button class="chip out-chip" data-a="outBack" data-k="${kind}" data-sid="${s}" title="Remettre ${esc(sname(c.sm[s]))}"><b class="tabnum">${c.sm[s].num}</b> ${esc(sname(c.sm[s]))}${obsAutoIs(c.cid, kind === 'pre' ? 'race' : kind, kind === 'warm' ? WK() : kind === 'frac' ? S.fsid : S.rid, s) ? ` <span class="small">👀 ${obsWord(c.sm[s])}</span>` : ''} <span class="small">↩ Remettre</span></button>`).join('')}</div>`
       : `<p class="small muted" style="margin:0">${pre ? 'Retire un élève présent qui ne court pas : les équipes sont refaites sans lui.' : `Il ne comptera pas : ${c.effect.charAt(0).toLowerCase() + c.effect.slice(1)}`}</p>`}</section>`;
 }
 
@@ -3993,20 +4036,39 @@ function outApply(kind, c, ids) {
     if (c.r.ready && !c.r.startedAt) upd.units = build800(c.cid, c.r.lid, r2);  // chrono prêt : on refait les équipes
     DB.update(P(c.cid, 'races/' + c.r.id), upd);
   } else {
-    const r = clone(c.r); const upd = {};
-    for (const sid of ids) {
-      const u = Object.keys(r.units || {}).find(k => r.units[k].members?.[sid]); if (!u) continue;
-      const un = r.units[u]; const entry = { u, at: Date.now(), unit: clone(un) };
-      if (Array.isArray(un.posts)) entry.posts = un.posts.slice();
-      delete un.members[sid]; if (Array.isArray(un.posts)) un.posts = un.posts.filter(x => x !== sid);
-      if (!unitMembers(un).length) { delete r.units[u]; upd['units/' + u] = null; }
-      else { upd[`units/${u}/members/${sid}`] = null; if (Array.isArray(un.posts)) upd[`units/${u}/posts`] = un.posts; }
-      upd['out/' + sid] = entry;
-    }
-    DB.update(P(c.cid, 'races/' + r.id), upd);
+    DB.update(P(c.cid, 'races/' + c.r.id), raceOutUpd(c.r, ids));
   }
   const fem = ids.every(s => c.sm[s]?.sex === 'F'); const pl = ids.length > 1; const acc = `retiré${fem ? 'e' : ''}${pl ? 's' : ''}`;
   toast(kind === 'pre' ? `${names} ${acc} du relais : équipes refaites.` : `${names} ${acc} : ne compte${pl ? 'nt' : ''} pas.`, { undo: () => ids.forEach(s => outRestore(kind, s)) });
+}
+
+/** Retrait d'élèves d'une course (unités modifiées, copie gardée pour « Remettre ») ; obs = retiré parce qu'observateur (V47) */
+function raceOutUpd(r0, ids, obs) {
+  const r = clone(r0); const upd = {};
+  for (const sid of ids) {
+    const u = Object.keys(r.units || {}).find(k => r.units[k].members?.[sid]); if (!u) continue;
+    const un = r.units[u]; const entry = { u, at: Date.now(), unit: clone(un) };
+    if (obs) entry.obs = true;
+    if (Array.isArray(un.posts)) entry.posts = un.posts.slice();
+    delete un.members[sid]; if (Array.isArray(un.posts)) un.posts = un.posts.filter(x => x !== sid);
+    if (!unitMembers(un).length) { delete r.units[u]; upd['units/' + u] = null; }
+    else { upd[`units/${u}/members/${sid}`] = null; if (Array.isArray(un.posts)) upd[`units/${u}/posts`] = un.posts; }
+    upd['out/' + sid] = entry;
+  }
+  return upd;
+}
+/** Remise d'un élève retiré dans son unité (ou recréation de l'unité si elle avait disparu) */
+function raceRestoreUpd(r, sid) {
+  const e = r.out?.[sid]; if (!e) return null; const upd = { ['out/' + sid]: null };
+  const un = r.units?.[e.u];
+  if (un) {
+    upd[`units/${e.u}/members/${sid}`] = true;
+    if (Array.isArray(un.posts)) { const back = new Set([...unitMembers(un), sid]); const order = (e.posts || []).filter(x => back.has(x)); unitMembers(un).forEach(x => { if (!order.includes(x)) order.push(x); }); if (!order.includes(sid)) order.push(sid); upd[`units/${e.u}/posts`] = order; }
+  } else if (e.unit) {
+    const snap = clone(e.unit); snap.members = { [sid]: true }; if (Array.isArray(snap.posts)) snap.posts = [sid];
+    upd['units/' + e.u] = snap;
+  }
+  return upd;
 }
 
 function outRestore(kind, sid) {
@@ -4019,18 +4081,57 @@ function outRestore(kind, sid) {
     if (r.ready && !r.startedAt) upd.units = build800(cid, r.lid, { ...r, pre });
     DB.update(P(cid, 'races/' + r.id), upd); return;
   }
-  const e = r.out?.[sid]; if (!e) return; const upd = { ['out/' + sid]: null };
-  const un = r.units?.[e.u];
-  if (un) {
-    upd[`units/${e.u}/members/${sid}`] = true;
-    if (Array.isArray(un.posts)) { const back = new Set([...unitMembers(un), sid]); const order = (e.posts || []).filter(x => back.has(x)); unitMembers(un).forEach(x => { if (!order.includes(x)) order.push(x); }); if (!order.includes(sid)) order.push(sid); upd[`units/${e.u}/posts`] = order; }
-  } else if (e.unit) {
-    const snap = clone(e.unit); snap.members = { [sid]: true }; if (Array.isArray(snap.posts)) snap.posts = [sid];
-    upd['units/' + e.u] = snap;
-  }
-  DB.update(P(cid, 'races/' + r.id), upd);
+  const upd = raceRestoreUpd(r, sid); if (upd) DB.update(P(cid, 'races/' + r.id), upd);
 }
 A.outBack = (d) => { outRestore(d.k, d.sid); const s = stuMap(S.cid)[d.sid]; toast(`${esc(s?.first || '')} remis${s?.sex === 'F' ? 'e' : ''} dans la situation.`); };
+
+/* =====================================================================
+   V47 : un élève présent et apte choisi comme observateur ne fait pas la situation.
+   Il est retiré automatiquement (même mécanisme que « Retirer un élève », marqué « obs ») ;
+   s'il n'est plus observateur, il est remis. Le bouton « ↩ Remettre » reste possible.
+     warmOut/<k>/<sid> = 'obs' · frac/<fsid>/out/<sid> = 'obs'
+     races/<rid>/out/<sid> = { …, obs: true } · races/<rid>/pre/<sid> = 'obs' (relais pas encore parti)
+   ===================================================================== */
+/** L'élève est-il retiré de la situation parce qu'il est observateur ? */
+function obsAutoIs(cid, kind, key, sid) {
+  if (kind === 'warm') return CL(cid).warmOut?.[key]?.[sid] === 'obs';
+  if (kind === 'frac') return fracOf(cid, key)?.out?.[sid] === 'obs';
+  const r = raceOf(cid, key); return !!(r?.out?.[sid]?.obs || r?.pre?.[sid] === 'obs');
+}
+/** Retire « add » de la situation, remet « drop » (seulement s'ils avaient été retirés comme observateurs). Renvoie le nombre de retirés. */
+function obsAutoOut(kind, cid, key, add, drop) {
+  drop = drop.filter(s => obsAutoIs(cid, kind, key, s));
+  if (kind === 'warm' || kind === 'frac') {
+    const base = kind === 'warm' ? `warmOut/${key}/` : `frac/${key}/out/`; const upd = {};
+    const cur = kind === 'warm' ? CL(cid).warmOut?.[key] : fracOf(cid, key)?.out;
+    add = add.filter(s => !cur?.[s]);
+    add.forEach(s => upd[base + s] = 'obs'); drop.forEach(s => upd[base + s] = null);
+    if (Object.keys(upd).length) DB.update(P(cid), upd);
+    return add.length;
+  }
+  let r = raceOf(cid, key); if (!r) return 0;
+  if (r.type === '800' && !r.startedAt) {   // relais pas encore parti : équipes refaites sans les observateurs
+    add = add.filter(s => !r.pre?.[s]);
+    const pre = { ...(r.pre || {}) }; const upd = {};
+    add.forEach(s => { pre[s] = 'obs'; upd['pre/' + s] = 'obs'; }); drop.forEach(s => { delete pre[s]; upd['pre/' + s] = null; });
+    if (!Object.keys(upd).length) return 0;
+    if (r.ready) upd.units = build800(cid, r.lid, { ...r, pre });
+    DB.update(P(cid, 'races/' + r.id), upd); return add.length;
+  }
+  for (const s of drop) { const u = raceRestoreUpd(raceOf(cid, key), s); if (u) DB.update(P(cid, 'races/' + key), u); }
+  r = raceOf(cid, key); add = add.filter(s => !r.out?.[s]);
+  if (add.length) DB.update(P(cid, 'races/' + key), raceOutUpd(r, add, true));
+  return add.length;
+}
+/** Élèves retirés d'une course (V44 / V47) : les reconstructions d'unités (appel modifié) ne les remettent pas */
+function stripOutUnits(units, r) {
+  const out = r?.out || {}; if (!Object.keys(out).length) return units;
+  for (const [u, un] of Object.entries(units)) {
+    for (const sid of Object.keys(out)) { if (un.members?.[sid]) delete un.members[sid]; if (Array.isArray(un.posts)) un.posts = un.posts.filter(x => x !== sid); }
+    if (!unitMembers(un).length) delete units[u];
+  }
+  return units;
+}
 /* =====================================================================
    ÉVALUATION
    ===================================================================== */
@@ -4377,10 +4478,31 @@ const FR_CORSE = [[43.0,9.4],[42.4,9.5],[41.4,9.2],[41.9,8.6],[42.6,8.6]];
 const FR_NEIGH = [['Royaume-Uni', 51.75, -0.6], ['Manche', 50.15, -2.6, 1], ['Belgique', 50.85, 5.3], ['Allemagne', 49.75, 8.9], ['Suisse', 46.85, 7.7], ['Italie', 44.9, 8.7], ['Espagne', 42.05, -2.6], ['Méditerranée', 42.6, 5.0, 1]];
 const FRANCE_EU = { land: [EU_MAIN, EU_SCANDI], isles: EU_ISLES.filter(x => x[0][0] !== 43.0), country: [FRANCE, FR_CORSE], fit: [FRANCE], pad: 0.13, refs: FR_REF, names: FR_NEIGH };
 const EUROPE = { land: [EU_MAIN, EU_SCANDI], isles: EU_ISLES, fit: [[[36.0,-10.5],[59.5,-10.5],[59.5,28.5],[36.0,28.5]]], refs: EU_REF };
-function routeMap(map, meters, label) {
+/* V47 : trajet à l'échelle de la distance courue. Le trait part de Villemomble vers la ville atteinte
+   (sa direction change d'un élève à l'autre) et sa longueur est toujours proportionnelle à la distance totale :
+   la ville atteinte est sur le trait, et chaque leçon y est marquée par un point (blanc, noir, blanc…). */
+function routeAt(meters) {
+  const c = cityReached(meters); const ref = c.reached || c.next; const pos = ref && cityPos(ref.n);
+  if (!pos || !ref.km) return null;
+  return (m) => { const f = m / 1000 / ref.km; return [HOME[0] + (pos[0] - HOME[0]) * f, HOME[1] + (pos[1] - HOME[1]) * f]; };
+}
+/** Distance cumulée à la fin de chaque leçon : [{ l, m (cumul), d (distance de la leçon) }] (leçons sans distance ignorées) */
+function lessonCum(cid, sids) {
+  const per = {}; for (const sid of sids) for (const [lid, v] of Object.entries(distancesOf(cid, sid).per)) per[lid] = (per[lid] || 0) + (v.m || 0);
+  let m = 0; return lessonsOf(cid).filter(l => per[l.id] > 0).map(l => { m += per[l.id]; return { l, m, d: per[l.id] }; });
+}
+/** Légende des points du trajet : une puce par leçon, avec le cumul */
+function routeLegend(marks) {
+  if (!marks?.length) return '';
+  const dot = (i) => `<span class="rdot${i % 2 ? ' b' : ''}"></span>`;
+  return `<p class="rleg">${dot(0)}${dot(1)} Un point par leçon (distance cumulée) : ${marks.map((x, i) => `<span class="nw">${dot(i)}L${x.l.num ?? '?'} ${fr(x.m / 1000, x.m < 10000 ? 1 : 0)}</span>`).join(' ')} km</p>`;
+}
+function routeMap(map, meters, label, opt = {}) {
   if (Array.isArray(map)) map = { land: [map], isles: [], fit: [map], refs: map === IDF ? IDF_REF : FR_REF };
   const c = cityReached(meters); const dest = c.reached ? cityPos(c.reached.n) : null;
-  const pts = [...map.fit.flat(), HOME, ...(dest ? [dest] : [])];
+  const at = routeAt(meters); const end = at && meters > 0 ? at(meters) : null;
+  // même échelle pour toute la classe : le cadre englobe la fin du trajet de chaque élève (opt.fitPts)
+  const pts = [...map.fit.flat(), HOME, ...(dest ? [dest] : []), ...(end ? [end] : []), ...(opt.fitPts || [])];
   const k = Math.cos(48.5 * Math.PI / 180); const X = (p) => p[1] * k, Y = (p) => -p[0];
   let x0 = Math.min(...pts.map(X)), x1 = Math.max(...pts.map(X)), y0 = Math.min(...pts.map(Y)), y1 = Math.max(...pts.map(Y));
   const pad = Math.max(x1 - x0, y1 - y0) * (map.pad || 0.06); x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
@@ -4406,9 +4528,28 @@ function routeMap(map, meters, label) {
   // noms des pays voisins et des mers, en gris italique
   g += (map.names || []).map(([n, la, lo, sea]) => { const [x, y] = P2([la, lo]); return `<text x="${x}" y="${y}" text-anchor="middle" style="font-size:${sea ? 7.5 : 8.5}px;font-style:italic;fill:${sea ? '#7FA3C0' : '#8A8478'};letter-spacing:.04em">${esc(n)}</text>`; }).join('');
   // grandes villes, pour se repérer (seul Villemomble est écrit en gras)
+  // V47 : carte zoomée sur la classe : repères pris parmi les villes proches, sans chevauchement
+  if (map.autoRefs) {
+    const keep = []; const inBox = (q) => q[0] > 4 && q[0] < W - 4 && q[1] > 6 && q[1] < H - 4;
+    for (const c of CITIES.map(([n, la, lo]) => ({ n: n.replace(/ \(.*\)$/, ''), p: [la, lo] })).sort((a, b) => haversine(HOME, a.p) - haversine(HOME, b.p))) {
+      const q = P2(c.p).map(Number); if (!inBox(q) || Math.hypot(q[0] - hx, q[1] - hy) < 30 || (dest && Math.hypot(...P2(dest).map((v, i) => v - q[i])) < 30)) continue;
+      if (keep.some(k => Math.hypot(k.q[0] - q[0], k.q[1] - q[1]) < 34)) continue;
+      keep.push({ ...c, q }); if (keep.length >= 10) break;
+    }
+    map = { ...map, refs: keep.map(k => [k.n, k.p[0], k.p[1], k.q[0] > W - 40 ? 'end' : k.q[0] < 40 ? 'start' : 'middle']) };
+  }
   g += map.refs.map(([n, la, lo, an]) => { const [x, y] = P2([la, lo]); const dx = an === 'end' ? -5 : an === 'start' ? 5 : 0; const dy = an === 'middle' ? 11 : 3.5; return `<circle cx="${x}" cy="${y}" r="2.2" fill="#fff" stroke="#5C564B" stroke-width="1"/><text x="${+x + dx}" y="${+y + dy}" text-anchor="${an}" style="font-size:8.5px;fill:#5C564B">${esc(n)}</text>`; }).join('');
-  if (dest) { const [x, y] = P2(dest); g += `<line x1="${hx}" y1="${hy}" x2="${x}" y2="${y}" stroke="#A3261B" stroke-width="3.5" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="6" fill="#A3261B" stroke="#1A1712" stroke-width="1.5"/>`; }
+  if (end) { const [x, y] = P2(end); g += `<line x1="${hx}" y1="${hy}" x2="${x}" y2="${y}" stroke="#A3261B" stroke-width="3.5" stroke-linecap="round"/>`; }
+  if (dest) { const [x, y] = P2(dest); g += `<circle cx="${x}" cy="${y}" r="5" fill="#A3261B" stroke="#1A1712" stroke-width="1.5"/>`;
+    if (opt.marks) { const left = +x < +hx; g += `<text x="${+x + (left ? -8 : 8)}" y="${+y + 12}" text-anchor="${left ? 'end' : 'start'}" style="font-size:9px;font-weight:800;fill:#A3261B;paint-order:stroke;stroke:#fff;stroke-width:3px">${esc(c.reached.n.replace(/ \(.*\)$/, ''))}</text>`; } }
+  // un point par leçon sur le trajet, alternativement blanc et noir
+  if (at && opt.marks?.length) g += opt.marks.map((x, i) => { const [px, py] = P2(at(x.m)); return `<circle cx="${px}" cy="${py}" r="2.7" fill="${i % 2 ? '#1A1712' : '#fff'}" stroke="${i % 2 ? '#fff' : '#1A1712'}" stroke-width="1"/>`; }).join('');
   g += `<circle cx="${hx}" cy="${hy}" r="5" fill="#D9A400" stroke="#1A1712" stroke-width="1.5"/><text x="${+hx + 7}" y="${+hy - 6}" text-anchor="start" style="font-size:10.5px;font-weight:800;fill:#1A1712;paint-order:stroke;stroke:#F6E7B0;stroke-width:3px">Villemomble</text>`;
+  // échelle (V47) : la même sur tous les diplômes de la classe
+  if (opt.scale) {
+    const kmPx = sc / 111.2; const L = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].reverse().find(v => v * kmPx <= W * 0.28) || 0.5; const lp = L * kmPx;
+    g += `<g transform="translate(8 ${H - 9})"><rect x="-3" y="-12" width="${(lp + 6).toFixed(1)}" height="17" fill="#fff" fill-opacity=".8"/><path d="M0,-3V0H${lp.toFixed(1)}V-3" fill="none" stroke="#1A1712" stroke-width="1.3"/><text x="${(lp / 2).toFixed(1)}" y="-4" text-anchor="middle" style="font-size:7.5px;fill:#1A1712">${fr(L, L < 1 ? 1 : 0)} km</text></g>`;
+  }
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-height:${map.maxH || 78}mm;overflow:hidden" role="img" aria-label="${esc(label)}">${g}</svg>`;
 }
 /* Records de France du 3000 m (femmes) pris comme repères pour le 3000 m collectif des 3e.
@@ -4439,23 +4580,31 @@ function recordBlock(cid, s) {
     <p>Le <b>${d}</b>, avec l'équipe ${team} (${mates}), 3000 m en relais en <b class="rec-t">${fmtH(r.t)}</b>.</p>
     <p>Pour battre le ${rec(top)}, il fallait courir en <b>${fmtH(top.t)}</b>, soit ${fmtH(r.t - top.t)} de moins.</p></div></div>`;
 }
-function diploma(cid, s) {
+/** Fin du trajet de chaque élève de la classe : même cadre (même échelle) sur tous les diplômes de la classe */
+function classRouteEnds(cid) {
+  const tot = studentsOf(cid).map(x => distancesOf(cid, x.id).total);
+  // cadre carré autour de Villemomble, de rayon = plus grande distance de la classe (au moins 5 km)
+  const R = Math.max(5000, ...tot) * 1.12 / 111200; const k = Math.cos(48.5 * Math.PI / 180);
+  return [[HOME[0] - R, HOME[1] - R / k], [HOME[0] + R, HOME[1] + R / k]];
+}
+function diploma(cid, s, ends, classMarks) {
   const d = distancesOf(cid, s.id); const c = cityReached(d.total); const m = marathonInfo(cid, s.id);
   const st = studentsOf(cid); const classM = sum(st.map(x => distancesOf(cid, x.id).total)); const cc = cityReached(classM);
   const lv3 = CL(cid).info.level === '3e' && !!recordOf(cid, s.id);
+  const myMarks = lessonCum(cid, [s.id]); classMarks = classMarks || lessonCum(cid, st.map(x => x.id)); ends = ends || classRouteEnds(cid);
   return `<div class="sheet land"><div class="dip">
     <p style="text-align:center;letter-spacing:.2em;font-weight:700">DIPLÔME DU COUREUR DE DEMI-FOND</p>
     <h1>${esc(sfull(s))}</h1>
     <p style="text-align:center">${esc(CL(cid).info.name)} · séquence de demi-fond${CL(cid).info.level === '3e' ? ' · projet Beaugrand' : ''}</p>
     <div class="big">${km(d.total)} courus</div>
     <div class="grid2">
-      <div>${routeMap(lv3 ? { land: [IDF], isles: [], fit: [IDF], refs: IDF_REF, maxH: 62 } : IDF, d.total, 'Parcours seul en Île-de-France')}<b>Seul${s.sex === 'F' ? 'e' : ''}</b><p>Temps de course cumulé, sans s'arrêter : <b>${fmtT(d.time)}</b>.</p><p>Parti${s.sex === 'F' ? 'e' : ''} de Villemomble, ${esc(s.first)} serait arrivé${s.sex === 'F' ? 'e' : ''} à <b>${c.reached ? esc(c.reached.n) : 'la sortie de Villemomble'}</b>${c.reached ? ` (${fr(c.reached.km, 0)} km)` : ''}.</p><p>${m.at ? `Marathon atteint à la leçon ${m.at}.` : m.need ? `Il faudrait ${m.need} leçons pour courir un marathon.` : ''}</p></div>
-      <div>${routeMap(lv3 ? { ...FRANCE_EU, maxH: 62 } : FRANCE_EU, classM, 'Parcours de la classe en France')}<b>Avec la classe, en relais</b><p>${km(classM)} à ${st.length}, soit ${fr(classM / MARATHON, 1)} marathons, comme un ekiden.</p><p>Partie de Villemomble, la classe est arrivée à <b>${cc.reached ? esc(cc.reached.n) : '…'}</b>${cc.reached ? ` (${fr(cc.reached.km, 0)} km)` : ''}.</p></div>
+      <div>${routeMap({ land: [IDF], isles: [], fit: [ends], refs: [], autoRefs: true, pad: 0.02, maxH: lv3 ? 58 : 72 }, d.total, 'Parcours seul autour de Villemomble', { marks: myMarks, scale: true })}${routeLegend(myMarks)}<b>Seul${s.sex === 'F' ? 'e' : ''}</b><p>Temps de course cumulé, sans s'arrêter : <b>${fmtT(d.time)}</b>.</p><p>Parti${s.sex === 'F' ? 'e' : ''} de Villemomble, ${esc(s.first)} serait arrivé${s.sex === 'F' ? 'e' : ''} à <b>${c.reached ? esc(c.reached.n) : 'la sortie de Villemomble'}</b>${c.reached ? ` (${fr(c.reached.km, 0)} km)` : ''}.</p><p>${m.at ? `Marathon atteint à la leçon ${m.at}.` : m.need ? `Il faudrait ${m.need} leçons pour courir un marathon.` : ''}</p></div>
+      <div>${routeMap(lv3 ? { ...FRANCE_EU, maxH: 58 } : { ...FRANCE_EU, maxH: 72 }, classM, 'Parcours de la classe en France', { marks: classMarks, scale: true })}${routeLegend(classMarks)}<b>Avec la classe, en relais</b><p>${km(classM)} à ${st.length}, soit ${fr(classM / MARATHON, 1)} marathons, comme un ekiden.</p><p>Partie de Villemomble, la classe est arrivée à <b>${cc.reached ? esc(cc.reached.n) : '…'}</b>${cc.reached ? ` (${fr(cc.reached.km, 0)} km)` : ''}.</p></div>
     </div>
     ${CL(cid).info.level === '3e' ? recordBlock(cid, s) : ''}
     <p style="text-align:center;margin-top:auto">Le ${new Date().toLocaleDateString('fr-FR')} · Signature de l'enseignant : ____________________</p></div></div>`;
 }
-A.printDip = (d) => { const cid = S.cid; const list = d.sid === 'all' ? studentsOf(cid) : [stuMap(cid)[d.sid]]; printPreview(list.map(s => diploma(cid, s)).join(''), 'Diplômes · A4 paysage'); };
+A.printDip = (d) => { const cid = S.cid; const list = d.sid === 'all' ? studentsOf(cid) : [stuMap(cid)[d.sid]]; const ends = classRouteEnds(cid), cm = lessonCum(cid, studentsOf(cid).map(x => x.id)); printPreview(list.map(s => diploma(cid, s, ends, cm)).join(''), 'Diplômes · A4 paysage'); };
 
 /* =====================================================================
    RÉGLAGES & SAUVEGARDE
