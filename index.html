@@ -652,6 +652,7 @@ label.est-cb > input{margin-top:3px;flex:none}
 .fc-note b,.fc-pn b{color:var(--ink)}
 .fc-row{grid-template-columns:minmax(64px,92px) 1fr minmax(92px,auto)}
 .fc-pn{font-size:10.5px;white-space:nowrap}
+.fg-off{background:repeating-linear-gradient(135deg,var(--raised) 0 12px,#F4F1EA 12px 14px)}.fg-repr{gap:8px}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -1501,7 +1502,7 @@ function ponctOf(cid, sid, mode = 'all') {
   for (const fs of fracList(cid)) {
     if (fs.repr === false) continue;
     const cats = [];
-    for (const gid of Object.keys(fs.groups)) { const st = fracGroupState(cid, fs, gid); for (const c of st.checks) if (c.sid === sid && c.cat) cats.push(c.cat); }
+    for (const gid of Object.keys(fs.groups)) { if (fs.groups[gid].repr === false) continue; /* V46 : groupe qui ne compte pas */ const st = fracGroupState(cid, fs, gid); for (const c of st.checks) if (c.sid === sid && c.cat) cats.push(c.cat); }
     if (cats.length) sess.push({ fs, cats, sc: avg(cats.map(k => PONCT[k].score)) });
   }
   const drop = Math.min(warmDropN(mode), Math.max(0, sess.length - 1));
@@ -3506,6 +3507,9 @@ A.fracMove = () => {
 A.fracEnd = async () => { if (await ask('Terminer la séance ?', 'Tu verras le récapitulatif de ponctualité et pourras indiquer si la séance est représentative.', 'Terminer')) updFs('ended', Date.now()); };
 A.fracReopen = () => updFs('ended', null);
 A.fracRepr = (d) => updFs('repr', d.val === '1');
+/* V46 : représentativité groupe par groupe (ex. problème de chrono sur un seul groupe) */
+A.fracGRepr = (d) => updFs(`groups/${d.g}/repr`, d.val === '1' ? null : false);
+CH.fracGNote = (el, d) => updFs(`groups/${d.g}/reprNote`, el.value.trim() || null);
 CH.fracNote = (el) => updFs('note', el.value);
 
 function fracRecap(cid, fs) {
@@ -3515,7 +3519,11 @@ function fracRecap(cid, fs) {
     st.checks.forEach(c => { if (c.cat) all.push(c); });
     const nOver = st.checks.filter(c => c.over).length;
     const warnActive = g.restType === 'active' && !jogOf(g);
-    return `<section class="card"><div class="row"><span class="dot" style="background:${colorHex(g.color)};width:20px;height:20px"></span><h3 class="grow">${esc(g.name)}</h3><span class="small muted">${planLine(g)}</span></div>
+    const gOff = g.repr === false;
+    return `<section class="card ${gOff ? 'fg-off' : ''}"><div class="row"><span class="dot" style="background:${colorHex(g.color)};width:20px;height:20px"></span><h3 class="grow">${esc(g.name)}${gOff || fs.repr === false ? ' <span class="pill warn">Ne compte pas</span>' : ''}</h3><span class="small muted">${planLine(g)}</span></div>
+      <div class="row small fg-repr"><b>Ce groupe compte-t-il ?</b>${seg(gOff ? '0' : '1', [['1', 'Oui, il compte'], ['0', 'Non, ne pas le compter']], 'fracGRepr', `data-g="${gid}"`)}
+        ${gOff ? `<input id="fgn-${gid}" value="${esc(g.reprNote || '')}" data-c="fracGNote" data-g="${gid}" placeholder="Raison : ex. chrono arrêté au 3e passage" style="flex:1;min-width:200px" aria-label="Raison">` : ''}
+        ${fs.repr === false ? '<span class="muted">Toute la séance ne compte pas (réglage ci-dessus).</span>' : ''}</div>
       ${warnActive ? `<p class="small" style="background:var(--warn-soft);padding:6px 8px;border-radius:6px">Récup active sans distance : l'appli a calculé les passages comme si le groupe repartait de l'endroit où il s'était arrêté. Touche « Modifier le travail du groupe » et indique la distance de la récup active : les jugements seront recalculés.</p>` : ''}
       ${st.checks.length ? fracChartBtn(cid, fs, gid, st) : ''}
       ${sids.length ? `<div class="tw"><table><thead><tr><th>Élève</th><th class="n">Pointages</th>${cats.map(k => `<th class="n">${PONCT[k].label}</th>`).join('')}<th class="n">Ponctualité</th></tr></thead><tbody>
@@ -3527,7 +3535,7 @@ function fracRecap(cid, fs) {
     <div class="grid k">${kpi(all.length, 'pointages')}${dist.map(([k, n]) => kpi(all.length ? fr(n / all.length * 100, 0) + ' %' : '–', PONCT[k].label)).join('')}</div>
     ${fracObsSection(cid, fs)}
     <section class="card soft"><h3>Cette séance est-elle représentative ?</h3>
-      <p class="small">Si un problème a faussé les pointages (bug, batterie, oubli de toucher un élève, consigne mal comprise), indique-le : la séance ne comptera pas dans le bonus de ponctualité.</p>
+      <p class="small">Si un problème a faussé les pointages (bug, batterie, oubli de toucher un élève, consigne mal comprise), indique-le : la séance ne comptera pas dans le bonus de ponctualité. Si le problème ne touche qu'un groupe (ex. chrono arrêté), règle-le plutôt dans le groupe concerné, plus bas : « Ce groupe compte-t-il ? ».</p>${gs.some(([, g]) => g.repr === false) ? `<p class="small"><b>Groupes qui ne comptent pas :</b> ${gs.filter(([, g]) => g.repr === false).map(([, g]) => esc(g.name) + (g.reprNote ? ` (${esc(g.reprNote)})` : '')).join(', ')}</p>` : ''}
       ${seg(fs.repr === false ? '0' : '1', [['1', 'Oui, elle compte'], ['0', 'Non, ne pas la compter']], 'fracRepr')}
       <label class="f"><span>Remarque</span><input id="fs-note" value="${esc(fs.note || '')}" data-c="fracNote" placeholder="Ex. : tablette éteinte au 3e passage du groupe 2"></label></section>
     ${blocks}

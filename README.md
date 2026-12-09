@@ -115,6 +115,7 @@ Le même mode observateurs existe maintenant pour **le 4/5 tours, le 3000 m coll
 
 ### Fractionné
 - On définit des groupes de couleur. Pour chacun : distance, nombre de répétitions, allure (temps ou vitesse) et récupération active ou passive.
+- **Représentativité groupe par groupe (V46)** : dans le récapitulatif, chaque groupe a « Ce groupe compte-t-il ? » (Oui / Non) et, s'il ne compte pas, une case pour la raison (ex. chrono arrêté). Le groupe reste affiché, hachuré, avec « Ne compte pas », mais ses passages sortent de la ponctualité (note de fractionné). Réversible. Le réglage « Cette séance est-elle représentative ? » s'applique toujours à toute la séance.
 - **Résumé du groupe (V46)** : sous les réglages, la note 4 tours et 5 tours obtenue si l'on tenait la vitesse cible du groupe (filles et/ou garçons selon les élèves du groupe, barème du niveau de la classe), avec les temps correspondants. Même résumé dans l'éditeur d'un programme de la banque quand un niveau est choisi.
 - L'enseignant touche l'élève, ou tout le groupe s'il passe ensemble, à chaque passage devant la tablette (tous les 400 m et à la fin).
 - L'écran indique l'heure du prochain passage et l'heure de fin prévue pour chaque groupe.
@@ -410,7 +411,7 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 46 (fractionné : le graphique s'ouvre avec un bouton ; notes 4 / 5 tours si la vitesse était tenue, dans le graphique (groupe et élève) et dans le résumé des groupes à la création).
+- Version actuelle : 46 (fractionné : chaque groupe peut compter ou non dans l'évaluation ; le graphique s'ouvre avec un bouton ; notes 4 / 5 tours si la vitesse était tenue, dans le graphique (groupe et élève) et dans le résumé des groupes à la création).
 - V45 (fractionné : chaque programme s'enregistre séparément dans la banque, un seul, plusieurs ou tous ; nouvelle séance composée en cochant des programmes ; graphique des vitesses et de la ponctualité pendant la séance et dans le récapitulatif).
 - V44 (retirer un élève qui n'a pas fait la situation, à la fin de l'échauffement, du 4/5 tours, du 3000 m, du relais, de la leçon 1 et du fractionné ; relais : retirer un élève avant le départ, équipes refaites).
 - V43 (onglet Leçons de la classe : bouton « 📝 Imprimer les fiches de suivi », fiches préremplies de toute la classe).
