@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 45 · 09/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 46 · 09/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -115,6 +115,7 @@ Le même mode observateurs existe maintenant pour **le 4/5 tours, le 3000 m coll
 
 ### Fractionné
 - On définit des groupes de couleur. Pour chacun : distance, nombre de répétitions, allure (temps ou vitesse) et récupération active ou passive.
+- **Résumé du groupe (V46)** : sous les réglages, la note 4 tours et 5 tours obtenue si l'on tenait la vitesse cible du groupe (filles et/ou garçons selon les élèves du groupe, barème du niveau de la classe), avec les temps correspondants. Même résumé dans l'éditeur d'un programme de la banque quand un niveau est choisi.
 - L'enseignant touche l'élève, ou tout le groupe s'il passe ensemble, à chaque passage devant la tablette (tous les 400 m et à la fin).
 - L'écran indique l'heure du prochain passage et l'heure de fin prévue pour chaque groupe.
 - Ponctualité : à ± 10 s on est à l'heure ; de 10 à 20 s, en avance ou en retard ; au-delà, trop en avance ou très en retard.
@@ -125,7 +126,8 @@ Le même mode observateurs existe maintenant pour **le 4/5 tours, le 3000 m coll
   - **Modifier le travail du groupe** (bouton dans le récapitulatif, et « Modifier » dans l'en-tête du groupe pendant la séance) : distance, répétitions, temps ou vitesse, récupération, type de récup et distance trottinée. Les jugements sont recalculés aussitôt.
   - **Rectifier les jugements** (récapitulatif) : un tableau passage par passage montre, pour chaque élève, l'écart au temps prévu et le jugement. On peut choisir un autre jugement ou « Ne compte pas » (le passage sort du calcul de la ponctualité), élève par élève ou pour tout le passage d'un coup. Les jugements rectifiés sont marqués ✎ avec le jugement automatique entre parenthèses ; « Tout remettre en automatique » annule les rectifications du groupe.
   - Le récapitulatif signale un groupe en récup active sans distance trottinée.
-- **Graphique vitesses et ponctualité** (V45) : pendant la séance, sous chaque groupe parti (bouton « 📈 Graphiques affichés / masqués » dans la barre du chrono, réglage gardé sur l'appareil), et dans le récapitulatif.
+- **Graphique vitesses et ponctualité** (V45) : pendant la séance, sous chaque groupe parti, et dans le récapitulatif. **V46 : il s'ouvre en touchant le bouton « 📈 Vitesses, ponctualité et notes »** du groupe (fermé par défaut).
+  - **Notes 4 / 5 tours (V46)** : en haut à droite, la note que les filles et les garçons du groupe auraient au 4 tours (1600 m) et au 5 tours (2000 m) s'ils tenaient leur vitesse moyenne ; sur la ligne de chaque élève, la même chose avec sa propre vitesse moyenne. Barème du niveau de la classe et du sexe de l'élève ; au 4 tours la note officielle s'arrête à 13 (projection entre parenthèses en 6e) ; dès 12/20 au 4 tours, on passe au 5 tours.
   - En haut : un point par élève et par passage, à la **vitesse estimée** sur la portion courue depuis le passage précédent du groupe (distance ÷ (temps de course prévu + écart au temps prévu) ; la récupération ne compte pas). Ligne pointillée = vitesse cible. Les bandes de couleur traduisent la tolérance en vitesse : vert = à l'heure (± 10 s), bleu = en avance, orange = en retard. La couleur du point = le jugement retenu (rectifications comprises).
   - Les passages pendant une récup active (ou sur la ligne en fin de récup active) n'ont pas de vitesse : la colonne est marquée « récup ». Un pointage qui donnerait plus de 1,6 × la vitesse cible est considéré comme douteux et n'est pas placé.
   - En dessous : une ligne par élève, une case par passage (H à l'heure, A / R en avance / en retard, A+ / R+ au-delà de 20 s, case hachurée = pas encore passé), sa vitesse moyenne et sa ponctualité (1 point à l'heure, ½ entre 10 et 20 s : même calcul que le tableau du récapitulatif). Toucher un élève met sa ligne en évidence sur le graphique.
@@ -408,7 +410,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 45 (fractionné : chaque programme s'enregistre séparément dans la banque, un seul, plusieurs ou tous ; nouvelle séance composée en cochant des programmes ; graphique des vitesses et de la ponctualité pendant la séance et dans le récapitulatif).
+- Version actuelle : 46 (fractionné : le graphique s'ouvre avec un bouton ; notes 4 / 5 tours si la vitesse était tenue, dans le graphique (groupe et élève) et dans le résumé des groupes à la création).
+- V45 (fractionné : chaque programme s'enregistre séparément dans la banque, un seul, plusieurs ou tous ; nouvelle séance composée en cochant des programmes ; graphique des vitesses et de la ponctualité pendant la séance et dans le récapitulatif).
 - V44 (retirer un élève qui n'a pas fait la situation, à la fin de l'échauffement, du 4/5 tours, du 3000 m, du relais, de la leçon 1 et du fractionné ; relais : retirer un élève avant le départ, équipes refaites).
 - V43 (onglet Leçons de la classe : bouton « 📝 Imprimer les fiches de suivi », fiches préremplies de toute la classe).
 - V42 (élèves observateurs pour toutes les situations : 4/5 tours, 3000 m, relais, leçon 1 et fractionné ; sur téléphone, le bandeau ne garde que le bouton « Confier cet appareil aux observateurs »).

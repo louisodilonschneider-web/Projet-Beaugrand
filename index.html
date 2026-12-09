@@ -647,6 +647,11 @@ label.est-cb > input{margin-top:3px;flex:none}
 .pg-pick{display:flex;align-items:center;gap:10px;cursor:pointer}.pg-pick input[type=checkbox]{width:22px;height:22px;flex:none}
 .pg-list{max-height:40vh;overflow:auto}
 .card.row,.pg-pick.card{flex-direction:row;align-items:center;text-align:left}
+/* V46 : bouton du graphique, notes 4 / 5 tours */
+.fc-btn{align-self:flex-start}
+.fc-note b,.fc-pn b{color:var(--ink)}
+.fc-row{grid-template-columns:minmax(64px,92px) 1fr minmax(92px,auto)}
+.fc-pn{font-size:10.5px;white-space:nowrap}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -3322,7 +3327,7 @@ function fracSetup(cid, fs) {
           <label class="f"><span>Type de récup</span><select id="grt-${gid}" data-c="gField" data-g="${gid}" data-f="restType"><option value="passive" ${g.restType !== 'active' ? 'selected' : ''}>Passive</option><option value="active" ${g.restType === 'active' ? 'selected' : ''}>Active</option></select></label>
           ${jogField(g, `data-c="gField" data-g="${gid}"`, 'gj-' + gid)}
         </div>${g.restType === 'active' ? jogNote : ''}
-        <p class="small"><b>${planLine(g)}</b><br>Durée totale <b>${fmtT(groupDuration(g))}</b> · ${g.reps * g.dist} m · ${sched.length} passage${sched.length > 1 ? 's' : ''} devant la tablette (${sched.map(schedT).join(', ')})</p>
+        <p class="small"><b>${planLine(g)}</b><br>Durée totale <b>${fmtT(groupDuration(g))}</b> · ${g.reps * g.dist} m · ${sched.length} passage${sched.length > 1 ? 's' : ''} devant la tablette (${sched.map(schedT).join(', ')})${(() => { const lv = CL(cid).info?.level; const sx = [...new Set(mem.map(x => sm[x].sex === 'F' ? 'F' : 'G'))].sort(); return BAREME[lv] ? '<br>' + projLine(lv, repSpeed(g), sx.length ? sx : ['F', 'G']) : ''; })()}</p>
         <div class="row small"><span class="label">${mem.length} élève${mem.length > 1 ? 's' : ''}</span>${spread ? `<span class="pill ${spread > 60 ? 'bad' : 'ok'}">écart ${fmtT(spread)} sur 1600 m</span>` : ''}</div>
         <div class="chips">${mem.map(s => fchip(cid, sm[s], gid)).join('') || '<span class="muted small">Dépose des élèves ici</span>'}</div>
       </div></div>`;
@@ -3438,7 +3443,7 @@ A.fracStartAll = () => { const fs = fracOf(S.cid, S.fsid); const now = Date.now(
 A.fracStartOne = (d) => { updFs(`groups/${d.g}/startedAt`, Date.now()); wakeLock(); };
 
 function fracLive(cid, fs) {
-  const charts = fracChartsOn(); const sm = stuMap(cid); const { map, states } = fracAssign(cid, fs); const gs = groupsSorted(fs);
+  const sm = stuMap(cid); const { map, states } = fracAssign(cid, fs); const gs = groupsSorted(fs);
   const panel = ([gid, g]) => {
     const st = states[gid]; const mem = Object.entries(map).filter(([s, a]) => a.gid === gid && sm[s]).map(([s, a]) => ({ s, a })).sort((x, y) => sm[x.s].num - sm[y.s].num);
     const incoming = Object.entries(map).filter(([, a]) => a.pending === gid).map(([s]) => s);
@@ -3458,14 +3463,13 @@ function fracLive(cid, fs) {
             ${a.pending ? `<span class="pc p-retard">→ ${esc(fs.groups[a.pending]?.name)} au prochain passage</span>` : ''}</button>`;
         }).join('') || '<span class="muted small">Aucun élève</span>'}</div>
         ${incoming.length ? `<p class="small muted">Arrivent au prochain passage : ${incoming.map(s => esc(sname(sm[s]))).join(', ')}</p>` : ''}
-        ${charts && g.startedAt ? fracChart(cid, fs, gid, st) : ''}
+        ${g.startedAt ? fracChartBtn(cid, fs, gid, st) : ''}
       </div></div>`;
   };
   return `
     <div class="clockbar" style="position:static"><div><div class="sub">Ponctualité : à l'heure = ± 10 s · en avance / en retard = 10 à 20 s · au-delà : trop d'avance / très en retard</div></div><span class="grow"></span>
       ${gs.some(([, g]) => !g.startedAt) ? `${gs.every(([, g]) => !g.startedAt) ? '<button class="btn sm" data-a="fracUnready">Modifier les groupes</button>' : ''}<button class="btn pri big" data-a="fracStartAll">Départ de ${gs.every(([, g]) => !g.startedAt) ? 'tous les groupes' : 'tous les groupes restants'}</button>` : ''}
       <button class="btn sm ${fracFix ? 'pri' : ''}" data-a="fracFix">${fracFix ? 'Correction active' : 'Corriger un pointage'}</button>
-      <button class="btn sm ${charts ? 'pri' : ''}" data-a="fracCharts" aria-pressed="${charts}">📈 Graphiques ${charts ? 'affichés' : 'masqués'}</button>
       <button class="btn sm" data-a="fracMove">Changer un élève de groupe</button>
       <button class="btn sm" data-a="fracEnd">Terminer la séance</button></div>
     ${obsBanner('frac', cid, fs.id)}
@@ -3513,7 +3517,7 @@ function fracRecap(cid, fs) {
     const warnActive = g.restType === 'active' && !jogOf(g);
     return `<section class="card"><div class="row"><span class="dot" style="background:${colorHex(g.color)};width:20px;height:20px"></span><h3 class="grow">${esc(g.name)}</h3><span class="small muted">${planLine(g)}</span></div>
       ${warnActive ? `<p class="small" style="background:var(--warn-soft);padding:6px 8px;border-radius:6px">Récup active sans distance : l'appli a calculé les passages comme si le groupe repartait de l'endroit où il s'était arrêté. Touche « Modifier le travail du groupe » et indique la distance de la récup active : les jugements seront recalculés.</p>` : ''}
-      ${st.checks.length ? fracChart(cid, fs, gid, st) : ''}
+      ${st.checks.length ? fracChartBtn(cid, fs, gid, st) : ''}
       ${sids.length ? `<div class="tw"><table><thead><tr><th>Élève</th><th class="n">Pointages</th>${cats.map(k => `<th class="n">${PONCT[k].label}</th>`).join('')}<th class="n">Ponctualité</th></tr></thead><tbody>
       ${sids.map(s => { const mine = st.checks.filter(c => c.sid === s); const ok = mine.filter(c => c.cat); const sc = ok.length ? avg(ok.map(c => PONCT[c.cat].score)) : null; const nx = mine.length - ok.length; return `<tr><td>${esc(sfull(sm[s]))}${hx(cid, s)}</td><td class="n">${mine.length}/${st.sched.length}${nx ? ` <span class="small muted">(${nx} ne compte${nx > 1 ? 'nt' : ''} pas)</span>` : ''}</td>${cats.map(k => `<td class="n">${ok.filter(c => c.cat === k).length || ''}</td>`).join('')}<td class="n"><b>${sc != null ? fr(sc * 100, 0) + ' %' : '–'}</b></td></tr>`; }).join('')}</tbody></table></div>` : empty('Aucun pointage pour ce groupe.')}
       <div class="row"><button class="btn sm" data-a="fracWork" data-g="${gid}">Modifier le travail du groupe</button>${st.checks.length ? `<button class="btn sm" data-a="fracJudge" data-g="${gid}">Rectifier les jugements</button>` : ''}${nOver ? `<span class="pill">${nOver} jugement${nOver > 1 ? 's' : ''} rectifié${nOver > 1 ? 's' : ''}</span>` : ''}</div></section>`;
@@ -3725,8 +3729,26 @@ A.planDel = async (d) => { if (await ask('Supprimer ce modèle ?', '', 'Supprime
    précédent du groupe : distance courue ÷ (temps de course prévu + écart au temps prévu). Les temps de récupération ne comptent pas.
    Les bandes de couleur traduisent la tolérance de ponctualité en vitesse : ± 10 s = à l'heure, 10 à 20 s = en avance / en retard. */
 let fracHi = null; // élève mis en évidence (touché dans la liste sous le graphique)
-const fracChartsOn = () => localStorage.getItem('fracCharts') !== '0';
-A.fracCharts = () => { localStorage.setItem('fracCharts', fracChartsOn() ? '0' : '1'); render(); };
+/* V46 : le graphique s'ouvre avec un bouton, groupe par groupe (fermé par défaut) */
+const fracOpen = new Set();
+A.fracChartTog = (d) => { const k = S.fsid + '/' + d.g; fracOpen.has(k) ? fracOpen.delete(k) : fracOpen.add(k); render(); };
+const fracChartBtn = (cid, fs, gid, st) => {
+  const on = fracOpen.has(fs.id + '/' + gid);
+  return `<button class="btn ${on ? 'dark' : ''} fc-btn" data-a="fracChartTog" data-g="${gid}" aria-expanded="${on}">📈 Vitesses, ponctualité et notes ${on ? '▴' : '▾'}</button>${on ? fracChart(cid, fs, gid, st) : ''}`;
+};
+/* V46 : note du 4 tours (1600 m) et du 5 tours (2000 m) si l'élève tenait cette vitesse, barème du niveau de la classe */
+const nf = (x) => x == null ? '–' : fr(x, x % 1 ? 1 : 0);
+function projNotes(level, sex, v) {
+  if (!v || !BAREME[level]) return null;
+  const a = gradeTours(level, sex, 4, 1600 / v * 3.6), b = gradeTours(level, sex, 5, 2000 / v * 3.6);
+  return { n4: a?.note, p4: a?.proj, n5: b?.note, t4: 1600 / v * 3.6, t5: 2000 / v * 3.6 };
+}
+const projTxt = (pn) => pn ? `4 tours <b>${nf(pn.n4)}</b>${pn.p4 ? ` (${nf(pn.p4)})` : ''} · 5 tours <b>${nf(pn.n5)}</b>` : '';
+/** Résumé pour une vitesse donnée : filles et garçons (réglage des groupes, banque) */
+function projLine(level, v, sexes = ['F', 'G']) {
+  if (!BAREME[level] || !v) return '';
+  return `Si on tient ${fr(v)} km/h (barème ${esc(level)}) : ${sexes.map(sx => `${sx === 'F' ? 'filles' : 'garçons'} ${projTxt(projNotes(level, sx, v))}`).join(' ; ')} <span class="muted">(4 tours en ${fmtT(1600 / v * 3.6)}, 5 tours en ${fmtT(2000 / v * 3.6)} ; dès ${SWITCH5_NOTE}/20 au 4 tours, on passe au 5 tours)</span>`;
+}
 A.fracHi = (d) => { fracHi = fracHi === d.sid ? null : d.sid; render(); };
 const PONCT_SHORT = { tropAvance: 'A+', avance: 'A', heure: 'H', retard: 'R', tresRetard: 'R+' };
 const PONCT_COL = { tropAvance: '#123f80', avance: '#1D4E89', heure: '#2E6B3A', retard: '#9A4A00', tresRetard: '#A3261B' };
@@ -3744,7 +3766,7 @@ function fracSegs(st) {
 }
 
 function fracChart(cid, fs, gid, st) {
-  const sm = stuMap(cid); const g = st.g; const segs = fracSegs(st); const target = repSpeed(g);
+  const sm = stuMap(cid); const g = st.g; const segs = fracSegs(st); const target = repSpeed(g); const level = CL(cid).info?.level;
   const N = st.sched.length;
   const sids = [...new Set(st.checks.map(c => c.sid))].filter(s => sm[s]).sort((a, b) => sm[a].num - sm[b].num);
   const judged = st.checks.filter(c => c.cat); const nH = judged.filter(c => c.cat === 'heure').length;
@@ -3796,16 +3818,19 @@ function fracChart(cid, fs, gid, st) {
     const sp = segs.flatMap(sg => sg.pts.filter(p => p.c.sid === s && p.speed != null).map(p => p.speed));
     const cells = Array.from({ length: N }, (_, j) => { const c = mine.find(x => x.cp === j); return c ? `<i class="${c.cat ? 'p-' + c.cat : 'fc-x'}" title="Passage ${j + 1} : ${sgn(c.delta)}">${c.cat ? PONCT_SHORT[c.cat] : '×'}</i>` : '<i class="fc-e"></i>'; }).join('');
     const h = ok.length ? Math.round(avg(ok.map(c => PONCT[c.cat].score)) * 100) : null; // même calcul que le tableau de ponctualité
-    return `<button class="fc-row ${fracHi === s ? 'on' : ''}" data-a="fracHi" data-sid="${s}" aria-pressed="${fracHi === s}"><span class="fc-nm">${esc(sname(sm[s]))}</span><span class="fc-cells" style="grid-template-columns:repeat(${N},minmax(0,1fr))">${cells}</span><span class="fc-st">${sp.length ? fr(avg(sp)) + ' km/h' : '–'}<br><b>${h != null ? h + ' %' : '–'}</b></span></button>`;
+    return `<button class="fc-row ${fracHi === s ? 'on' : ''}" data-a="fracHi" data-sid="${s}" aria-pressed="${fracHi === s}"><span class="fc-nm">${esc(sname(sm[s]))}</span><span class="fc-cells" style="grid-template-columns:repeat(${N},minmax(0,1fr))">${cells}</span><span class="fc-st">${sp.length ? fr(avg(sp)) + ' km/h' : '–'} · <b>${h != null ? h + ' %' : '–'}</b>${sp.length && BAREME[level] ? `<br><span class="fc-pn">${projTxt(projNotes(level, sm[s].sex, avg(sp)))}</span>` : ''}</span></button>`;
   }).join('');
   const avgV = speeds.length ? avg(speeds) : null;
+  const sexV = ['F', 'G'].map(sx => { const v = segs.flatMap(sg => sg.pts.filter(p => p.speed != null && sm[p.c.sid]?.sex === sx).map(p => p.speed)); return [sx, v.length ? avg(v) : null]; }).filter(([, v]) => v);
+  const notesHd = BAREME[level] ? sexV.map(([sx, v]) => `<span class="pill fc-note">${sx === 'F' ? 'Filles' : 'Garçons'} à ${fr(v)} km/h : ${projTxt(projNotes(level, sx, v))}</span>`).join('') : '';
   return `<div class="fchart">
-    <div class="row small" style="gap:6px"><b>Vitesses et ponctualité</b><span class="grow"></span>
+    <div class="row small" style="gap:6px"><span class="grow"></span>
       ${judged.length ? `<span class="pill">${Math.round(nH / judged.length * 100)} % à l'heure</span>` : ''}${avgV ? `<span class="pill">${fr(avgV)} km/h en moyenne</span>` : ''}</div>
+    ${notesHd ? `<div class="row small fc-notes" style="gap:6px;justify-content:flex-end"><span class="muted">Note si cette vitesse était tenue :</span>${notesHd}</div>` : ''}
     ${st.checks.length ? svg : `<p class="small muted">Le graphique se remplit à chaque passage pointé. Cible : ${fr(target)} km/h.</p>`}
     <div class="fc-leg small"><span><i class="fc-sw" style="background:var(--success-soft);border-color:var(--success)"></i>à l'heure (± 10 s)</span><span><i class="fc-sw" style="background:var(--info-soft);border-color:var(--info)"></i>en avance</span><span><i class="fc-sw" style="background:var(--warn-soft);border-color:var(--warn)"></i>en retard</span><span><i class="fc-ln"></i>cible</span></div>
-    ${sids.length ? `<div class="fc-strip"><div class="fc-row fc-hd" aria-hidden="true"><span class="fc-nm">Élève</span><span class="fc-cells" style="grid-template-columns:repeat(${N},minmax(0,1fr))">${Array.from({ length: N }, (_, j) => `<i>${j + 1}</i>`).join('')}</span><span class="fc-st">vitesse<br>ponctualité</span></div>${strip}</div>
-      <p class="small muted" style="margin:0">Touche un élève pour suivre sa ligne. Ponctualité : 1 point à l'heure, ½ en avance ou en retard (comme le récapitulatif). H = à l'heure, A = en avance, R = en retard, A+ / R+ = plus de 20 s. Vitesse estimée sur la portion courue depuis le passage précédent, récupération non comptée.</p>` : ''}
+    ${sids.length ? `<div class="fc-strip"><div class="fc-row fc-hd" aria-hidden="true"><span class="fc-nm">Élève</span><span class="fc-cells" style="grid-template-columns:repeat(${N},minmax(0,1fr))">${Array.from({ length: N }, (_, j) => `<i>${j + 1}</i>`).join('')}</span><span class="fc-st">vitesse · ponctualité${BAREME[level] ? '<br>note 4 / 5 tours' : ''}</span></div>${strip}</div>
+      <p class="small muted" style="margin:0">Touche un élève pour suivre sa ligne. Ponctualité : 1 point à l'heure, ½ en avance ou en retard (comme le récapitulatif). H = à l'heure, A = en avance, R = en retard, A+ / R+ = plus de 20 s. Vitesse estimée sur la portion courue depuis le passage précédent, récupération non comptée. Note 4 / 5 tours : celle que l'élève aurait s'il tenait sa vitesse moyenne sur 1600 m et 2000 m (barème ${esc(level || '')} ; au 4 tours, la note officielle s'arrête à 13${level === '6e' ? ', la projection est entre parenthèses' : ''} ; dès ${SWITCH5_NOTE}/20 au 4 tours, on passe au 5 tours).</p>` : ''}
   </div>`;
 }
 
@@ -3830,7 +3855,7 @@ function progEditor(init, title, okLabel, onOk) {
       ${g.restType === 'active' ? `<label class="f"><span>Distance de la récup active (m)</span><input data-p="jog" type="number" min="0" max="800" step="10" value="${+g.jog || 0}"></label>` : ''}
       <label class="f"><span>Niveau</span><select data-p="level"><option value="">Tous niveaux</option>${['6e', '5e', '4e', '3e'].map(l => `<option ${g.level === l ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     </div>
-    <p class="small"><b>${planLine(g)}</b><br>Durée totale <b>${fmtT(groupDuration(g))}</b> · ${g.reps * g.dist} m · passages devant la tablette à ${sched.map(schedT).join(', ')}</p>
+    <p class="small"><b>${planLine(g)}</b><br>Durée totale <b>${fmtT(groupDuration(g))}</b> · ${g.reps * g.dist} m · passages devant la tablette à ${sched.map(schedT).join(', ')}${g.level ? '<br>' + projLine(g.level, repSpeed(g)) : ''}</p>
     <div class="row end"><button class="btn" data-close>Annuler</button><button class="btn pri" id="pg-ok">${okLabel}</button></div>`;
   };
   modal(body(), (box, close) => {
