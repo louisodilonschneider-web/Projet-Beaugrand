@@ -666,6 +666,12 @@ label.est-cb > input{margin-top:3px;flex:none}
 .dip .dsteps li{break-inside:avoid;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dip .dsteps .km{display:inline-block;min-width:11mm;text-align:right;margin-right:1.5mm;color:#3d382f}
 .dip .dsteps .same{color:#8A8478}
+/* V48 : 3e, bandeau record compact pour laisser la place aux villes leçon après leçon */
+.dip .rec-compact .rec{font-size:8.3pt}
+.dip .rec-compact .rec-tag{writing-mode:horizontal-tb;transform:none;display:flex;align-items:center;padding:0 3mm;font-size:7.5pt}
+.dip .rec-compact .rec-body{padding:1.5mm 3mm}
+.dip .rec-compact .rec-body p{margin:0}
+.dip .rec-compact .rec-t{font-size:10pt}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -4645,10 +4651,10 @@ function diploma(cid, s, ends, classMarks) {
     <p style="text-align:center">${esc(CL(cid).info.name)} · séquence de demi-fond${CL(cid).info.level === '3e' ? ' · projet Beaugrand' : ''}</p>
     <div class="big">${km(d.total)} courus</div>
     <div class="grid2">
-      <div>${routeMap({ land: [IDF], isles: [], fit: [ends], refs: [], autoRefs: true, pad: 0.02, maxH: lv3 ? 58 : lv3x ? 72 : 68 }, d.total, 'Parcours seul autour de Villemomble', { marks: myMarks, scale: true })}${routeLegend(myMarks, !lv3x)}<b>Seul${s.sex === 'F' ? 'e' : ''}</b><p>Temps de course cumulé, sans s'arrêter : <b>${fmtT(d.time)}</b>.</p><p>Parti${s.sex === 'F' ? 'e' : ''} de Villemomble, ${esc(s.first)} serait arrivé${s.sex === 'F' ? 'e' : ''} à <b>${c.reached ? esc(c.reached.n) : 'la sortie de Villemomble'}</b>${c.reached ? ` (${fr(c.reached.km, 0)} km)` : ''}.</p><p>${m.at ? `Marathon atteint à la leçon ${m.at}.` : m.need ? `Il faudrait ${m.need} leçons pour courir un marathon.` : ''}</p></div>
-      <div>${routeMap(lv3 ? { ...FRANCE_EU, maxH: 58 } : { ...FRANCE_EU, maxH: lv3x ? 72 : 68 }, classM, 'Parcours de la classe en France', { marks: classMarks, scale: true })}${routeLegend(classMarks, !lv3x)}<b>Avec la classe, en relais</b><p>${km(classM)} à ${st.length}, soit ${fr(classM / MARATHON, 1)} marathons, comme un ekiden.</p><p>Partie de Villemomble, la classe est arrivée à <b>${cc.reached ? esc(cc.reached.n) : '…'}</b>${cc.reached ? ` (${fr(cc.reached.km, 0)} km)` : ''}.</p></div>
+      <div>${routeMap({ land: [IDF], isles: [], fit: [ends], refs: [], autoRefs: true, pad: 0.02, maxH: lv3 ? 54 : 68 }, d.total, 'Parcours seul autour de Villemomble', { marks: myMarks, scale: true })}${routeLegend(myMarks, true)}<b>Seul${s.sex === 'F' ? 'e' : ''}</b><p>Temps de course cumulé, sans s'arrêter : <b>${fmtT(d.time)}</b>.</p><p>Parti${s.sex === 'F' ? 'e' : ''} de Villemomble, ${esc(s.first)} serait arrivé${s.sex === 'F' ? 'e' : ''} à <b>${c.reached ? esc(c.reached.n) : 'la sortie de Villemomble'}</b>${c.reached ? ` (${fr(c.reached.km, 0)} km)` : ''}.</p><p>${m.at ? `Marathon atteint à la leçon ${m.at}.` : m.need ? `Il faudrait ${m.need} leçons pour courir un marathon.` : ''}</p></div>
+      <div>${routeMap({ ...FRANCE_EU, maxH: lv3 ? 54 : 68 }, classM, 'Parcours de la classe en France', { marks: classMarks, scale: true })}${routeLegend(classMarks, true)}<b>Avec la classe, en relais</b><p>${km(classM)} à ${st.length}, soit ${fr(classM / MARATHON, 1)} marathons, comme un ekiden.</p><p>Partie de Villemomble, la classe est arrivée à <b>${cc.reached ? esc(cc.reached.n) : '…'}</b>${cc.reached ? ` (${fr(cc.reached.km, 0)} km)` : ''}.</p></div>
     </div>
-    ${CL(cid).info.level === '3e' ? recordBlock(cid, s) : lessonCitiesBlock(cid, s, myMarks, classMarks)}
+    ${lessonCitiesBlock(cid, s, myMarks, classMarks)}${lv3 ? `<div class="rec-compact">${recordBlock(cid, s)}</div>` : ''}
     <p style="text-align:center;margin-top:auto">Le ${new Date().toLocaleDateString('fr-FR')} · Signature de l'enseignant : ____________________</p></div></div>`;
 }
 A.printDip = (d) => { const cid = S.cid; const list = d.sid === 'all' ? studentsOf(cid) : [stuMap(cid)[d.sid]]; const ends = classRouteEnds(cid), cm = lessonCum(cid, studentsOf(cid).map(x => x.id)); printPreview(list.map(s => diploma(cid, s, ends, cm)).join(''), 'Diplômes · A4 paysage'); };
