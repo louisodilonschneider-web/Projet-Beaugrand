@@ -658,6 +658,14 @@ label.est-cb > input{margin-top:3px;flex:none}
 .dip .rleg .nw{white-space:nowrap;margin-right:1.5mm}
 .dip .rdot{display:inline-block;width:2.2mm;height:2.2mm;border-radius:50%;background:#fff;border:.3mm solid #1A1712;vertical-align:-.3mm;margin-right:.6mm}
 .dip .rdot.b{background:#1A1712}
+/* V48 : diplôme, villes atteintes leçon après leçon (6e à 4e) */
+.dip .dsteps-box{display:grid;grid-template-columns:1fr 1fr;gap:6mm;font-size:7.8pt}
+.dip .dsteps-box > div{border:1px solid #000;border-radius:3mm;padding:2mm 3mm}
+.dip .dsteps-h{display:block;font-size:8.5pt;margin-bottom:1mm}
+.dip .dsteps{margin:0;padding:0;list-style:none;columns:2;column-gap:4mm}
+.dip .dsteps li{break-inside:avoid;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dip .dsteps .km{display:inline-block;min-width:11mm;text-align:right;margin-right:1.5mm;color:#3d382f}
+.dip .dsteps .same{color:#8A8478}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -4421,7 +4429,10 @@ function printPreview(html, title, docTitle) {
   const fit = () => { const pg = ov.querySelector('.pages'); if (!pg) return; for (const sh of pg.querySelectorAll('.sheet')) { sh.style.zoom = ''; const w = sh.offsetWidth; const avail = pg.clientWidth; sh.style.zoom = w > avail ? String(avail / w) : ''; } };
   fit(); const ro = new ResizeObserver(fit); ro.observe(ov);
   ov.querySelector('#pv-close').onclick = () => { ov.remove(); $('#print').innerHTML = ''; };
-  ov.querySelector('#pv-print').onclick = () => {
+  ov.querySelector('#pv-print').onclick = async () => {
+    // V48 : attendre les tuiles du Plan IGN (au plus 8 s) avant d'ouvrir l'impression
+    const hrefs = [...new Set([...$('#print').querySelectorAll('image')].map(i => i.getAttribute('href')).filter(h => /^https?:/.test(h || '')))];
+    if (hrefs.length) { toast('Chargement des cartes…'); await Promise.race([Promise.all(hrefs.map(h => new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = h; }))), new Promise(r => setTimeout(r, 8000))]); }
     if (inFrame) { toast('Dans cet aperçu, l\'impression est bloquée. Ouvre l\'application depuis le fichier index.html pour imprimer.', { ms: 6000 }); }
     const t0 = document.title; if (docTitle) document.title = docTitle; // nom proposé pour le fichier PDF
     document.body.classList.add('printing'); window.print(); setTimeout(() => { document.body.classList.remove('printing'); document.title = t0; }, 500);
@@ -4484,7 +4495,8 @@ const EUROPE = { land: [EU_MAIN, EU_SCANDI], isles: EU_ISLES, fit: [[[36.0,-10.5
 function routeAt(meters) {
   const c = cityReached(meters); const ref = c.reached || c.next; const pos = ref && cityPos(ref.n);
   if (!pos || !ref.km) return null;
-  return (m) => { const f = m / 1000 / ref.km; return [HOME[0] + (pos[0] - HOME[0]) * f, HOME[1] + (pos[1] - HOME[1]) * f]; };
+  const fn = (m) => { const f = m / 1000 / ref.km; return [HOME[0] + (pos[0] - HOME[0]) * f, HOME[1] + (pos[1] - HOME[1]) * f]; };
+  fn.pos = pos; fn.km = ref.km; return fn;
 }
 /** Distance cumulée à la fin de chaque leçon : [{ l, m (cumul), d (distance de la leçon) }] (leçons sans distance ignorées) */
 function lessonCum(cid, sids) {
@@ -4492,9 +4504,10 @@ function lessonCum(cid, sids) {
   let m = 0; return lessonsOf(cid).filter(l => per[l.id] > 0).map(l => { m += per[l.id]; return { l, m, d: per[l.id] }; });
 }
 /** Légende des points du trajet : une puce par leçon, avec le cumul */
-function routeLegend(marks) {
+function routeLegend(marks, short) {
   if (!marks?.length) return '';
   const dot = (i) => `<span class="rdot${i % 2 ? ' b' : ''}"></span>`;
+  if (short) return '';
   return `<p class="rleg">${dot(0)}${dot(1)} Un point par leçon (distance cumulée) : ${marks.map((x, i) => `<span class="nw">${dot(i)}L${x.l.num ?? '?'} ${fr(x.m / 1000, x.m < 10000 ? 1 : 0)}</span>`).join(' ')} km</p>`;
 }
 function routeMap(map, meters, label, opt = {}) {
@@ -4503,11 +4516,17 @@ function routeMap(map, meters, label, opt = {}) {
   const at = routeAt(meters); const end = at && meters > 0 ? at(meters) : null;
   // même échelle pour toute la classe : le cadre englobe la fin du trajet de chaque élève (opt.fitPts)
   const pts = [...map.fit.flat(), HOME, ...(dest ? [dest] : []), ...(end ? [end] : []), ...(opt.fitPts || [])];
-  const k = Math.cos(48.5 * Math.PI / 180); const X = (p) => p[1] * k, Y = (p) => -p[0];
+  // V48 : fond Plan IGN (Géoplateforme) sous les repères ; projection de Mercator pour coller aux tuiles
+  const tiles = settings().mapBase !== 'vector';
+  const merc = (la) => Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)) * 180 / Math.PI;
+  const k = Math.cos(48.5 * Math.PI / 180); const X = tiles ? (p) => p[1] : (p) => p[1] * k, Y = tiles ? (p) => -merc(p[0]) : (p) => -p[0];
+  const kmU = tiles ? 1 / (111.2 * Math.cos(HOME[0] * Math.PI / 180)) : 1 / 111.2;  // unités de carte par km, autour de Villemomble
   let x0 = Math.min(...pts.map(X)), x1 = Math.max(...pts.map(X)), y0 = Math.min(...pts.map(Y)), y1 = Math.max(...pts.map(Y));
   const pad = Math.max(x1 - x0, y1 - y0) * (map.pad || 0.06); x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
   const W = 320, H = Math.round(W * (y1 - y0) / (x1 - x0)); const sc = W / (x1 - x0);
   const P2 = (p) => [((X(p) - x0) * sc).toFixed(1), ((Y(p) - y0) * sc).toFixed(1)];
+  // point du trajet à m mètres : en ligne droite sur la carte (Mercator : interpolation dans le plan de la carte)
+  const PT = (m) => { if (!tiles) return P2(at(m)); const a = P2(HOME).map(Number), b = P2(at.pos).map(Number), f = m / 1000 / at.km; return [(a[0] + (b[0] - a[0]) * f).toFixed(1), (a[1] + (b[1] - a[1]) * f).toFixed(1)]; };
   const pl = (o) => o.map(p => P2(p).join(',')).join(' ');
   const land = map.land.map(pl), isles = map.isles.map(pl), ctry = (map.country || []).map(pl);
   const BEIGE = '#F6E7B0', GREY = '#ECE9E1';
@@ -4515,11 +4534,21 @@ function routeMap(map, meters, label, opt = {}) {
   // avec un pays mis en avant (France), les voisins sont en gris et coupés par le bord de la carte
   const other = ctry.length ? GREY : BEIGE, ow = ctry.length ? 0.8 : (map.isles.length ? .8 : 1.2), oc = ctry.length ? '#9A9488' : '#1A1712';
   const [hx, hy] = P2(HOME);
-  let g = shape(land, other, oc, ow) + shape(isles, other, oc, ow) + shape(ctry, BEIGE);
+  let g = shape(land, other, oc, ow) + shape(isles, other, oc, ow) + shape(ctry, BEIGE); let tileG = '';
+  if (tiles) {
+    // tuiles du Plan IGN par-dessus le fond dessiné (qui reste visible si internet manque)
+    const z = Math.max(2, Math.min(15, Math.round(Math.log2(480 * 360 / (256 * (x1 - x0)))))); const ppd = 256 * 2 ** z / 360;
+    const t0x = Math.floor((x0 + 180) * ppd / 256), t1x = Math.floor((x1 + 180) * ppd / 256), t0y = Math.floor((180 + y0) * ppd / 256), t1y = Math.floor((180 + y1) * ppd / 256);
+    const ts = 256 / ppd * sc; let im = '';
+    for (let tx = t0x; tx <= t1x; tx++) for (let ty = Math.max(0, t0y); ty <= Math.min(2 ** z - 1, t1y); ty++)
+      im += `<image href="${ignTile(z, tx, ty)}" x="${((tx * 256 / ppd - 180 - x0) * sc).toFixed(2)}" y="${((ty * 256 / ppd - 180 - y0) * sc).toFixed(2)}" width="${(ts + .3).toFixed(2)}" height="${(ts + .3).toFixed(2)}" preserveAspectRatio="none"/>`;
+    tileG = `<g class="ign">${im}</g><rect width="${W}" height="${H}" fill="#fff" opacity=".22"/>`;
+    if (settings().mapStyle !== 'simple') tileG += `<circle cx="${hx}" cy="${hy}" r="${(meters / 1000 * kmU * sc).toFixed(1)}" fill="#E5484D" fill-opacity=".12" stroke="#E5484D" stroke-opacity=".55" stroke-width="1.2"/>`;
+  }
   // Style « zone » (par défaut) : disque rouge très clair sur la distance courue, limité au continent (îles exclues)
-  if (settings().mapStyle !== 'simple') {
+  else if (settings().mapStyle !== 'simple') {
     // pas de clipPath (identifiants dupliqués dans l'aperçu d'impression) : on recouvre en blanc tout ce qui n'est pas le continent
-    const rpx = (meters / 1000 / 111.2) * sc; const M = 4 * W;
+    const rpx = (meters / 1000 * kmU) * sc; const M = 4 * W;
     g += `<circle cx="${hx}" cy="${hy}" r="${rpx.toFixed(1)}" fill="#E5484D" fill-opacity=".08" stroke="#E5484D" stroke-opacity=".25" stroke-width="1"/>`
       + `<path d="M${-M},${-M}H${M}V${M}H${-M}Z ${land.map(p => 'M' + p.replace(/ /g, ' L') + 'Z').join(' ')}" fill="#fff" fill-rule="evenodd"/>`
       + shape(land, 'none', oc, ow) + shape(isles, other, oc, ow);
@@ -4539,18 +4568,36 @@ function routeMap(map, meters, label, opt = {}) {
     map = { ...map, refs: keep.map(k => [k.n, k.p[0], k.p[1], k.q[0] > W - 40 ? 'end' : k.q[0] < 40 ? 'start' : 'middle']) };
   }
   g += map.refs.map(([n, la, lo, an]) => { const [x, y] = P2([la, lo]); const dx = an === 'end' ? -5 : an === 'start' ? 5 : 0; const dy = an === 'middle' ? 11 : 3.5; return `<circle cx="${x}" cy="${y}" r="2.2" fill="#fff" stroke="#5C564B" stroke-width="1"/><text x="${+x + dx}" y="${+y + dy}" text-anchor="${an}" style="font-size:8.5px;fill:#5C564B">${esc(n)}</text>`; }).join('');
-  if (end) { const [x, y] = P2(end); g += `<line x1="${hx}" y1="${hy}" x2="${x}" y2="${y}" stroke="#A3261B" stroke-width="3.5" stroke-linecap="round"/>`; }
+  // les tuiles recouvrent les repères dessinés (ils restent visibles hors ligne)
+  g += tileG;
+  if (end) { const [x, y] = PT(meters); g += `<line x1="${hx}" y1="${hy}" x2="${x}" y2="${y}" stroke="#A3261B" stroke-width="3.5" stroke-linecap="round"/>`; }
   if (dest) { const [x, y] = P2(dest); g += `<circle cx="${x}" cy="${y}" r="5" fill="#A3261B" stroke="#1A1712" stroke-width="1.5"/>`;
     if (opt.marks) { const left = +x < +hx; g += `<text x="${+x + (left ? -8 : 8)}" y="${+y + 12}" text-anchor="${left ? 'end' : 'start'}" style="font-size:9px;font-weight:800;fill:#A3261B;paint-order:stroke;stroke:#fff;stroke-width:3px">${esc(c.reached.n.replace(/ \(.*\)$/, ''))}</text>`; } }
   // un point par leçon sur le trajet, alternativement blanc et noir
-  if (at && opt.marks?.length) g += opt.marks.map((x, i) => { const [px, py] = P2(at(x.m)); return `<circle cx="${px}" cy="${py}" r="2.7" fill="${i % 2 ? '#1A1712' : '#fff'}" stroke="${i % 2 ? '#fff' : '#1A1712'}" stroke-width="1"/>`; }).join('');
-  g += `<circle cx="${hx}" cy="${hy}" r="5" fill="#D9A400" stroke="#1A1712" stroke-width="1.5"/><text x="${+hx + 7}" y="${+hy - 6}" text-anchor="start" style="font-size:10.5px;font-weight:800;fill:#1A1712;paint-order:stroke;stroke:#F6E7B0;stroke-width:3px">Villemomble</text>`;
+  if (at && opt.marks?.length) g += opt.marks.map((x, i) => { const [px, py] = PT(x.m); return `<circle cx="${px}" cy="${py}" r="2.7" fill="${i % 2 ? '#1A1712' : '#fff'}" stroke="${i % 2 ? '#fff' : '#1A1712'}" stroke-width="1"/>`; }).join('');
+  // V48 : le nom de Villemomble se place du côté opposé au trajet
+  const eP = end ? PT(meters).map(Number) : null; const goR = eP ? eP[0] >= +hx : false, goU = eP ? eP[1] < +hy : true;
+  g += `<circle cx="${hx}" cy="${hy}" r="5" fill="#D9A400" stroke="#1A1712" stroke-width="1.5"/><text x="${goR ? +hx - 7 : +hx + 7}" y="${goU ? +hy + 14 : +hy - 6}" text-anchor="${goR ? 'end' : 'start'}" style="font-size:10.5px;font-weight:800;fill:#1A1712;paint-order:stroke;stroke:#F6E7B0;stroke-width:3px">Villemomble</text>`;
   // échelle (V47) : la même sur tous les diplômes de la classe
   if (opt.scale) {
-    const kmPx = sc / 111.2; const L = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].reverse().find(v => v * kmPx <= W * 0.28) || 0.5; const lp = L * kmPx;
+    const kmPx = sc * kmU; const L = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].reverse().find(v => v * kmPx <= W * 0.28) || 0.5; const lp = L * kmPx;
     g += `<g transform="translate(8 ${H - 9})"><rect x="-3" y="-12" width="${(lp + 6).toFixed(1)}" height="17" fill="#fff" fill-opacity=".8"/><path d="M0,-3V0H${lp.toFixed(1)}V-3" fill="none" stroke="#1A1712" stroke-width="1.3"/><text x="${(lp / 2).toFixed(1)}" y="-4" text-anchor="middle" style="font-size:7.5px;fill:#1A1712">${fr(L, L < 1 ? 1 : 0)} km</text></g>`;
   }
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-height:${map.maxH || 78}mm;overflow:hidden" role="img" aria-label="${esc(label)}">${g}</svg>`;
+  if (tiles) g += `<text x="${W - 3}" y="${H - 3}" text-anchor="end" style="font-size:5.5px;fill:#1A1712;paint-order:stroke;stroke:#fff;stroke-width:2px">Fond : Plan IGN</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-height:${map.maxH || 78}mm;overflow:hidden" role="img" aria-label="${esc(label)}"><svg width="${W}" height="${H}" overflow="hidden">${g}</svg></svg>`;
+}
+/** Tuile du Plan IGN v2 (Géoplateforme IGN, Licence Ouverte Etalab 2.0, sans clé) */
+const ignTile = (z, x, y) => `https://data.geopf.fr/wmts?SERVICE=WMTS&amp;REQUEST=GetTile&amp;VERSION=1.0.0&amp;LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&amp;STYLE=normal&amp;TILEMATRIXSET=PM&amp;TILEMATRIX=${z}&amp;TILEROW=${y}&amp;TILECOL=${((x % 2 ** z) + 2 ** z) % 2 ** z}&amp;FORMAT=image/png`;
+/** V48 : villes atteintes à la fin de chaque leçon (seul ou classe) */
+function lessonCitiesList(marks) {
+  let prev = null;
+  return `<ol class="dsteps">${marks.map(x => { const c = cityReached(x.m).reached; const n = c ? c.n.replace(/ \(.*\)$/, '') : 'Villemomble'; const same = n === prev; prev = n;
+    return `<li><b>L${x.l.num ?? '?'}</b> <span class="km">${fr(x.m / 1000, x.m < 10000 ? 1 : 0)} km</span> ${same ? `<span class="same">${esc(n)}</span>` : `<b>${esc(n)}</b>`}</li>`; }).join('')}</ol>`;
+}
+function lessonCitiesBlock(cid, s, myMarks, classMarks) {
+  if (!myMarks.length && !classMarks.length) return '';
+  const e = s.sex === 'F' ? 'e' : '';
+  return `<div class="dsteps-box"><div><b class="dsteps-h">Seul${e}, leçon après leçon <span class="rleg">(${'<span class="rdot"></span><span class="rdot b"></span>'} un point par leçon sur la carte)</span></b>${myMarks.length ? lessonCitiesList(myMarks) : '<p>–</p>'}</div><div><b class="dsteps-h">La classe, leçon après leçon <span class="rleg">(${'<span class="rdot"></span><span class="rdot b"></span>'} un point par leçon sur la carte)</span></b>${classMarks.length ? lessonCitiesList(classMarks) : '<p>–</p>'}</div></div>`;
 }
 /* Records de France du 3000 m (femmes) pris comme repères pour le 3000 m collectif des 3e.
    Seuls les deux derniers sont vérifiés ; compléter avec la chronologie athle.fr. */
@@ -4591,17 +4638,17 @@ function diploma(cid, s, ends, classMarks) {
   const d = distancesOf(cid, s.id); const c = cityReached(d.total); const m = marathonInfo(cid, s.id);
   const st = studentsOf(cid); const classM = sum(st.map(x => distancesOf(cid, x.id).total)); const cc = cityReached(classM);
   const lv3 = CL(cid).info.level === '3e' && !!recordOf(cid, s.id);
-  const myMarks = lessonCum(cid, [s.id]); classMarks = classMarks || lessonCum(cid, st.map(x => x.id)); ends = ends || classRouteEnds(cid);
+  const lv3x = CL(cid).info.level === '3e'; const myMarks = lessonCum(cid, [s.id]); classMarks = classMarks || lessonCum(cid, st.map(x => x.id)); ends = ends || classRouteEnds(cid);
   return `<div class="sheet land"><div class="dip">
     <p style="text-align:center;letter-spacing:.2em;font-weight:700">DIPLÔME DU COUREUR DE DEMI-FOND</p>
     <h1>${esc(sfull(s))}</h1>
     <p style="text-align:center">${esc(CL(cid).info.name)} · séquence de demi-fond${CL(cid).info.level === '3e' ? ' · projet Beaugrand' : ''}</p>
     <div class="big">${km(d.total)} courus</div>
     <div class="grid2">
-      <div>${routeMap({ land: [IDF], isles: [], fit: [ends], refs: [], autoRefs: true, pad: 0.02, maxH: lv3 ? 58 : 72 }, d.total, 'Parcours seul autour de Villemomble', { marks: myMarks, scale: true })}${routeLegend(myMarks)}<b>Seul${s.sex === 'F' ? 'e' : ''}</b><p>Temps de course cumulé, sans s'arrêter : <b>${fmtT(d.time)}</b>.</p><p>Parti${s.sex === 'F' ? 'e' : ''} de Villemomble, ${esc(s.first)} serait arrivé${s.sex === 'F' ? 'e' : ''} à <b>${c.reached ? esc(c.reached.n) : 'la sortie de Villemomble'}</b>${c.reached ? ` (${fr(c.reached.km, 0)} km)` : ''}.</p><p>${m.at ? `Marathon atteint à la leçon ${m.at}.` : m.need ? `Il faudrait ${m.need} leçons pour courir un marathon.` : ''}</p></div>
-      <div>${routeMap(lv3 ? { ...FRANCE_EU, maxH: 58 } : { ...FRANCE_EU, maxH: 72 }, classM, 'Parcours de la classe en France', { marks: classMarks, scale: true })}${routeLegend(classMarks)}<b>Avec la classe, en relais</b><p>${km(classM)} à ${st.length}, soit ${fr(classM / MARATHON, 1)} marathons, comme un ekiden.</p><p>Partie de Villemomble, la classe est arrivée à <b>${cc.reached ? esc(cc.reached.n) : '…'}</b>${cc.reached ? ` (${fr(cc.reached.km, 0)} km)` : ''}.</p></div>
+      <div>${routeMap({ land: [IDF], isles: [], fit: [ends], refs: [], autoRefs: true, pad: 0.02, maxH: lv3 ? 58 : lv3x ? 72 : 68 }, d.total, 'Parcours seul autour de Villemomble', { marks: myMarks, scale: true })}${routeLegend(myMarks, !lv3x)}<b>Seul${s.sex === 'F' ? 'e' : ''}</b><p>Temps de course cumulé, sans s'arrêter : <b>${fmtT(d.time)}</b>.</p><p>Parti${s.sex === 'F' ? 'e' : ''} de Villemomble, ${esc(s.first)} serait arrivé${s.sex === 'F' ? 'e' : ''} à <b>${c.reached ? esc(c.reached.n) : 'la sortie de Villemomble'}</b>${c.reached ? ` (${fr(c.reached.km, 0)} km)` : ''}.</p><p>${m.at ? `Marathon atteint à la leçon ${m.at}.` : m.need ? `Il faudrait ${m.need} leçons pour courir un marathon.` : ''}</p></div>
+      <div>${routeMap(lv3 ? { ...FRANCE_EU, maxH: 58 } : { ...FRANCE_EU, maxH: lv3x ? 72 : 68 }, classM, 'Parcours de la classe en France', { marks: classMarks, scale: true })}${routeLegend(classMarks, !lv3x)}<b>Avec la classe, en relais</b><p>${km(classM)} à ${st.length}, soit ${fr(classM / MARATHON, 1)} marathons, comme un ekiden.</p><p>Partie de Villemomble, la classe est arrivée à <b>${cc.reached ? esc(cc.reached.n) : '…'}</b>${cc.reached ? ` (${fr(cc.reached.km, 0)} km)` : ''}.</p></div>
     </div>
-    ${CL(cid).info.level === '3e' ? recordBlock(cid, s) : ''}
+    ${CL(cid).info.level === '3e' ? recordBlock(cid, s) : lessonCitiesBlock(cid, s, myMarks, classMarks)}
     <p style="text-align:center;margin-top:auto">Le ${new Date().toLocaleDateString('fr-FR')} · Signature de l'enseignant : ____________________</p></div></div>`;
 }
 A.printDip = (d) => { const cid = S.cid; const list = d.sid === 'all' ? studentsOf(cid) : [stuMap(cid)[d.sid]]; const ends = classRouteEnds(cid), cm = lessonCum(cid, studentsOf(cid).map(x => x.id)); printPreview(list.map(s => diploma(cid, s, ends, cm)).join(''), 'Diplômes · A4 paysage'); };
@@ -4610,6 +4657,7 @@ A.printDip = (d) => { const cid = S.cid; const list = d.sid === 'all' ? students
    RÉGLAGES & SAUVEGARDE
    ===================================================================== */
 CH.setMap = (el) => DB.set('settings/mapStyle', el.value);
+CH.setMapBase = (el) => DB.set('settings/mapBase', el.checked ? null : 'vector');
 VIEWS.settings = () => {
   const st = settings(); const cs = collSteps();
   return {
@@ -4617,7 +4665,8 @@ VIEWS.settings = () => {
     body: `${typeof syncPanel === 'function' ? syncPanel() : ''}
     <section class="card"><h2>Cartes du diplôme</h2><div class="row">
       <label class="chk"><input type="radio" name="mapst" ${st.mapStyle === 'simple' ? 'checked' : ''} data-c="setMap" value="simple">Simple : Villemomble et ville atteinte</label>
-      <label class="chk"><input type="radio" name="mapst" ${st.mapStyle !== 'simple' ? 'checked' : ''} data-c="setMap" value="zone">Avec zone parcourue (fond rouge très clair)</label></div></section>
+      <label class="chk"><input type="radio" name="mapst" ${st.mapStyle !== 'simple' ? 'checked' : ''} data-c="setMap" value="zone">Avec zone parcourue (fond rouge très clair)</label></div>
+      <div class="row"><label class="chk"><input type="checkbox" ${st.mapBase !== 'vector' ? 'checked' : ''} data-c="setMapBase">Fond détaillé Plan IGN (villes, routes ; internet nécessaire au moment d'imprimer)</label></div></section>
     <section class="card"><h2>Échauffement</h2><div class="fgrid">
       <label class="f"><span>Points rendus, 1 seul arrêt (%)</span><input id="st-adj" type="number" min="0" max="100" value="${st.adjPct}" data-c="setNum" data-k="adjPct"></label>
       <label class="f"><span>Vitesse par défaut sans tours comptés (km/h)</span><input id="st-wk" type="number" step="0.5" value="${st.warmKmh}" data-c="setNum" data-k="warmKmh"></label>
