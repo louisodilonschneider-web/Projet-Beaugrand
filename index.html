@@ -213,9 +213,18 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 
 /* ---------- Impression ---------- */
 #print{display:none}
-.pv{position:fixed;inset:0;z-index:55;background:#3a352d;overflow:auto;padding:16px}
-.pv .bar{position:sticky;top:0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--ink);color:#fff;padding:10px 14px;border-radius:var(--r-md);margin:0 auto 16px;max-width:820px}
-.pv .pages{display:flex;flex-direction:column;gap:16px;align-items:center}
+.pv{position:fixed;inset:0;z-index:55;background:#3a352d;display:flex;flex-direction:column;overflow:hidden}
+/* V50 : la barre est hors de la zone qui défile, elle ne recouvre plus le haut des feuilles */
+.pv .bar{flex:none;display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--ink);color:#fff;padding:10px 14px;padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));padding-top:max(10px,env(safe-area-inset-top))}
+.pv .pages{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:16px;align-items:center;padding:16px;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.pv .pvw{flex:none;overflow:hidden;box-shadow:0 4px 16px #0005}
+.pv .pvw > .sheet{transform-origin:0 0;box-shadow:none}
+@media (max-width:640px),(max-height:500px){
+  .pv .bar{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:6px;gap:6px}
+  .pv .bar b.grow{font-size:14px}
+  .pv .bar .btn{min-height:36px;padding:6px 12px;font-size:14px}
+  .pv .pages{padding:10px;gap:10px}
+}
 .sheet{background:#fff;color:#000;width:210mm;flex:none;box-shadow:0 4px 16px #0005;font-size:11pt;line-height:1.35}
 .sheet.land{width:297mm}
 .half{height:148mm;padding:8mm 10mm;border-bottom:1px dashed #999;display:flex;flex-direction:column;gap:3mm;overflow:hidden}
@@ -4431,14 +4440,26 @@ function printPreview(html, title, docTitle) {
   const ov = document.createElement('div'); ov.className = 'pv';
   ov.innerHTML = `<div class="bar"><b class="grow">${esc(title)}</b>${inFrame ? '<span class="small" style="color:#e3ddd0">L\'impression fonctionne depuis l\'application installée (fichier index.html). Ici, c\'est un aperçu.</span>' : ''}<button class="btn pri" id="pv-print">Imprimer</button><button class="btn" id="pv-close">Fermer</button></div><div class="pages">${html}</div>`;
   document.body.appendChild(ov);
-  // Les feuilles gardent leur taille réelle (mm) ; on les réduit à l'écran pour qu'elles tiennent en largeur
-  const fit = () => { const pg = ov.querySelector('.pages'); if (!pg) return; for (const sh of pg.querySelectorAll('.sheet')) { sh.style.zoom = ''; const w = sh.offsetWidth; const avail = pg.clientWidth; sh.style.zoom = w > avail ? String(avail / w) : ''; } };
-  fit(); const ro = new ResizeObserver(fit); ro.observe(ov);
-  ov.querySelector('#pv-close').onclick = () => { ov.remove(); $('#print').innerHTML = ''; };
+  // Les feuilles gardent leur taille réelle (mm) ; à l'écran on les réduit (V50 : transform, plus fiable que zoom sur iPhone)
+  // pour qu'elles tiennent en largeur ; sur téléphone, une feuille paysage (diplôme) tient en entier dans l'écran
+  const pg = ov.querySelector('.pages');
+  for (const sh of [...pg.children].filter(x => x.classList.contains('sheet'))) { const w = document.createElement('div'); w.className = 'pvw'; sh.before(w); w.appendChild(sh); }
+  const fit = () => {
+    const cs = getComputedStyle(pg); const aw = pg.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = pg.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const phone = Math.min(innerWidth, innerHeight) < 600;
+    for (const w of pg.querySelectorAll(':scope > .pvw')) {
+      const sh = w.firstElementChild; const sw = sh.offsetWidth, shh = sh.offsetHeight; if (!sw) continue;
+      let k = Math.min(1, aw / sw); if (phone && sh.classList.contains('land')) k = Math.min(k, ah / shh);
+      sh.style.transform = k < 1 ? `scale(${k})` : ''; w.style.width = sw * k + 'px'; w.style.height = shh * k + 'px';
+    }
+  };
+  fit(); const ro = new ResizeObserver(fit); ro.observe(pg); [...pg.querySelectorAll('.sheet')].forEach(x => ro.observe(x));
+  // V50 : tuiles du Plan IGN assemblées en une seule image par carte (évite les tuiles mal placées sur iPhone)
+  const baked = Promise.all([bakeTiles(pg), bakeTiles($('#print'))]);
+  ov.querySelector('#pv-close').onclick = () => { ro.disconnect(); ov.remove(); $('#print').innerHTML = ''; };
   ov.querySelector('#pv-print').onclick = async () => {
     // V48 : attendre les tuiles du Plan IGN (au plus 8 s) avant d'ouvrir l'impression
-    const hrefs = [...new Set([...$('#print').querySelectorAll('image')].map(i => i.getAttribute('href')).filter(h => /^https?:/.test(h || '')))];
-    if (hrefs.length) { toast('Chargement des cartes…'); await Promise.race([Promise.all(hrefs.map(h => new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = h; }))), new Promise(r => setTimeout(r, 8000))]); }
+    if ($('#print').querySelector('g.ign image[href^="http"]')) { toast('Chargement des cartes…'); await Promise.race([baked, new Promise(r => setTimeout(r, 8000))]); }
     if (inFrame) { toast('Dans cet aperçu, l\'impression est bloquée. Ouvre l\'application depuis le fichier index.html pour imprimer.', { ms: 6000 }); }
     const t0 = document.title; if (docTitle) document.title = docTitle; // nom proposé pour le fichier PDF
     document.body.classList.add('printing'); window.print(); setTimeout(() => { document.body.classList.remove('printing'); document.title = t0; }, 500);
@@ -4591,6 +4612,27 @@ function routeMap(map, meters, label, opt = {}) {
   }
   if (tiles) g += `<text x="${W - 3}" y="${H - 3}" text-anchor="end" style="font-size:5.5px;fill:#1A1712;paint-order:stroke;stroke:#fff;stroke-width:2px">Fond : Plan IGN</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-height:${map.maxH || 78}mm;overflow:hidden" role="img" aria-label="${esc(label)}"><svg width="${W}" height="${H}" overflow="hidden">${g}</svg></svg>`;
+}
+/** V50 : une tuile est gardée seulement si elle est bien une image 256 × 256 (sinon le fond dessiné reste visible) */
+const tileCache = new Map(), bakeCache = new Map();
+const loadTile = (u) => { if (!tileCache.has(u)) tileCache.set(u, new Promise(r => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => r(im.naturalWidth === 256 && im.naturalHeight === 256 ? im : null); im.onerror = () => r(null); im.src = u; })); return tileCache.get(u); };
+/** V50 : assemble les tuiles de chaque carte dans un canevas, puis remplace les tuiles par cette seule image */
+function bakeTiles(root) {
+  if (!root) return Promise.resolve();
+  return Promise.all([...root.querySelectorAll('g.ign')].map(async (g) => {
+    const ims = [...g.querySelectorAll('image')].map(i => ({ u: i.getAttribute('href'), x: +i.getAttribute('x'), y: +i.getAttribute('y'), w: +i.getAttribute('width'), h: +i.getAttribute('height') })).filter(t => /^https?:/.test(t.u || ''));
+    const svg = g.closest('svg'); const W = +svg.getAttribute('width'), H = +svg.getAttribute('height'); if (!ims.length || !W || !H) return;
+    const key = W + 'x' + H + '|' + ims.map(t => t.u + '@' + t.x + ',' + t.y).join('|');
+    if (!bakeCache.has(key)) bakeCache.set(key, (async () => {
+      const got = await Promise.all(ims.map(t => loadTile(t.u))); if (!got.some(Boolean)) { bakeCache.delete(key); return null; }
+      const K = 3, cv = document.createElement('canvas'); cv.width = Math.round(W * K); cv.height = Math.round(H * K); const cx = cv.getContext('2d');
+      const all = got.every(Boolean); if (all) { cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); }
+      ims.forEach((t, i) => { if (got[i]) cx.drawImage(got[i], t.x * K, t.y * K, t.w * K, t.h * K); });
+      try { return all ? cv.toDataURL('image/jpeg', 0.9) : cv.toDataURL('image/png'); } catch (e) { return null; }
+    })());
+    const url = await bakeCache.get(key); if (!url || !g.isConnected) return;
+    g.innerHTML = `<image href="${url}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none"/>`;
+  }));
 }
 /** Tuile du Plan IGN v2 (Géoplateforme IGN, Licence Ouverte Etalab 2.0, sans clé) */
 const ignTile = (z, x, y) => `https://data.geopf.fr/wmts?SERVICE=WMTS&amp;REQUEST=GetTile&amp;VERSION=1.0.0&amp;LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&amp;STYLE=normal&amp;TILEMATRIXSET=PM&amp;TILEMATRIX=${z}&amp;TILEROW=${y}&amp;TILECOL=${((x % 2 ** z) + 2 ** z) % 2 ** z}&amp;FORMAT=image/png`;
