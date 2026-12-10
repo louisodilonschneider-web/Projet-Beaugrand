@@ -2145,7 +2145,7 @@ document.addEventListener('pointerdown', (e) => {
   const c = e.target.closest('[data-drag]'); if (!c || (e.pointerType === 'mouse' && e.button !== 0)) return;
   const st = { c, x: e.clientX, y: e.clientY, on: false };
   st.timer = setTimeout(() => {
-    st.on = true; c.classList.add('lift');
+    st.on = true; st.sc = dndScroller(c); c.classList.add('lift');
     const g = c.cloneNode(true); g.classList.add('ghost'); g.classList.remove('lift'); document.body.appendChild(g); st.g = g;
     g.style.left = (st.x - 40) + 'px'; g.style.top = (st.y - 24) + 'px';
     try { navigator.vibrate && navigator.vibrate(25); } catch (er) { }
@@ -2155,12 +2155,46 @@ document.addEventListener('pointerdown', (e) => {
 document.addEventListener('pointermove', (e) => {
   if (!DND) return;
   if (!DND.on) { if (Math.hypot(e.clientX - DND.x, e.clientY - DND.y) > 10) { clearTimeout(DND.timer); DND = null; } return; }
-  e.preventDefault(); DND.g.style.left = (e.clientX - 40) + 'px'; DND.g.style.top = (e.clientY - 24) + 'px';
-  dndClear(); const el = document.elementFromPoint(e.clientX, e.clientY);
-  el?.closest('[data-drop]')?.classList.add('drop-on'); const b = el?.closest('[data-drag]'); if (b && b !== DND.c) b.classList.add('before');
+  e.preventDefault(); DND.px = e.clientX; DND.py = e.clientY; DND.g.style.left = (e.clientX - 40) + 'px'; DND.g.style.top = (e.clientY - 24) + 'px';
+  dndHover(e.clientX, e.clientY); dndAutoScroll();
 }, { passive: false });
+function dndHover(x, y) {
+  dndClear(); const el = document.elementFromPoint(x, y);
+  el?.closest('[data-drop]')?.classList.add('drop-on'); const b = el?.closest('[data-drag]'); if (b && b !== DND.c) b.classList.add('before');
+}
+/* V51 : défilement automatique pendant le glisser. Quand le doigt (ou la souris) approche du haut
+   ou du bas de la zone visible, la page (ou la fenêtre modale) défile, d'autant plus vite qu'on est près du bord.
+   Le défilement continue tant que l'élève est maintenu près du bord, même sans bouger. */
+function dndScroller(el) {
+  for (let n = el?.parentElement; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+    const oy = getComputedStyle(n).overflowY;
+    if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight + 2) return n;
+  }
+  return null;
+}
+function dndAutoScroll() {
+  const st = DND; if (!st?.on || st.raf) return;
+  const step = () => {
+    st.raf = 0; if (DND !== st || !st.on || st.px == null) return;
+    const box = st.sc ? st.sc.getBoundingClientRect() : null;
+    const vh = window.visualViewport?.height || window.innerHeight;
+    let top = box ? Math.max(0, box.top) : 0, bot = box ? Math.min(vh, box.bottom) : vh;
+    if (!box) { const hd = $('.top'); if (hd) top = Math.max(top, hd.getBoundingClientRect().bottom); }
+    const edge = Math.max(48, Math.min(110, (bot - top) * 0.18));
+    let v = 0;
+    if (st.py < top + edge) v = -((top + edge - st.py) / edge);
+    else if (st.py > bot - edge) v = (st.py - (bot - edge)) / edge;
+    if (!v) return;
+    v = Math.sign(v) * Math.min(1, Math.abs(v)); const dy = Math.round(v * Math.abs(v) * 12 + Math.sign(v) * 2);
+    const sc = st.sc || document.scrollingElement || document.documentElement; const before = sc.scrollTop;
+    if (st.sc) st.sc.scrollTop += dy; else window.scrollBy(0, dy);
+    if (sc.scrollTop === before) return; // bout de la page atteint
+    dndHover(st.px, st.py); st.raf = requestAnimationFrame(step);
+  };
+  st.raf = requestAnimationFrame(step);
+}
 function dndEnd(e, cancel) {
-  if (!DND) return; clearTimeout(DND.timer); const st = DND; DND = null; if (!st.on) return;
+  if (!DND) return; clearTimeout(DND.timer); const st = DND; DND = null; if (st.raf) cancelAnimationFrame(st.raf); if (!st.on) return;
   st.g.remove(); st.c.classList.remove('lift'); dndClear(); if (cancel) return;
   const el = document.elementFromPoint(e.clientX, e.clientY); const zone = el?.closest('[data-drop]'); if (!zone) return;
   const b = el.closest('[data-drag]');

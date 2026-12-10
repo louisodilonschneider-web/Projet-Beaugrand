@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 50 · 10/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 51 · 10/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -187,6 +187,7 @@ Dans l'onglet **Équipes**, quatre boutons composent les équipes :
 
 On les ajuste ensuite à la main :
 - **Déplacer un élève** : appui long sur son prénom, puis glisser vers une autre équipe ou un autre poste.
+- **V51 : la page défile pendant le glisser.** En gardant le doigt (ou la souris) près du haut ou du bas de l'écran, la page défile, d'autant plus vite qu'on est près du bord, jusqu'à faire apparaître le groupe ou l'équipe voulu ; il suffit de s'éloigner du bord pour arrêter. Valable pour tous les glisser-déposer de l'application : équipes, groupes de fractionné, relais, ainsi que dans une fenêtre qui défile.
 - **Changer la couleur** : cliquer sur le rond de couleur. Le nom de l'équipe reste modifiable.
 - **Équipe vide** : elle disparaît. Le bouton « Créer une équipe vide » permet d'en ajouter une.
 
