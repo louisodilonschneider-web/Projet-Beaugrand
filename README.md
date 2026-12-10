@@ -187,7 +187,7 @@ Dans l'onglet **Équipes**, quatre boutons composent les équipes :
 
 On les ajuste ensuite à la main :
 - **Déplacer un élève** : appui long sur son prénom, puis glisser vers une autre équipe ou un autre poste.
-- **V51 : la page défile pendant le glisser.** En gardant le doigt (ou la souris) près du haut ou du bas de l'écran, la page défile, d'autant plus vite qu'on est près du bord, jusqu'à faire apparaître le groupe ou l'équipe voulu ; il suffit de s'éloigner du bord pour arrêter. Valable pour tous les glisser-déposer de l'application : équipes, groupes de fractionné, relais, ainsi que dans une fenêtre qui défile.
+- **V51 : la page défile pendant le glisser.** En gardant le doigt (ou la souris) près du haut ou du bas de l'écran, la page défile, d'autant plus vite qu'on est près du bord, jusqu'à faire apparaître le groupe ou l'équipe voulu ; il suffit de s'éloigner du bord pour arrêter. Valable pour tous les glisser-déposer de l'application : équipes (onglet Équipes, 3000 m, leçon 1) et groupes de fractionné.
 - **Changer la couleur** : cliquer sur le rond de couleur. Le nom de l'équipe reste modifiable.
 - **Équipe vide** : elle disparaît. Le bouton « Créer une équipe vide » permet d'en ajouter une.
 
