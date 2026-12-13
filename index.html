@@ -696,6 +696,13 @@ label.est-cb > input{margin-top:3px;flex:none}
 .rep-ctl{gap:8px;align-items:flex-end;flex-wrap:wrap;margin:6px 0}
 .rep-ctl .f{min-width:220px;flex:1}
 .rep-seek{width:100%;max-width:560px;display:block;margin:6px auto;accent-color:var(--brand)}
+
+/* V53 : tri des résultats du 4/5 tours */
+.sortbar{margin:4px 0 10px}.sortbar .seg{flex-wrap:wrap}.sortbar p{margin:4px 0 0}
+th.sortc,td.sortc{background:#FFF7DB;min-width:150px}
+.rgp{display:inline-block;padding:1px 7px;border-radius:4px;font-weight:700;font-size:12px;color:#fff;white-space:nowrap}
+.rgp.rg1{background:var(--success)}.rgp.rg2{background:#5E9C3A}.rgp.rg3{background:var(--warn)}.rgp.rg4{background:var(--alert)}
+@media (max-width:640px){.sortbar .seg{display:grid;grid-template-columns:1fr 1fr;gap:1.5px;background:var(--ink);width:100%}.sortbar .seg button+button{border-left:0}}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -2831,7 +2838,10 @@ function unitSheet(r, u) {
 function raceResults(cid, r) {
   const sm = stuMap(cid); const nums = raceNums(cid, r); const lvl = CL(cid).info.level;
   const ids = Object.keys(r.units);
-  const rows = ids.map(u => ({ u, un: r.units[u], x: unitRes(cid, r, u) })).sort((a, b) => (b.x.finished ? b.x.total : 0) - (a.x.finished ? a.x.total : 0) || (a.x.time ?? 1e9) - (b.x.time ?? 1e9) || b.x.n - a.x.n);
+  let rows = ids.map(u => ({ u, un: r.units[u], x: unitRes(cid, r, u) })).sort((a, b) => (b.x.finished ? b.x.total : 0) - (a.x.finished ? a.x.total : 0) || (a.x.time ?? 1e9) - (b.x.time ?? 1e9) || b.x.n - a.x.n);
+  // V53 : 4/5 tours, tri au choix (alphabétique, vitesse, régularité, progression)
+  const so = r.type === 'tours' ? raceSortOf() : null; let rankOf = null;
+  if (so) ({ rows, rankOf } = sortTourRows(cid, r, rows, so));
   const maxSegs = Math.max(0, ...rows.map(o => o.x.segs.length));
   const lapsLbl = (segs) => { let c = 0; return segs.map(s => { c += s; return c >= 1000 ? fr(c / 1000, c % 1000 ? 1 : 0) + ' km' : c + ' m'; }); };
   let tbl = '';
@@ -2841,11 +2851,13 @@ function raceResults(cid, r) {
     tbl = `<div class="tw"><table><thead><tr><th>Équipe</th><th class="n">Temps</th><th class="n">km/h</th><th class="n">Points /4</th><th class="n">Écart au record</th><th>Coureurs</th></tr></thead><tbody>
       ${rows.map(({ u, un, x }) => `<tr><td>${colorDot(un.color)} <b>${esc(un.label)}</b> ${recBadges(cid, r.id, u)}</td><td class="n">${tCell(u, x, `<b>${x.finished ? fmtT(x.time, true) : `${x.n}/8 passages`}</b>`)}</td><td class="n">${fr(x.speed)}</td><td class="n">${x.finished ? frN(gradeCollectif(x.time)) : '–'}</td><td class="n">${x.finished ? (x.time - RECORD > 0 ? '+' : '') + fmtT(x.time - RECORD) : '–'}</td><td class="small">${unitMembers(un).map(s => esc(sname(sm[s]))).join(', ')}</td></tr>`).join('')}</tbody></table></div>`;
   } else {
-    tbl = `<div class="tw"><table><thead><tr><th class="n">Rang</th><th class="n">N°</th><th>${r.type === 'l1' && L1_STEPS[r.step].mode !== 'solo' ? 'Équipe' : 'Élève'}</th><th class="n gB">Tours</th><th class="n gB">Temps</th><th class="n gB">km/h</th>${r.type === 'tours' ? '<th class="n gC">Note</th><th class="n gA">Estimation</th><th class="n gA">Objectif</th>' : ''}${r.type === 'l1' ? '<th>Médaille</th>' : ''}</tr></thead><tbody>
-      ${rows.map(({ u, un, x }, i) => {
+    tbl = `<div class="tw"><table><thead><tr><th class="n">Rang</th><th class="n">N°</th><th>${r.type === 'l1' && L1_STEPS[r.step].mode !== 'solo' ? 'Équipe' : 'Élève'}</th>${so === 'reg' ? '<th class="sortc">Régularité</th>' : so === 'prog' ? '<th class="sortc">Progression</th>' : ''}<th class="n gB">Tours</th><th class="n gB">Temps</th><th class="n gB">km/h</th>${r.type === 'tours' ? '<th class="n gC">Note</th><th class="n gA">Estimation</th><th class="n gA">Objectif</th>' : ''}${r.type === 'l1' ? '<th>Médaille</th>' : ''}</tr></thead><tbody>
+      ${rows.map(({ u, un, x, m }, i) => {
         const s = sm[unitMembers(un)[0]]; const g = r.type === 'tours' ? tourGrade(lvl, s, x, un) : null;
+        const rk = rankOf ? rankOf[u] : x.finished ? i + 1 : '';
         const nm = un.kind === 'solo' ? `<a href="#" data-a="go" data-v="student" data-sid="${s?.id}" data-from="race">${esc(sfull(s))}</a>${hx(cid, s?.id)}` : `${colorDot(un.color)} ${esc(un.label)} <span class="muted small">${unitMembers(un).map(m => esc(sname(sm[m]))).join(', ')}</span>`;
-        return `<tr class="click" data-a="selUnit" data-u="${u}"><td class="n">${x.finished ? i + 1 : ''}</td><td class="n">${nums[u] ?? ''}</td><td>${nm} ${recBadges(cid, r.id, u)}${x.abandon ? ` <span class="pill bad">${reason(x.abandon.reason)[1]} ${reason(x.abandon.reason)[2]}</span>` : ''} <button class="btn sm ghost" data-a="fixUnit" data-u="${u}" title="Corriger les passages">Corriger</button></td>
+        return `<tr class="click" data-a="selUnit" data-u="${u}"><td class="n">${rk ?? ''}</td><td class="n">${nums[u] ?? ''}</td><td>${nm} ${recBadges(cid, r.id, u)}${x.abandon ? ` <span class="pill bad">${reason(x.abandon.reason)[1]} ${reason(x.abandon.reason)[2]}</span>` : ''} <button class="btn sm ghost" data-a="fixUnit" data-u="${u}" title="Corriger les passages">Corriger</button></td>
+          ${so === 'reg' || so === 'prog' ? `<td class="sortc">${m ? m.html : '<span class="small muted">' + (so === 'reg' ? 'moins de 2 tours' : x.finished ? 'première course' : 'non arrivé') + '</span>'}</td>` : ''}
           <td class="n gB">${x.n}/${x.segs.length}</td><td class="n gB">${tCell(u, x, `<b>${x.finished ? fmtT(x.time, true) : '–'}</b>`)}</td><td class="n gB">${fr(x.speed)}</td>
           ${r.type === 'tours' ? `<td class="n gC">${g ? `<b>${frN(g.note)}</b>/20${g.zero ? '<br><span class="small muted">arrêté</span>' : ''}${g.proj ? `<br><span class="small muted">≈ ${frN(g.proj)} sur 5 tours</span>` : ''}${g.am ? `<br><span class="small muted">${amGradeTxt(g)}</span>` : ''}` : '–'}</td><td class="n gA">${un.est ? fmtT(un.est) + (x.finished ? ` <span class="small muted">(${x.time - un.est > 0 ? '+' : ''}${fmtT(x.time - un.est)})</span>` : '') : '–'}</td><td class="n gA">${un.target ? fmtT(un.target) + (x.finished ? ` <span class="small ${x.time <= un.target ? 'sexG' : 'muted'}">(${x.time - un.target > 0 ? '+' : ''}${fmtT(x.time - un.target)})</span>` : '') : '–'}</td>` : ''}
           ${r.type === 'l1' ? `<td>${medalPill(x.finished ? medalOf(x.time / x.segs.length, medalCat(cid, un)) : null)}</td>` : ''}</tr>`;
@@ -2881,10 +2893,75 @@ function raceResults(cid, r) {
     ${why}
     <section class="sec"><div class="sec-h"><h2>Résultats</h2><div class="row">${r.type !== 'collectif' && !ed ? '<span class="muted small">Touche une ligne pour voir sa courbe.</span>' : ''}<button class="btn sm ${ed ? 'pri' : ''}" data-a="editTimes">${ed ? '✓ Terminer' : '✏️ Modifier les temps'}</button></div></div>
       ${ed ? `<p class="edit-on small">Tape le bon temps dans la colonne Temps (ex. <b>1'11"4</b>, <b>8'45</b> ou <b>8:45</b>), puis passe à la ligne suivante : c'est enregistré aussitôt. Pour un élève non arrivé, saisir un temps le compte comme arrivé${r.type === 'tours' ? ' et recalcule sa note' : ''}. Les temps de passage intermédiaires sont gardés.</p>` : ''}
-      ${tbl}${r.type === 'l1' ? `<p class="small muted" style="margin-top:6px">${medalRules()} Réglables dans Réglages.</p>` : ''}${recLegend(r, rows)}</section>
+      ${so ? sortBar(so) : ''}${tbl}${r.type === 'l1' ? `<p class="small muted" style="margin-top:6px">${medalRules()} Réglables dans Réglages.</p>` : ''}${recLegend(r, rows)}</section>
     ${outSection('race')}
     ${maxSegs > 1 ? `<section class="card"><h2>Vitesse à chaque ${r.type === 'collectif' ? 'passage' : 'tour'} (km/h)</h2>${lineChart({ series, xs, yLabel: 'km/h' })}</section>` : ''}
     <div class="row">${r.type === 'l1' ? '<button class="btn pri" data-a="go" data-v="l1">Retour aux tests de la leçon 1</button>' : ''}<button class="btn" data-a="raceReopen">Rouvrir la course</button><button class="btn danger" data-a="raceDel">Supprimer</button></div>`;
+}
+/* ---------- V53 : tri des résultats du 4/5 tours ---------- */
+const RSORT_KEY = 'chronoDF.raceSort';
+const RSORTS = [['speed', 'Vitesse'], ['alpha', 'Alphabétique'], ['reg', 'Régularité'], ['prog', 'Progression']];
+const RSORT_TXT = {
+  speed: 'Vitesse moyenne (km/h) : les 4 tours et les 5 tours se comparent.',
+  alpha: 'Par prénom. Le rang reste celui de la vitesse.',
+  reg: 'Écart moyen entre chaque tour et son temps moyen au tour : 0 s = tous les tours au même temps.',
+  prog: 'Qui a le plus amélioré son record (même nombre de tours), en % de vitesse. Première fois à ce nombre de tours : comparaison avec sa meilleure vitesse à l\'autre distance.'
+};
+const raceSortOf = () => { try { const v = localStorage.getItem(RSORT_KEY); return RSORTS.some(o => o[0] === v) ? v : 'speed'; } catch (e) { return 'speed'; } };
+A.raceSort = (d) => { try { localStorage.setItem(RSORT_KEY, d.val); } catch (e) { } render(); };
+const sortBar = (so) => `<div class="sortbar"><div class="row"><span class="label">Trier par</span>${seg(so, RSORTS, 'raceSort')}</div><p class="small muted">${RSORT_TXT[so]}</p></div>`;
+/** Régularité : écart moyen (s) entre chaque tour et le temps moyen au tour (au moins 2 tours) */
+function lapRegularity(x) {
+  const sp = x.splits.slice(0, x.n); if (sp.length < 2) return null;
+  const mean = avg(sp); const dev = avg(sp.map(t => Math.abs(t - mean)));
+  return { dev, min: Math.min(...sp), max: Math.max(...sp), mean };
+}
+/** Progression : comparaison avec les courses 4/5 tours précédentes de l'élève */
+function lapProgress(cid, r, sid, x) {
+  if (!x.finished || !sid) return null;
+  const prev = toursOf(cid, sid).filter(t => t.race.id !== r.id && (t.race.startedAt || 0) < (r.startedAt || 0) && t.res.finished && !t.res.abandon);
+  const laps = x.segs.length; const same = prev.filter(t => t.laps === laps);
+  if (same.length) {
+    const best = Math.min(...same.map(t => t.res.time)); const gain = best - x.time; const pct = (best / x.time - 1) * 100;
+    return { pct, same: true, gain, best, n: same.length };
+  }
+  if (prev.length) {
+    const vb = Math.max(...prev.map(t => t.res.speed)); const pct = (x.speed / vb - 1) * 100; const o = prev.find(t => t.res.speed === vb);
+    return { pct, same: false, dv: x.speed - vb, laps: o.laps };
+  }
+  return null;
+}
+const sgnPct = (p) => (p > 0 ? '+' : p < 0 ? '−' : '') + fr(Math.abs(p)) + ' %';
+function sortTourRows(cid, r, rows, so) {
+  const sm = stuMap(cid); const sidOf = (o) => unitMembers(o.un)[0];
+  // rang de vitesse (classement de référence)
+  const bySpeed = [...rows].sort((a, b) => (b.x.finished ? 1 : 0) - (a.x.finished ? 1 : 0) || (b.x.speed ?? 0) - (a.x.speed ?? 0) || b.x.dist - a.x.dist);
+  const speedRank = {}; bySpeed.forEach((o, i) => { if (o.x.finished) speedRank[o.u] = i + 1; });
+  if (so === 'speed') return { rows: bySpeed, rankOf: speedRank };
+  if (so === 'alpha') {
+    const k = (o) => sm[sidOf(o)] || {};
+    return { rows: [...rows].sort((a, b) => (k(a).first || '').localeCompare(k(b).first || '', 'fr', { sensitivity: 'base' }) || (k(a).last || '').localeCompare(k(b).last || '', 'fr', { sensitivity: 'base' })), rankOf: speedRank };
+  }
+  let out;
+  if (so === 'reg') {
+    out = rows.map(o => {
+      const g = lapRegularity(o.x); if (!g) return { ...o, v: null };
+      const lvl = g.dev <= 2 ? ['très régulier', 'rg1'] : g.dev <= 5 ? ['régulier', 'rg2'] : g.dev <= 10 ? ['irrégulier', 'rg3'] : ['très irrégulier', 'rg4'];
+      const html = `<b class="tabnum">± ${fr(g.dev)} s</b> <span class="rgp ${lvl[1]}">${lvl[0]}</span><br><span class="small muted tabnum">tours de ${fmtT(g.min)} à ${fmtT(g.max)}${o.x.finished ? '' : ` · ${o.x.n} tours`}</span>`;
+      return { ...o, v: g.dev, html };
+    }).sort((a, b) => (a.v == null) - (b.v == null) || (b.x.finished ? 1 : 0) - (a.x.finished ? 1 : 0) || (a.v ?? 0) - (b.v ?? 0));
+  } else {
+    out = rows.map(o => {
+      const p = lapProgress(cid, r, sidOf(o), o.x); if (!p) return { ...o, v: null };
+      const up = p.same ? p.gain > 0 : p.pct > 0;
+      const html = p.same
+        ? `<b class="tabnum ${up ? 'sexG' : ''}">${sgnPct(p.pct)}</b> <span class="small ${up ? '' : 'muted'}">${up ? `record battu de ${fmtT(p.gain, true)}` : `à ${fmtT(-p.gain, true)} du record`}</span><br><span class="small muted tabnum">record avant : ${fmtT(p.best, true)}</span>`
+        : `<b class="tabnum ${up ? 'sexG' : ''}">${sgnPct(p.pct)}</b> <span class="small">de vitesse</span><br><span class="small muted tabnum">1re course à ${o.x.segs.length} tours · ${p.dv >= 0 ? '+' : '−'}${fr(Math.abs(p.dv))} km/h par rapport à ${p.laps} tours</span>`;
+      return { ...o, v: p.pct, html };
+    }).sort((a, b) => (a.v == null) - (b.v == null) || (b.v ?? 0) - (a.v ?? 0));
+  }
+  const rankOf = {}; let k = 0; out.forEach(o => { if (o.v != null) rankOf[o.u] = ++k; });
+  return { rows: out.map(o => o.v == null ? o : { ...o, m: { html: o.html } }), rankOf };
 }
 A.editTimes = () => { S.editT = S.editT === S.rid ? null : S.rid; render(); };
 CH.unitTime = (el, d) => {
