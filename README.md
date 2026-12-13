@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 51 · 10/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 52 · 13/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -200,6 +200,7 @@ On les ajuste ensuite à la main :
   - *Mauvais élève touché* : « Passage touché par erreur : le donner à… » déplace le dernier passage vers le bon élève, avec son heure exacte.
   - *Arrivée manquée* : saisir le temps lu sur la montre ; s'il manque plusieurs passages, ils sont répartis régulièrement. Si l'élève est déjà arrivé, ce champ corrige son temps final.
 - **Modifier les temps (bilan d'une course)** : le bouton « ✏️ Modifier les temps », au-dessus du tableau des résultats, transforme la colonne Temps en cases modifiables pour toute la classe. On tape le bon temps (ex. 1'11"4, 8'45 ou 8:45) puis on passe à la ligne suivante : c'est enregistré aussitôt, le classement, la vitesse, la médaille et la note se recalculent. Les temps de passage intermédiaires sont gardés. Un élève non arrivé à qui on donne un temps est compté arrivé (son motif d'arrêt est retiré). « ✓ Terminer » referme le mode.
+- **« Attendu dans… / attendu depuis… » (V52)** : sur chaque tuile du 4/5 tours, du 3000 m, du relais et de la leçon 1, une ligne annonce le prochain passage (« Passage 3/4 attendu dans 01:12 »), calculé à la vitesse du dernier tour ; elle passe en rouge (« attendu depuis… ») quand le coureur est en retard sur ce calcul. Le fractionné l'avait déjà ; l'élève observateur le voit aussi, dans toutes les situations.
 - **Alerte « ⚠ Tour oublié ? »** : au 4/5 tours, un tour au moins 1,7 fois plus long que le tour prévu (ou que son tour le plus rapide) est signalé sur la tuile et par un message, pour corriger tout de suite.
 
 ## Statistiques et évaluation
@@ -385,6 +386,22 @@ Ces valeurs identifient le projet. Elles ne sont pas secrètes et peuvent figure
 
 ---
 
+## Terrain animé (V52)
+Pendant le 4/5 tours, le 3000 m, le relais, la leçon 1 et le fractionné, un terrain coupé en 4 (tablette au milieu d'une ligne droite, cages de foot = 100 m et 300 m, en face = 200 m) montre où sont les coureurs. Il se met à jour à chaque passage touché.
+- **Numéros** : un numéro par élève (4/5 tours), une pastille de la couleur de l'équipe pour le témoin (3000 m, relais), une pastille par groupe au fractionné (« R » pendant la récupération).
+- **Trois modes** (côté enseignant, gardés sur l'appareil) :
+  - *Vitesse courue* : le numéro avance à la vitesse de son dernier passage (avant le 1er passage : à l'allure du projet) et s'arrête juste avant la tablette tant que le passage n'est pas touché.
+  - *Projet* : le numéro avance à l'allure du temps visé (4/5 tours) ou du programme (fractionné).
+  - *Les deux* (par défaut) : plein = vitesse courue, pointillé = projet.
+  Au 3000 m et au relais, qui n'ont pas de temps visé par équipe, seule la vitesse courue est montrée.
+- **Contour** : allure au dernier passage (mêmes couleurs et seuils que les messages : ±5 s / ±10 s), ou ponctualité au fractionné (±10 s / ±20 s).
+- **Repères orange** : au 4/5 tours, « F10 » et « G10 » courent à l'allure qui donne 10/20 aux filles et aux garçons (barème du niveau de la classe, 4 ou 5 tours au choix) ; au 3000 m, « CB » à l'allure du record de Cassandre Beaugrand, puis « 3 pts », « 2 pts » et « 1 pt » à l'allure limite de chaque note (barème des Réglages). Un bouton les masque.
+- **Observateur** : le terrain s'affiche aussi sur la tablette confiée aux élèves, en vitesse courue seulement, sans repères.
+- « Masquer » replie le terrain (par exemple sur un petit téléphone) ; « Afficher le terrain animé » le rouvre.
+
+### Revoir sa course en mode fantôme (fiche élève, V52)
+Sur la fiche de l'élève, « Revoir ma course en mode fantôme » rejoue une de ses courses sur le terrain (4/5 tours, 3000 m, relais, leçon 1), à la vitesse de chaque tour, avec un fantôme en même temps : une autre de ses courses de même distance (par défaut la précédente), son projet, le repère 10/20 (4/5 tours) ou le record et les repères de points (3000 m). Le centre du terrain indique l'écart (« 12 m devant le fantôme »). Lancer, pause, recommencer, vitesse ×1 à ×20, et une réglette pour avancer dans la course.
+
 ## Pour modifier le code
 
 ```
@@ -405,6 +422,7 @@ app-demi-fond/
     ├── lessonprint.js fiches de leçon (enseignant et groupes)
     ├── modalites.js   document élève des modalités d'évaluation (PDF)
     ├── eleves.js      accueil commun, verrou de l'espace enseignant, espace élèves
+    ├── terrain.js     terrain animé des courses et du fractionné, « attendu dans », mode fantôme (V52)
     └── sync.js        synchronisation Firebase (configuration, connexion anonyme, code, envoi et réception)
 ```
 
@@ -418,7 +436,9 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 50 (aperçu d'impression sur téléphone : la barre Imprimer / Fermer ne cache plus le haut de la feuille, le diplôme tient en entier dans l'écran, les tuiles du Plan IGN sont assemblées en une seule image par carte, une tuile mal chargée est écartée).
+- Version actuelle : 52 (terrain animé pendant les courses et le fractionné, en vitesse courue, projet ou les deux, avec repères orange 10/20 et points du 3000 m ; « attendu dans / depuis » sur chaque tuile, observateurs compris ; fiche élève : revoir sa course en mode fantôme).
+- V51 (la page défile pendant le glisser-déposer d'un élève).
+- V50 (aperçu d'impression sur téléphone : la barre Imprimer / Fermer ne cache plus le haut de la feuille, le diplôme tient en entier dans l'écran, les tuiles du Plan IGN sont assemblées en une seule image par carte, une tuile mal chargée est écartée).
 - V49 (diplôme des 3e : villes atteintes leçon après leçon, seul et classe, puis bandeau record compact en dessous).
 - V48 (diplôme : fond Plan IGN sous les repères de la V47, repli sur la carte dessinée hors ligne ; en 6e, 5e et 4e, villes atteintes leçon après leçon pour l'élève et pour la classe ; réglage du fond dans Réglages).
 - V47 (observateurs : un élève absent ne peut pas être proposé ; un élève présent et apte choisi comme observateur est retiré de la situation, et remis s'il ne l'est plus ; diplôme : un point blanc ou noir par leçon sur le trajet, trajet à l'échelle de la distance courue, même échelle pour toute la classe).
