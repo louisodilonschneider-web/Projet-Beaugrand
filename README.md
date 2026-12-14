@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 54 · 14/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 55 · 14/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -100,11 +100,12 @@ Le même mode observateurs existe maintenant pour **le 4/5 tours, le 3000 m coll
   | Temps insuffisant dans la leçon | non noté |
 
 - Le bilan affiche la **moyenne de la classe** en note /20 (au centième), calculée sur les élèves notés.
-- **Trier les résultats (V53)** : au-dessus du tableau des résultats, « Trier par » propose quatre classements. Le choix est gardé sur l'appareil.
+- **Trier les résultats (V53)** : au-dessus du tableau des résultats, « Trier par » propose cinq classements. Le choix est gardé sur l'appareil.
 
   | Tri | Ordre | Colonne ajoutée |
   |---|---|---|
-  | Vitesse (par défaut) | vitesse moyenne en km/h, du plus rapide au plus lent ; les 4 tours et les 5 tours se comparent | – |
+  | Ordre d'arrivée (V55) | dans l'ordre où ils ont franchi la ligne (départ commun : les 4 tours arrivent avant) | temps d'arrivée et nombre de tours |
+  | Vitesse (par défaut) | vitesse moyenne en km/h, du plus rapide au plus lent ; les 4 tours et les 5 tours se comparent | vitesse en km/h, temps moyen au tour et 4T / 5T (V55) |
   | Alphabétique | par prénom ; le rang reste celui de la vitesse | – |
   | Régularité | écart moyen (en s) entre chaque tour et le temps moyen au tour, du plus petit au plus grand | ± écart, étiquette (≤ 2 s très régulier, ≤ 5 s régulier, ≤ 10 s irrégulier, au-delà très irrégulier) et tour le plus rapide / le plus lent |
   | Progression | gain sur son meilleur temps des courses précédentes au même nombre de tours, en % de vitesse ; à la première course sur ce nombre de tours (passage au 5 tours), comparaison avec sa meilleure vitesse sur l'autre distance | % de progression, « record battu de… » ou « à … du record », record d'avant |
@@ -275,7 +276,7 @@ Option de l'onglet **Évaluation** de la classe : « Note de projet » Non (par 
 ## Records de la promo (V19)
 Pour mettre en avant les meilleures performances, toutes classes d'un même niveau confondues :
 - **Épreuves retenues**, seulement des temps comparables, en course solo arrivée au bout et sans arrêt : 1 tour solo des tests de la leçon 1 (400 m, 3e), 4 tours (1600 m) et 5 tours (2000 m). **Filles et garçons séparés.** Le 3000 m collectif se court en équipe mixte : il a son propre record d'équipe.
-- **Deux distinctions** : 🥇 « N°1 des 3e » = meilleure performance de l'année scolaire (du 1er août au 31 juillet, d'après la date de la leçon) parmi toutes les classes du niveau ; 🏆 « Record 3e » = meilleure performance toutes années confondues (apparaît dès qu'il existe des courses d'une autre année). Ex aequo au dixième près : les deux sont distingués.
+- **Deux distinctions** : 🥇 « N°1 des 3e » = meilleure performance de l'année scolaire (du 1er août au 31 juillet, d'après la date de la leçon) parmi toutes les classes du niveau ; 🏆 « Record 3e » = meilleure performance toutes années confondues (apparaît dès qu'il existe des courses d'une autre année). Ex aequo au dixième près : les deux sont distingués. Depuis la V55, la médaille indique l'épreuve : « 🥇 N°1 des 4e · 5T », « ↑ Record perso · 4T » (1T = 1 tour, 4T = 4 tours, 5T = 5 tours).
 - **↑ Record perso** : l'élève a battu son meilleur temps précédent sur la même épreuve. Cela valorise aussi ceux qui progressent, pas seulement les plus rapides.
 - Où les voir : à côté du nom dans le bilan d'une course, sur la page de l'élève (« Meilleur·e de la promo »), et dans « Comparer les classes » > **Records de la promo** (tableau par niveau, choix de l'année).
 - Les classes d'exemple ont leurs propres records et ne se mélangent jamais aux vraies classes.
@@ -447,7 +448,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 54 (mode fantôme : vitesse ×50, animation qui reste en phase avec le temps de course même sur un appareil lent).
+- Version actuelle : 55 (tri « Ordre d'arrivée », colonne Vitesse en km/h ; médailles de record avec 1T / 4T / 5T : « N°1 des 4e · 5T »).
+- V54 (mode fantôme : vitesse ×50, animation qui reste en phase avec le temps de course même sur un appareil lent).
 - V53 (4/5 tours : trier les résultats par vitesse, ordre alphabétique, régularité ou progression).
 - V52 (terrain animé pendant les courses et le fractionné, en vitesse courue, projet ou les deux, avec repères orange 10/20 et points du 3000 m ; « attendu dans / depuis » sur chaque tuile, observateurs compris ; fiche élève : revoir sa course en mode fantôme).
 - V51 (la page défile pendant le glisser-déposer d'un élève).
