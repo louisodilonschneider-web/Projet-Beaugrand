@@ -110,6 +110,7 @@ Le même mode observateurs existe maintenant pour **le 4/5 tours, le 3000 m coll
   | Progression | gain sur son meilleur temps des courses précédentes au même nombre de tours, en % de vitesse ; à la première course sur ce nombre de tours (passage au 5 tours), comparaison avec sa meilleure vitesse sur l'autre distance | % de progression, « record battu de… » ou « à … du record », record d'avant |
 
   Le rang affiché suit le tri choisi (sauf en alphabétique). Les élèves sans valeur (moins de 2 tours, première course, non arrivé) sont en bas de la liste.
+  Captures : `apercus/tri-4-5-tours-v53/` (tablette et téléphone, classe d'exemple 5e C).
 
 ### 3000 m collectif (3e)
 - Des équipes de 3 à 6 élèves courent en relais, repérées par la couleur du témoin.
