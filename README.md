@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 53 · 13/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 54 · 14/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -411,7 +411,7 @@ Pendant le 4/5 tours, le 3000 m, le relais, la leçon 1 et le fractionné, un te
 - « Masquer » replie le terrain (par exemple sur un petit téléphone) ; « Afficher le terrain animé » le rouvre.
 
 ### Revoir sa course en mode fantôme (fiche élève, V52)
-Sur la fiche de l'élève, « Revoir ma course en mode fantôme » rejoue une de ses courses sur le terrain (4/5 tours, 3000 m, relais, leçon 1), à la vitesse de chaque tour, avec un fantôme en même temps : une autre de ses courses de même distance (par défaut la précédente), son projet, le repère 10/20 (4/5 tours) ou le record et les repères de points (3000 m). Le centre du terrain indique l'écart (« 12 m devant le fantôme »). Lancer, pause, recommencer, vitesse ×1 à ×20, et une réglette pour avancer dans la course.
+Sur la fiche de l'élève, « Revoir ma course en mode fantôme » rejoue une de ses courses sur le terrain (4/5 tours, 3000 m, relais, leçon 1), à la vitesse de chaque tour, avec un fantôme en même temps : une autre de ses courses de même distance (par défaut la précédente), son projet, le repère 10/20 (4/5 tours) ou le record et les repères de points (3000 m). Le centre du terrain indique l'écart (« 12 m devant le fantôme »). Lancer, pause, recommencer, vitesse ×1, ×5, ×10, ×20 ou ×50 (V54), et une réglette pour avancer dans la course. L'animation suit le temps réel de la course : en ×1, une seconde à l'écran = une seconde de course ; entre deux passages devant la tablette, l'élève avance à la vitesse de ce tour.
 
 ## Pour modifier le code
 
@@ -447,7 +447,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 53 (4/5 tours : trier les résultats par vitesse, ordre alphabétique, régularité ou progression).
+- Version actuelle : 54 (mode fantôme : vitesse ×50, animation qui reste en phase avec le temps de course même sur un appareil lent).
+- V53 (4/5 tours : trier les résultats par vitesse, ordre alphabétique, régularité ou progression).
 - V52 (terrain animé pendant les courses et le fractionné, en vitesse courue, projet ou les deux, avec repères orange 10/20 et points du 3000 m ; « attendu dans / depuis » sur chaque tuile, observateurs compris ; fiche élève : revoir sa course en mode fantôme).
 - V51 (la page défile pendant le glisser-déposer d'un élève).
 - V50 (aperçu d'impression sur téléphone : la barre Imprimer / Fermer ne cache plus le haut de la feuille, le diplôme tient en entier dans l'écran, les tuiles du Plan IGN sont assemblées en une seule image par carte, une tuile mal chargée est écartée).
