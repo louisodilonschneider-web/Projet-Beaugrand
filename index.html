@@ -703,6 +703,12 @@ th.sortc,td.sortc{background:#FFF7DB;min-width:150px}
 .rgp{display:inline-block;padding:1px 7px;border-radius:4px;font-weight:700;font-size:12px;color:#fff;white-space:nowrap}
 .rgp.rg1{background:var(--success)}.rgp.rg2{background:#5E9C3A}.rgp.rg3{background:var(--warn)}.rgp.rg4{background:var(--alert)}
 @media (max-width:640px){.sortbar .seg{display:grid;grid-template-columns:1fr 1fr;gap:1.5px;background:var(--ink);width:100%}.sortbar .seg button+button{border-left:0}.sortbar .seg button:last-child:nth-child(odd){grid-column:span 2}}
+
+/* V56 : onglet Diplômes des statistiques */
+.subtabs{margin:12px 0 14px}
+.dip-dl{border:2px solid var(--brand,#D9A400)}
+.diptab .dbar{display:block;height:5px;background:#EFE9DC;border-radius:3px;margin-top:4px;min-width:60px}.diptab .dbar i{display:block;height:100%;background:#A3261B;border-radius:3px}
+.diptab tr.tot td{border-top:2px solid var(--ink);background:#FFF7DB}
 </style></head><body>
 <div id="app"></div><div id="toast" aria-live="polite"></div><div id="print"></div>
 <script>
@@ -4438,6 +4444,60 @@ function marathonText(cid, sid) {
    STATISTIQUES DE CLASSE
    ===================================================================== */
 function classStats(cid) {
+  const sub = S.stab === 'dip' ? 'dip' : 'stats';
+  return `<div class="subtabs">${seg(sub, [['stats', '📊 Statistiques'], ['dip', '🎓 Diplômes']], 'stab')}</div>` + (sub === 'dip' ? classDiplomas(cid) : classStatsMain(cid));
+}
+A.stab = (d) => { S.stab = d.val; render(); };
+/* ---------- V56 : onglet Diplômes (données de chaque élève, tous les diplômes d'un coup) ---------- */
+function dipRows(cid) {
+  const st = studentsOf(cid); const ls = lessonsOf(cid); const lv3 = CL(cid).info.level === '3e';
+  return st.map(s => {
+    const d = distancesOf(cid, s.id); const c = cityReached(d.total); const m = marathonInfo(cid, s.id);
+    const marks = lessonCum(cid, [s.id]); const cum = {}; marks.forEach(x => { cum[x.l.id] = x.m; });
+    let run = 0; const perL = ls.map(l => { if (cum[l.id] != null) run = cum[l.id]; return { l, cum: run || null, d: cum[l.id] != null ? (d.per[l.id]?.m || 1) : 0 }; });
+    const rec = lv3 ? recordOf(cid, s.id) : null;
+    return { s, d, c, m, perL, rec };
+  });
+}
+const dipCity = (c) => c.reached ? c.reached.n.replace(/ \(.*\)$/, '') : 'Villemomble';
+function classDiplomas(cid) {
+  const st = studentsOf(cid); const ls = lessonsOf(cid); const lv3 = CL(cid).info.level === '3e';
+  const rows = dipRows(cid); const classM = sum(rows.map(o => o.d.total)); const cc = cityReached(classM);
+  const so = S.dipSort || 'num';
+  const sorted = [...rows].sort(so === 'dist' ? (a, b) => b.d.total - a.d.total : so === 'alpha' ? (a, b) => (a.s.first || '').localeCompare(b.s.first || '', 'fr', { sensitivity: 'base' }) || (a.s.last || '').localeCompare(b.s.last || '', 'fr', { sensitivity: 'base' }) : (a, b) => (a.s.num || 0) - (b.s.num || 0));
+  const maxM = Math.max(1, ...rows.map(o => o.d.total));
+  return `
+  <div class="grid k">${kpi(km(classM), 'parcourus par la classe')}${kpi(esc(dipCity(cc)), 'ville atteinte par la classe')}${kpi(fr(classM / MARATHON, 1), 'marathons en relais')}${kpi(rows.length ? km(classM / rows.length) : '–', 'en moyenne par élève')}</div>
+  <section class="card dip-dl"><h2>Tous les diplômes d'un coup</h2>
+    <p class="small">Un diplôme par élève, en A4 paysage, avec la même échelle de carte pour toute la classe. Dans la fenêtre d'impression, choisis <b>« Enregistrer au format PDF »</b> : tu obtiens un seul fichier avec les ${st.length} diplômes.</p>
+    <div class="row"><button class="btn pri big" data-a="printDip" data-sid="all" ${st.length ? '' : 'disabled'}>⬇️ Télécharger les ${st.length} diplômes (PDF)</button><button class="btn" data-a="dipCsv">📄 Données des diplômes (tableur CSV)</button></div></section>
+  <section class="sec"><div class="sec-h"><h2>Données de chaque diplôme</h2><div class="row"><span class="label">Trier</span>${seg(so, [['num', 'N°'], ['alpha', 'Prénom'], ['dist', 'Distance']], 'dipSort')}</div></div>
+  ${rows.length ? `<div class="tw"><table class="diptab"><thead><tr><th class="n">N°</th><th>Élève</th><th class="n">Distance</th><th class="n">Temps de course</th><th>Ville atteinte</th><th>Prochaine ville</th><th>Marathon</th>${ls.map(l => `<th class="n small" title="Distance cumulée à la fin de la leçon">L${l.num}</th>`).join('')}${lv3 ? '<th>3000 m (record)</th>' : ''}<th></th></tr></thead><tbody>
+  ${sorted.map(({ s, d, c, m, perL, rec }) => `<tr><td class="n">${s.num ?? ''}</td><td><a href="#" data-a="go" data-v="student" data-sid="${s.id}" data-from="class">${esc(sfull(s))}</a>${hx(cid, s.id)}</td>
+    <td class="n"><b>${km(d.total)}</b><span class="dbar"><i style="width:${(d.total / maxM * 100).toFixed(1)}%"></i></span></td><td class="n">${fmtT(d.time)}</td>
+    <td><b>${esc(dipCity(c))}</b>${c.reached ? ` <span class="small muted">${fr(c.reached.km, 0)} km</span>` : ''}</td>
+    <td class="small">${c.next ? `${esc(c.next.n.replace(/ \(.*\)$/, ''))} <span class="muted">encore ${fr(c.toNext, 1)} km</span>` : '–'}</td>
+    <td class="small">${m.at ? `✓ atteint en L${m.at}` : m.need ? `≈ ${m.need} leçons` : '–'}</td>
+    ${perL.map(x => `<td class="n small tabnum">${x.cum != null && x.d ? fr(x.cum / 1000, 1) : x.cum != null ? `<span class="muted">${fr(x.cum / 1000, 1)}</span>` : '–'}</td>`).join('')}
+    ${lv3 ? `<td class="small">${rec ? `<b class="tabnum">${fmtH(rec.t)}</b> ${colorDot(rec.unit.color)} ${esc(rec.unit.label)}<br>${rec.beaten ? `<span class="pill ok">Record battu : ${esc(rec.beaten.who)}</span>` : `<span class="pill">Record tenté</span>`}` : '–'}</td>` : ''}
+    <td><button class="btn sm" data-a="printDip" data-sid="${s.id}">Diplôme</button></td></tr>`).join('')}
+  <tr class="tot"><td></td><td><b>Classe (relais)</b></td><td class="n"><b>${km(classM)}</b></td><td></td><td><b>${esc(dipCity(cc))}</b>${cc.reached ? ` <span class="small muted">${fr(cc.reached.km, 0)} km</span>` : ''}</td><td class="small">${cc.next ? `${esc(cc.next.n.replace(/ \(.*\)$/, ''))} <span class="muted">encore ${fr(cc.toNext, 1)} km</span>` : '–'}</td><td class="small">${fr(classM / MARATHON, 1)} marathons</td>${lessonCum(cid, st.map(x => x.id)).length ? (() => { const cm = {}; lessonCum(cid, st.map(x => x.id)).forEach(x => cm[x.l.id] = x.m); let r = null; return ls.map(l => { if (cm[l.id] != null) r = cm[l.id]; return `<td class="n small tabnum"><b>${r != null ? fr(r / 1000, 0) : '–'}</b></td>`; }).join(''); })() : ls.map(() => '<td></td>').join('')}${lv3 ? '<td></td>' : ''}<td></td></tr>
+  </tbody></table></div>
+  <p class="small muted">L1, L2… : distance cumulée (km) à la fin de chaque leçon, comme les points sur la carte du diplôme (en gris : pas de distance ce jour-là). Villes à vol d'oiseau depuis Villemomble.</p>` : empty('Aucun élève.')}</section>`;
+}
+A.dipSort = (d) => { S.dipSort = d.val; render(); };
+A.dipCsv = () => {
+  const cid = S.cid; const ls = lessonsOf(cid); const lv3 = CL(cid).info.level === '3e'; const rows = dipRows(cid);
+  const q = (v) => { v = v == null ? '' : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const n2 = (x, d = 2) => x == null ? '' : Number(x).toFixed(d).replace('.', ',');
+  const head = ['N°', 'Prénom', 'Nom', 'Sexe', 'Distance (km)', 'Temps de course', 'Ville atteinte', 'Ville (km)', 'Prochaine ville', 'Reste (km)', 'Marathon', ...ls.map(l => `L${l.num} cumulé (km)`), ...(lv3 ? ['3000 m (meilleur)', 'Équipe', 'Record'] : [])];
+  const lines = rows.map(({ s, d, c, m, perL, rec }) => [s.num, s.first, s.last, s.sex, n2(d.total / 1000), fmtT(d.time), dipCity(c), c.reached ? n2(c.reached.km, 0) : '', c.next ? c.next.n : '', c.next ? n2(c.toNext, 1) : '', m.at ? `atteint en L${m.at}` : m.need ? `≈ ${m.need} leçons` : '', ...perL.map(x => x.cum != null ? n2(x.cum / 1000) : ''), ...(lv3 ? [rec ? fmtH(rec.t) : '', rec ? rec.unit.label : '', rec ? (rec.beaten ? 'battu : ' + rec.beaten.who : 'tenté') : ''] : [])]);
+  const txt = '\ufeff' + [head, ...lines].map(r => r.map(q).join(';')).join('\r\n');
+  const name = `diplomes-${(CL(cid).info.name || 'classe').replace(/[^\w\-]+/g, '_')}-${today()}.csv`;
+  if (!inFrame) { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = name; a.click(); toast('Tableau des diplômes téléchargé.'); return; } catch (e) { } }
+  copyText(txt, 'Tableau copié : colle-le dans un tableur.');
+};
+function classStatsMain(cid) {
   const ls = lessonsOf(cid); const st = studentsOf(cid);
   const per = ls.map(l => ({ l, w: warmStatsLesson(cid, l.id), sp: classSpeedLesson(cid, l.id), d: classDistLesson(cid, l.id), pres: presentOf(cid, l.id).length }));
   const totalM = sum(per.map(x => x.d.m)); const city = cityReached(totalM);

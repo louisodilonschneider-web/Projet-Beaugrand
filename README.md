@@ -2,7 +2,7 @@
 
 Application web pour mener une séquence de demi-fond en EPS, du 6e au 3e. L'enseignant l'utilise sur le terrain (tablette, téléphone ou ordinateur) pour chronométrer, noter et organiser les groupes. Les élèves s'en servent pour comprendre leur projet de course : allure, temps par tour et ponctualité.
 
-**Version 55 · 14/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
+**Version 56 · 17/12/2026.** L'application tient dans un seul fichier, `index.html`. L'accueil est commun aux élèves et aux enseignants : l'**espace élèves** est ouvert à tous, l'**espace enseignant** (les classes) s'ouvre avec le code de synchronisation (voir « Accueil, espace élèves et espace enseignant »). Pour partager les classes entre plusieurs appareils en temps réel, il suffit de saisir le même code de synchronisation sur chacun, sans créer de compte (voir « Synchronisation entre appareils »).
 
 ---
 
@@ -221,6 +221,7 @@ On les ajuste ensuite à la main :
 - Les graphiques se zooment d'un clic.
 - On peut comparer une même activité d'une leçon à l'autre.
 - Les classes se comparent sur la vitesse de 80 % des élèves.
+- **Onglet Diplômes (V56)** : dans Statistiques de la classe, un bouton « 📊 Statistiques / 🎓 Diplômes ». Côté Diplômes : chiffres de la classe (distance, ville atteinte, marathons, moyenne par élève) ; **« Télécharger les N diplômes (PDF) »** ouvre tous les diplômes d'un coup (un par page A4 paysage, même échelle de carte) : choisir « Enregistrer au format PDF » pour un seul fichier ; **« Données des diplômes (tableur CSV) »** ; tableau des données de chaque diplôme (distance, temps de course, ville atteinte, prochaine ville, marathon, distance cumulée à la fin de chaque leçon, meilleur 3000 m et record battu ou tenté en 3e), trié par N°, prénom ou distance, avec un bouton Diplôme par élève et une ligne Classe.
 - La page d'évaluation donne les notes par élève, avec les colonnes groupées par couleur. Les notes sont **exactes, au centième** (ex. 14,69), sans arrondi au quart de point.
 
 ## Aménagements pour raison(s) médicale(s) (V27, règles revues en V29 et V30)
@@ -448,7 +449,8 @@ La liste se trouve au début de `src/stats.js` (`FR_RECORDS`). Elle contient pou
 ## Versions
 - `index.html` et `README.md` sont toujours la version à jour.
 - Les anciennes versions sont archivées dans ce dossier sous les noms `Projet Beaugrand_Vx_index.html` et `Projet Beaugrand_Vx_README.md`, où x est le numéro de version.
-- Version actuelle : 55 (tri « Ordre d'arrivée », colonne Vitesse en km/h ; médailles de record avec 1T / 4T / 5T : « N°1 des 4e · 5T »).
+- Version actuelle : 56 (Statistiques de la classe : onglet Diplômes, données de chaque élève, tous les diplômes d'un coup en PDF, tableau CSV).
+- V55 (tri « Ordre d'arrivée », colonne Vitesse en km/h ; médailles de record avec 1T / 4T / 5T : « N°1 des 4e · 5T »).
 - V54 (mode fantôme : vitesse ×50, animation qui reste en phase avec le temps de course même sur un appareil lent).
 - V53 (4/5 tours : trier les résultats par vitesse, ordre alphabétique, régularité ou progression).
 - V52 (terrain animé pendant les courses et le fractionné, en vitesse courue, projet ou les deux, avec repères orange 10/20 et points du 3000 m ; « attendu dans / depuis » sur chaque tuile, observateurs compris ; fiche élève : revoir sa course en mode fantôme).
